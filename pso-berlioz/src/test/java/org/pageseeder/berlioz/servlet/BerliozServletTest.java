@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -22,6 +24,7 @@ import javax.servlet.ServletContext;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletRequestWrapper;
 import javax.servlet.http.HttpServletResponse;
 
 import org.junit.jupiter.api.AfterEach;
@@ -357,6 +360,40 @@ class BerliozServletTest {
     assertEquals(405, recorder.status);
     assertTrue(recorder.header(HttpHeaders.ALLOW).contains("GET"));
     assertTrue(recorder.header(HttpHeaders.ALLOW).contains("HEAD"));
+  }
+
+  @Test
+  void service_unknownMethodSendsNotImplemented() throws Exception {
+    writeServices(service("known", "get", "/known", "generator", ECHO_XML));
+    initServlet(Collections.emptyMap());
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+    this.servlet.service(request("PROPFIND", "/known.xml"), recorder.build());
+
+    assertEquals(501, recorder.status);
+    assertEquals("Unsupported HTTP method", recorder.errorMessage);
+  }
+
+  @Test
+  void service_illegalArgumentDuringProcessingIsNotReportedAsUnsupportedMethod() throws Exception {
+    writeServices(service("known", "get", "/known", "generator", ECHO_XML));
+    initServlet(Collections.emptyMap());
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+    IllegalArgumentException failure = new IllegalArgumentException("Thrown while processing");
+    HttpServletRequest req = new HttpServletRequestWrapper(request("GET", "/known.xml")) {
+      @Override
+      public String getHeader(String name) {
+        if (HttpHeaders.RANGE.equals(name)) throw failure;
+        return super.getHeader(name);
+      }
+    };
+    HttpServletResponse res = recorder.build();
+
+    IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () -> this.servlet.service(req, res));
+
+    assertSame(failure, thrown, "The exception must reach the container with its cause");
+    assertNotEquals(501, recorder.status);
+    assertNull(recorder.errorMessage);
   }
 
   @Test

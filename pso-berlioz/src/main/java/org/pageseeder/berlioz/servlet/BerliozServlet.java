@@ -200,17 +200,32 @@ public final class BerliozServlet extends HttpServlet {
   // the doXXX methods below are not reached via this path and exist for direct/test invocation.
   @Override
   protected void service(HttpServletRequest req, HttpServletResponse res) {
+    HttpMethod method = toHttpMethod(req.getMethod());
+    if (method == null) {
+      routeError(req, res, HttpServletResponse.SC_NOT_IMPLEMENTED, "Unsupported HTTP method", null);
+      return;
+    }
+    // Only the method lookup is answered 501: any other runtime exception reaches the container
+    // with its cause, as it does through the doXXX methods.
     try {
-      HttpMethod method = HttpMethod.valueOf(req.getMethod());
       if (method == HttpMethod.OPTIONS) {
         doOptions(req, res);
       } else {
         process(req, res, method, method != HttpMethod.HEAD);
       }
-    } catch (IllegalArgumentException ex) {
-      routeError(req, res, HttpServletResponse.SC_NOT_IMPLEMENTED, "Unsupported HTTP method", null);
     } catch (IOException ex) {
       logIOError(req, ex);
+    }
+  }
+
+  /**
+   * @return the HTTP method with that name, or {@code null} if Berlioz does not support it.
+   */
+  private static @Nullable HttpMethod toHttpMethod(String name) {
+    try {
+      return HttpMethod.valueOf(name);
+    } catch (IllegalArgumentException ex) {
+      return null;
     }
   }
 
