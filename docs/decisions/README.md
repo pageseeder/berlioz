@@ -21,6 +21,7 @@ Records use the format described by Michael Nygard in [Documenting Architecture 
 | [0013](0013-diagnostics-report-only-known-facts.md) | Diagnostics report only what Berlioz knows | Accepted |
 | [0014](0014-format-agnostic-built-in-generators.md) | Make built-in generators format-agnostic where the data allows | Accepted |
 | [0015](0015-native-logging-configuration-is-opt-in.md) | Leaving logging to the backend is opt-in | Accepted |
+| [0016](0016-log-errors-by-cause.md) | Log errors by cause, not by status class | Accepted |
 
 ## Adding a record
 

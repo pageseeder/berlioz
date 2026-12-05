@@ -36,7 +36,7 @@ With `false`, Berlioz passes the exception that caused the error in the `org.pag
 Controls whether generator exceptions are caught by Berlioz or re-thrown.
 
 - `true` — exceptions are caught, converted to a `<problem>` element inline in the XML, and the XSLT pipeline continues
-- `false` — exceptions propagate; the servlet layer calls `sendError()` and the XSLT pipeline is bypassed
+- `false` — exceptions propagate; the servlet layer calls `routeError()` and the XSLT pipeline is bypassed
 
 | Development | Production |
 |---|---|
@@ -110,18 +110,18 @@ For **non-direct services**, the problem is serialised as an inline `<problem>` 
 
 For **direct services** (single generator, no envelope), the problem becomes the entire response document. Content type is `application/problem+xml`.
 
-If `ERROR_GENERATOR_CATCH=false` and the exception is not an `HttpException`, the exception is re-thrown and the framework calls `sendError()` instead.
+If `ERROR_GENERATOR_CATCH=false` and the exception is not an `HttpException`, the exception is re-thrown and the framework calls `routeError()` instead.
 
 Response headers set on an `HttpException` via `.header(name, value)` (e.g. `Retry-After`) are carried through onto the actual HTTP response — see [§4](#4-generator-level-exception-api).
 
 ### 3.2 Framework-Level Errors (Outside the Pipeline)
 
-These include: service not found (404), method not allowed (405), XSLT transformation failure (500), service configuration errors (503), and lifecycle errors. All go through `BerliozServlet.sendError()`.
+These include: service not found (404), method not allowed (405), XSLT transformation failure (500), service configuration errors (503), and lifecycle errors. All go through `BerliozServlet.routeError()`.
 
-**Decision tree inside `sendError()`:**
+**Decision tree inside `routeError()`:**
 
 ```
-sendError() called
+routeError() called
 ├── Already in error dispatch? (ERROR_STATUS_CODE attribute set)
 │   └── Always: set attributes → dispatch to ErrorHandlerServlet
 ├── ERROR_HANDLER = false?
@@ -148,6 +148,30 @@ sendError() called
 When XSLT transformation fails, `BerliozServlet` routes a 500 error with a `BerliozErrorID` such as `berlioz-transform-not-found` or `berlioz-transform-dynamic-error`. The `ErrorHandlerServlet` picks up that ID and includes it in the error document type URI as `urn:berlioz:problem:<id-without-prefix>`.
 
 If the failure happens *while already rendering an error page* (a second XSLT failure during error rendering), Berlioz does not retry indefinitely: it gives the application's error handling one attempt, then falls back to `ErrorHandlerServlet.handleTerminal()`, a minimal renderer that uses only the built-in failsafe template and module-owned resources, bypassing any custom stylesheet.
+
+### 3.4 How Errors Are Logged
+
+`BerliozServlet` logs each error it routes once, at a level that depends on who caused it and whether someone needs to act on it, not only on the status class. The reasons are in [ADR 0016](../decisions/0016-log-errors-by-cause.md).
+
+| Error | Level |
+|---|---|
+| Server error (5xx), such as an XSLT failure or an exception thrown by a generator | `ERROR`, with the stack trace |
+| `405 Method Not Allowed`, and `501` for an HTTP method Berlioz does not support (such as `PROPFIND`) | `WARN` |
+| Any other client error (4xx), such as `404` for a path that no service matches, or an `HttpException` with a 4xx status thrown by a generator | `INFO` |
+| The exception of a client error | `DEBUG` |
+
+The line of a client error, and of the `501` for an unknown method, names the method and path of the request, without the query string:
+
+```
+WARN  o.p.b.servlet.BerliozServlet - Berlioz sending error to Web container Unsupported HTTP method (PROPFIND /home.html) [501]
+INFO  o.p.b.servlet.BerliozServlet - Berlioz sending error to Web container Resource not found (GET /missing.html) [404]
+```
+
+When a generator throws, Berlioz also logs which generator threw what (`Handling … thrown by …`): at `INFO` for an `HttpException` with a 4xx status, as a warning for any other exception. A redirect blocked as unsafe is logged as a warning, with its query values and user information redacted.
+
+The status of the response does not depend on the log level: an unknown method is answered `501`, as RFC 9110 recommends.
+
+To see the stack trace of a client error, such as a `404` thrown by a generator, set the level of `org.pageseeder.berlioz.servlet.BerliozServlet` to `DEBUG`. Every status is also in the container's access log, which is the place to analyze traffic.
 
 ---
 
