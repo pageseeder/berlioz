@@ -9,7 +9,13 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 ### Changed
 
 - A request with an HTTP method that Berlioz does not support, such as `PROPFIND` from a WebDAV client or a scanner, is logged as a warning rather than an error. It is still answered `501 Not Implemented`, as RFC 9110 recommends, but the client caused it and it could trigger alerts on `ERROR` events. A 501 returned by the application, such as one thrown by a generator, is still logged as an error.
-- The warnings logged for a rejected method, `405 Method Not Allowed` and the 501 above, include the method and path of the request, such as `Unsupported HTTP method (PROPFIND /home.html) [501]`. Control characters are escaped, both are truncated, and the query string is left out. The message of the response is unchanged.
+- Client errors (4xx) routed by `BerliozServlet` are logged at `INFO` rather than as warnings, except `405 Method Not Allowed`: they are part of normal traffic, such as a `404` for a path that no service matches, which the container's access log already records. The 405 and the 501 above remain warnings, as they point to a misconfiguration or to probing. Server errors (5xx) are still logged as errors.
+- The exception of a client error, such as an `HttpException` with a 4xx status thrown by a generator, is only logged at `DEBUG`, rather than with its stack trace in a warning. The line that `GeneratorOutcome` logs when a generator throws (`Handling … thrown by …`) is at `INFO` for such an exception, with its status, and remains a warning for any other exception.
+- The errors caused by the client, a 4xx or the 501 above, are logged with the method and path of the request, such as `Unsupported HTTP method (PROPFIND /home.html) [501]` or `Resource not found (GET /missing.html) [404]`. Control characters are escaped, both are truncated, and the query string is left out. The message of the response is unchanged. The `DEBUG` line `No matching service for:` is removed, as the `404` line now names the path.
+
+### Security
+
+- The redirect URL that `BerliozServlet` logs when it blocks an unsafe redirect (`Blocked unsafe redirect URL`), or at `DEBUG` when it redirects, is redacted and escaped. It may be built from request parameters, such as a `next` parameter: control characters in it could forge log lines, and its query or user information could hold a credential. The value of every query parameter and the user information are now replaced by `[REDACTED]`, control characters are escaped, and the URL is truncated.
 
 ### Fixed
 

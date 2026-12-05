@@ -23,6 +23,7 @@ import org.pageseeder.berlioz.content.ContentStatus;
 import org.pageseeder.berlioz.content.Response;
 import org.pageseeder.berlioz.content.Service;
 import org.pageseeder.berlioz.content.ServiceStatusRule.CodeRule;
+import org.pageseeder.berlioz.error.HttpException;
 import org.pageseeder.berlioz.util.CollectedError.Level;
 import org.pageseeder.berlioz.util.CompoundBerliozException;
 import org.pageseeder.berlioz.util.ErrorCollector;
@@ -67,10 +68,19 @@ final class GeneratorOutcome {
   }
 
   /**
-   * Wraps {@code ex} in a {@link BerliozException}, accumulates it, logs a warning, and returns it.
+   * Wraps {@code ex} in a {@link BerliozException}, accumulates it, logs it, and returns it.
+   *
+   * <p>An {@link HttpException} with a client error status (4xx) is how a generator answers a
+   * request it cannot fulfill, so it is logged at {@code INFO}; any other exception as a warning.</p>
    */
   BerliozException handleError(Exception ex, BerliozGenerator generator) {
-    LOGGER.warn("Handling {} thrown by {}", ex.getClass().getName(), generator.getClass().getName());
+    int code = ex instanceof HttpException
+        ? ((HttpException) ex).getHttpCode() : ContentStatus.INTERNAL_SERVER_ERROR.code();
+    if (code < ContentStatus.INTERNAL_SERVER_ERROR.code()) {
+      LOGGER.info("Handling {} [{}] thrown by {}", ex.getClass().getName(), code, generator.getClass().getName());
+    } else {
+      LOGGER.warn("Handling {} thrown by {}", ex.getClass().getName(), generator.getClass().getName());
+    }
     BerliozException bex = GeneratorDispatch.toBerliozException(ex);
     accumulateError(bex);
     return bex;

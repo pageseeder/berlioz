@@ -40,11 +40,14 @@ import org.pageseeder.berlioz.content.ServiceLoader;
 import org.pageseeder.berlioz.http.HttpHeaders;
 import org.pageseeder.berlioz.http.HttpMethod;
 import org.pageseeder.berlioz.security.ControlAuthorization;
+import org.pageseeder.berlioz.util.Redaction;
 import org.pageseeder.berlioz.xslt.XsltTransformException;
 import org.pageseeder.berlioz.servlet.fixtures.CacheableXmlGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.DirectJsonGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.EchoXmlGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.FailingEtagXmlGenerator;
+import org.pageseeder.berlioz.servlet.fixtures.NextRedirectXmlGenerator;
+import org.pageseeder.berlioz.servlet.fixtures.NotFoundJsonGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.NotImplementedJsonGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.ParameterEchoXmlGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.RedirectXmlGenerator;
@@ -443,6 +446,56 @@ class BerliozServletTest {
     String line = logLine(log, "[501]");
     assertTrue(line.contains(" ERROR "), line);
     assertFalse(line.contains("/not-implemented.json"), line);
+    assertTrue(log.contains("\tat "), "A server error is logged with its stack trace:\n" + log);
+    String handling = logLine(log, GeneratorOutcome.class, "thrown by " + NotImplementedJsonGenerator.class.getName());
+    assertTrue(handling.contains(" WARN "), handling);
+  }
+
+  @Test
+  void doGet_clientErrorFromGeneratorIsLoggedAsInfoWithoutStackTrace() throws Exception {
+    writeServices(service("not-found", "get", "/not-found", "handler", NotFoundJsonGenerator.class.getName()));
+    initServlet(Map.of("content-type", "application/json;charset=utf-8"));
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+    String log = captureStderr(() -> this.servlet.doGet(request("GET", "/not-found.json"), recorder.build()));
+
+    assertEquals(404, recorder.status);
+    String line = logLine(log, "[404]");
+    assertTrue(line.contains(" INFO "), line);
+    assertTrue(line.contains("(GET /not-found.json) [404]"), line);
+    String handling = logLine(log, GeneratorOutcome.class, "thrown by " + NotFoundJsonGenerator.class.getName());
+    assertTrue(handling.contains(" INFO "), handling);
+    assertTrue(handling.contains("[404]"), handling);
+    assertFalse(log.contains(" WARN "), log);
+    assertFalse(log.contains("\tat "), "The stack trace of a client error is only logged at DEBUG:\n" + log);
+  }
+
+  @Test
+  void doGet_unknownPathIsLoggedAsInfoWithMethodAndPath() throws Exception {
+    writeServices(service("known", "get", "/known", "generator", ECHO_XML));
+    initServlet(Collections.emptyMap());
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+    String log = captureStderr(() -> this.servlet.doGet(request("GET", "/missing.xml"), recorder.build()));
+
+    assertEquals(404, recorder.status);
+    String line = logLine(log, "[404]");
+    assertTrue(line.contains(" INFO "), line);
+    assertTrue(line.contains("Resource not found (GET /missing.xml) [404]"), line);
+  }
+
+  @Test
+  void query_withoutContentTypeIsLoggedAsInfo() throws Exception {
+    writeServices(service("search", "query", "/search", "handler", ECHO_XML));
+    initServlet(Map.of("content-type", "application/xml;charset=utf-8"));
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+    String log = captureStderr(() -> this.servlet.service(request("QUERY", "/search.xml"), recorder.build()));
+
+    assertEquals(400, recorder.status);
+    String line = logLine(log, "[400]");
+    assertTrue(line.contains(" INFO "), line);
+    assertTrue(line.contains("(QUERY /search.xml) [400]"), line);
   }
 
   @Test
@@ -1062,6 +1115,35 @@ class BerliozServletTest {
     assertEquals("", recorder.content());
   }
 
+  @Test
+  void doGet_blockedRedirectIsLoggedRedactedAndEscaped() throws Exception {
+    writeServices(service("next", "get", "/next", "generator", NextRedirectXmlGenerator.class.getName()));
+    initServlet(Map.of("content-type", "application/xml;charset=utf-8"));
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+    HttpServletRequest req = ServletTestSupport.request().method("GET")
+        .servletPath("/next.xml").uri("/next.xml")
+        .parameter("next", "https://user:s3cret@evil.example/\nERROR forged?token=t0ken")
+        .build();
+
+    String log = captureStderr(() -> this.servlet.doGet(req, recorder.build()));
+
+    assertEquals(400, recorder.status);
+    String line = logLine(log, "Blocked unsafe redirect URL");
+    assertTrue(line.contains(" WARN "), line);
+    assertTrue(line.contains("evil.example/\\u000aERROR forged"), line);
+    assertFalse(log.lines().anyMatch(l -> l.startsWith("ERROR forged")), "The URL must not forge a log line:\n" + log);
+    assertFalse(log.contains("s3cret"), log);
+    assertFalse(log.contains("t0ken"), log);
+  }
+
+  @Test
+  void redirectForLog_redactsQueryValuesAndLimitsLength() {
+    assertEquals("/login?next=" + Redaction.REDACTED, BerliozServlet.redirectForLog("/login?next=%2Fhome"));
+    assertEquals("", BerliozServlet.redirectForLog(null));
+    String line = BerliozServlet.redirectForLog("/" + "p".repeat(600));
+    assertEquals(512 + "...".length(), line.length());
+  }
+
   private void initServlet(Map<String, String> initParams) throws Exception {
     initServlet(initParams, null);
   }
@@ -1104,8 +1186,13 @@ class BerliozServletTest {
 
   /** Returns the only BerliozServlet log line containing the fragment. */
   private static String logLine(String log, String fragment) {
+    return logLine(log, BerliozServlet.class, fragment);
+  }
+
+  /** Returns the only log line of the logger of that class containing the fragment. */
+  private static String logLine(String log, Class<?> logger, String fragment) {
     List<String> lines = log.lines()
-        .filter(l -> l.contains(BerliozServlet.class.getName()) && l.contains(fragment))
+        .filter(l -> l.contains(logger.getName() + " - ") && l.contains(fragment))
         .collect(Collectors.toList());
     assertEquals(1, lines.size(), "Expected one log line with '" + fragment + "' in:\n" + log);
     return lines.get(0);

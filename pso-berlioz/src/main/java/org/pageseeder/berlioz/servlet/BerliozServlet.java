@@ -143,6 +143,11 @@ public final class BerliozServlet extends HttpServlet {
    */
   private static final int MAX_LOGGED_PATH_LENGTH = 256;
 
+  /**
+   * Longest redirect URL written to the log.
+   */
+  private static final int MAX_LOGGED_URL_LENGTH = 512;
+
   // Class attributes
   // ----------------------------------------------------------------------------------------------
 
@@ -640,7 +645,6 @@ public final class BerliozServlet extends HttpServlet {
       }
     }
     routeError(req, res, HttpServletResponse.SC_NOT_FOUND, RESOURCE_NOT_FOUND, null);
-    LOGGER.debug("No matching service for: {}", req.getRequestURI());
   }
 
   /**
@@ -695,12 +699,12 @@ public final class BerliozServlet extends HttpServlet {
       ContentStatus status, @Nullable String url) {
     if (!ContentStatus.isRedirect(status)) return false;
     if (HttpRequests.isSafeRedirectURL(url, req)) {
-      LOGGER.debug("Redirecting to: {} with {}", url, status.code());
+      LOGGER.debug("Redirecting to: {} with {}", redirectForLog(url), status.code());
       res.reset();
       res.setStatus(status.code());
       res.setHeader("Location", res.encodeRedirectURL(url));
     } else {
-      LOGGER.warn("Blocked unsafe redirect URL: {}", url);
+      LOGGER.warn("Blocked unsafe redirect URL: {}", redirectForLog(url));
       routeError(req, res, HttpServletResponse.SC_BAD_REQUEST, "Invalid redirect URL", null);
     }
     return true;
@@ -997,15 +1001,34 @@ public final class BerliozServlet extends HttpServlet {
     }
   }
 
+  /**
+   * Logs an error routed by Berlioz at a level that reflects who caused it.
+   *
+   * <ul>
+   *   <li>A server error (5xx) is logged at {@code ERROR} with its exception.</li>
+   *   <li>A rejected method ({@code 405}, or the {@code 501} of an unknown method) is logged at
+   *     {@code WARN}: rare in legitimate traffic, it points to a misconfiguration or to probing.</li>
+   *   <li>Any other client error (4xx) is logged at {@code INFO}: it is part of normal traffic,
+   *     and the container's access log already records it.</li>
+   * </ul>
+   *
+   * <p>The errors caused by the client name the method and path requested; their exception, such
+   * as an {@code HttpException} thrown by a generator, is only logged at {@code DEBUG}.</p>
+   */
   private static void logError(HttpServletRequest req, int code, String message, @Nullable Exception ex, String format) {
-    if (isRejectedMethod(req, code)) {
-      // The client chose the method: log what was requested, and below ERROR even for a 501
-      String logged = message + " (" + requestLineForLog(req) + ")";
-      LOGGER.warn(format, logged, code, ex);
-    } else if (code >= HttpServletResponse.SC_INTERNAL_SERVER_ERROR) {
+    boolean rejectedMethod = isRejectedMethod(req, code);
+    if (code >= HttpServletResponse.SC_INTERNAL_SERVER_ERROR && !rejectedMethod) {
       LOGGER.error(format, message, code, ex);
+      return;
+    }
+    String logged = message + " (" + requestLineForLog(req) + ")";
+    if (rejectedMethod) {
+      LOGGER.warn(format, logged, code);
     } else {
-      LOGGER.warn(format, message, code, ex);
+      LOGGER.info(format, logged, code);
+    }
+    if (ex != null) {
+      LOGGER.debug("Cause of error {} [{}]", message, code, ex);
     }
   }
 
@@ -1026,6 +1049,16 @@ public final class BerliozServlet extends HttpServlet {
   static String requestLineForLog(HttpServletRequest req) {
     return safeForLog(req.getMethod(), MAX_LOGGED_METHOD_LENGTH) + ' '
         + safeForLog(req.getRequestURI(), MAX_LOGGED_PATH_LENGTH);
+  }
+
+  /**
+   * Returns a redirect URL safe to write to a log. It may be built from request parameters, such
+   * as a {@code next} parameter, so the value of every query parameter and any user information
+   * are redacted, control characters are escaped and its length is limited.
+   */
+  static String redirectForLog(@Nullable String url) {
+    if (url == null) return "";
+    return safeForLog(Redaction.redactUriPattern(url), MAX_LOGGED_URL_LENGTH);
   }
 
   /**
