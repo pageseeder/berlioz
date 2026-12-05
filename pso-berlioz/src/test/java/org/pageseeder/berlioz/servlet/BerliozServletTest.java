@@ -9,14 +9,18 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 import javax.servlet.RequestDispatcher;
 import javax.servlet.ServletConfig;
@@ -41,6 +45,7 @@ import org.pageseeder.berlioz.servlet.fixtures.CacheableXmlGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.DirectJsonGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.EchoXmlGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.FailingEtagXmlGenerator;
+import org.pageseeder.berlioz.servlet.fixtures.NotImplementedJsonGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.ParameterEchoXmlGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.RedirectXmlGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.RetryAfterJsonGenerator;
@@ -372,6 +377,85 @@ class BerliozServletTest {
 
     assertEquals(501, recorder.status);
     assertEquals("Unsupported HTTP method", recorder.errorMessage);
+  }
+
+  @Test
+  void service_unknownMethodIsLoggedAsWarningWithMethodAndPath_sentToContainer() throws Exception {
+    assertUnknownMethodLogged(false, "application/xml;charset=utf-8", null, "/known.xml",
+        "Berlioz sending error to Web container");
+  }
+
+  @Test
+  void service_unknownMethodIsLoggedAsWarningWithMethodAndPath_problemJson() throws Exception {
+    assertUnknownMethodLogged(true, "application/json;charset=utf-8", null, "/known.json",
+        "Berlioz sending problem JSON");
+  }
+
+  @Test
+  void service_unknownMethodIsLoggedAsWarningWithMethodAndPath_errorHandler() throws Exception {
+    RequestDispatcher handler = new RequestDispatcher() {
+      @Override
+      public void forward(ServletRequest request, ServletResponse response) {
+        // the error page is not rendered by this test
+      }
+      @Override
+      public void include(ServletRequest request, ServletResponse response) {
+        // not used by this test
+      }
+    };
+    assertUnknownMethodLogged(true, "application/xml;charset=utf-8", handler, "/known.xml",
+        "Berlioz forwarding error");
+  }
+
+  @Test
+  void service_unknownMethodIsLoggedAsWarningWithMethodAndPath_internal() throws Exception {
+    assertUnknownMethodLogged(true, "application/xml;charset=utf-8", null, "/known.xml",
+        "Berlioz handling error");
+  }
+
+  @Test
+  void doPut_methodNotAllowedIsLoggedAsWarningWithMethodAndPath() throws Exception {
+    writeServices(service("get-only", "get", "/get-only", "generator", ECHO_XML));
+    initServlet(Collections.emptyMap());
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+    HttpServletRequest req = ServletTestSupport.request().method("PUT")
+        .servletPath("/get-only.xml").uri("/get-only.xml").query("token=secret").build();
+
+    String log = captureStderr(() -> this.servlet.doPut(req, recorder.build()));
+
+    assertEquals(405, recorder.status);
+    String line = logLine(log, "[405]");
+    assertTrue(line.contains(" WARN "), line);
+    assertTrue(line.contains("(PUT /get-only.xml) [405]"), line);
+    assertFalse(line.contains("secret"), "The query string must not be logged: " + line);
+  }
+
+  @Test
+  void doGet_notImplementedFromGeneratorIsStillLoggedAsError() throws Exception {
+    writeServices(service("not-implemented", "get", "/not-implemented", "handler",
+        NotImplementedJsonGenerator.class.getName()));
+    initServlet(Map.of("content-type", "application/json;charset=utf-8"));
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+    String log = captureStderr(() -> this.servlet.doGet(request("GET", "/not-implemented.json"), recorder.build()));
+
+    assertEquals(501, recorder.status);
+    String line = logLine(log, "[501]");
+    assertTrue(line.contains(" ERROR "), line);
+    assertFalse(line.contains("/not-implemented.json"), line);
+  }
+
+  @Test
+  void requestLineForLog_escapesControlCharactersAndLimitsLength() {
+    HttpServletRequest forged = ServletTestSupport.request().method("PROP\r\nFIND")
+        .uri("/a\nERROR forged line\u0085.xml").build();
+    assertEquals("PROP\\u000d\\u000aFIND /a\\u000aERROR forged\\u2028line\\u0085.xml",
+        BerliozServlet.requestLineForLog(forged));
+
+    HttpServletRequest longRequest = ServletTestSupport.request().method("M".repeat(40))
+        .uri("/" + "p".repeat(300)).build();
+    String line = BerliozServlet.requestLineForLog(longRequest);
+    assertEquals("M".repeat(32) + "... /" + "p".repeat(255) + "...", line);
   }
 
   @Test
@@ -980,6 +1064,51 @@ class BerliozServletTest {
 
   private void initServlet(Map<String, String> initParams) throws Exception {
     initServlet(initParams, null);
+  }
+
+  /**
+   * Checks that a request with a method Berlioz does not support is answered 501 and logged by
+   * the given branch of error routing as a warning naming the method and path.
+   */
+  private void assertUnknownMethodLogged(boolean handleErrors, String contentType, RequestDispatcher handler,
+      String path, String expectedPrefix) throws Exception {
+    writeConfig(handleErrors);
+    GlobalSettings.setup(this.webInf.toFile());
+    writeServices(service("known", "get", "/known", "handler", ECHO_XML));
+    initServlet(Map.of("content-type", contentType), handler);
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+    String log = captureStderr(() -> this.servlet.service(request("PROPFIND", path), recorder.build()));
+
+    String line = logLine(log, expectedPrefix);
+    assertTrue(line.contains(" WARN "), line);
+    assertTrue(line.contains("Unsupported HTTP method (PROPFIND " + path + ") [501]"), line);
+  }
+
+  private interface Action {
+    void run() throws Exception;
+  }
+
+  /** Runs the action and returns what was written to standard error, where slf4j-simple logs. */
+  private static String captureStderr(Action action) throws Exception {
+    PrintStream original = System.err;
+    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+    System.setErr(new PrintStream(buffer, true, StandardCharsets.UTF_8));
+    try {
+      action.run();
+    } finally {
+      System.setErr(original);
+    }
+    return buffer.toString(StandardCharsets.UTF_8);
+  }
+
+  /** Returns the only BerliozServlet log line containing the fragment. */
+  private static String logLine(String log, String fragment) {
+    List<String> lines = log.lines()
+        .filter(l -> l.contains(BerliozServlet.class.getName()) && l.contains(fragment))
+        .collect(Collectors.toList());
+    assertEquals(1, lines.size(), "Expected one log line with '" + fragment + "' in:\n" + log);
+    return lines.get(0);
   }
 
   private void initServlet(Map<String, String> initParams, RequestDispatcher errorHandler) throws Exception {

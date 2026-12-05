@@ -133,6 +133,16 @@ public final class BerliozServlet extends HttpServlet {
    */
   private static final String RESOURCE_NOT_FOUND = "Resource not found";
 
+  /**
+   * Longest HTTP method written to the log when a method is rejected.
+   */
+  private static final int MAX_LOGGED_METHOD_LENGTH = 32;
+
+  /**
+   * Longest request path written to the log when a method is rejected.
+   */
+  private static final int MAX_LOGGED_PATH_LENGTH = 256;
+
   // Class attributes
   // ----------------------------------------------------------------------------------------------
 
@@ -898,7 +908,7 @@ public final class BerliozServlet extends HttpServlet {
     prepareErrorAttributes(req, statusCode, message, ex, sendToContainer);
 
     if (sendToContainer) {
-      logError(code, message, ex, "Berlioz sending error to Web container {} [{}]");
+      logError(req, code, message, ex, "Berlioz sending error to Web container {} [{}]");
       try {
         res.sendError(statusCode, message);
       } catch (IOException e) {
@@ -914,7 +924,7 @@ public final class BerliozServlet extends HttpServlet {
     if (error == null && Json.isJsonMediaType(getBerliozConfig().getMediaType())) {
       DetailLevel level = DetailLevel.parse(GlobalSettings.get(BerliozOption.ERROR_DETAIL));
       ProblemDetails problem = Problems.forHttpError(code, message, extractErrorId(req, ex), ex, level);
-      logError(code, message, ex, "Berlioz sending problem JSON {} [{}]");
+      logError(req, code, message, ex, "Berlioz sending problem JSON {} [{}]");
       writeProblemJson(res, problem, HttpException.headersIn(ex));
       return;
     }
@@ -945,10 +955,10 @@ public final class BerliozServlet extends HttpServlet {
     RequestDispatcher handler = this.errorHandler;
     try {
       if (handler != null) {
-        logError(code, message, ex, "Berlioz forwarding error {} [{}] to handler");
+        logError(req, code, message, ex, "Berlioz forwarding error {} [{}] to handler");
         handler.forward(req, res);
       } else {
-        logError(code, message, ex, "Berlioz handling error {} [{}] internally");
+        logError(req, code, message, ex, "Berlioz handling error {} [{}] internally");
         new ErrorHandlerServlet().handle(req, res);
       }
     } catch (IOException | ServletException | RuntimeException e) {
@@ -987,12 +997,55 @@ public final class BerliozServlet extends HttpServlet {
     }
   }
 
-  private void logError(int code, String message, @Nullable Exception ex, String format) {
-    if (code >= HttpServletResponse.SC_INTERNAL_SERVER_ERROR) {
+  private static void logError(HttpServletRequest req, int code, String message, @Nullable Exception ex, String format) {
+    if (isRejectedMethod(req, code)) {
+      // The client chose the method: log what was requested, and below ERROR even for a 501
+      String logged = message + " (" + requestLineForLog(req) + ")";
+      LOGGER.warn(format, logged, code, ex);
+    } else if (code >= HttpServletResponse.SC_INTERNAL_SERVER_ERROR) {
       LOGGER.error(format, message, code, ex);
     } else {
       LOGGER.warn(format, message, code, ex);
     }
+  }
+
+  /**
+   * Indicates whether the error rejects the method of the request: a {@code 405}, or the
+   * {@code 501} of a method that Berlioz does not support. A {@code 501} returned for a supported
+   * method, such as one thrown by a generator, is not.
+   */
+  private static boolean isRejectedMethod(HttpServletRequest req, int code) {
+    return code == HttpServletResponse.SC_METHOD_NOT_ALLOWED
+        || code == HttpServletResponse.SC_NOT_IMPLEMENTED && toHttpMethod(req.getMethod()) == null;
+  }
+
+  /**
+   * Returns the method and path of the request, without the query string, safe to write to a log:
+   * both come from the client, so control characters are escaped and their length is limited.
+   */
+  static String requestLineForLog(HttpServletRequest req) {
+    return safeForLog(req.getMethod(), MAX_LOGGED_METHOD_LENGTH) + ' '
+        + safeForLog(req.getRequestURI(), MAX_LOGGED_PATH_LENGTH);
+  }
+
+  /**
+   * Escapes the control and line separator characters of a value as Java Unicode escapes, so that it
+   * cannot forge log lines, and truncates it to {@code max} characters, followed by {@code ...} when it is longer.
+   */
+  static String safeForLog(@Nullable String value, int max) {
+    if (value == null) return "";
+    int length = Math.min(value.length(), max);
+    StringBuilder out = new StringBuilder(length + 8);
+    for (int i = 0; i < length; i++) {
+      char c = value.charAt(i);
+      if (Character.isISOControl(c) || c == '\u2028' || c == '\u2029') {
+        out.append(String.format("\\u%04x", (int) c));
+      } else {
+        out.append(c);
+      }
+    }
+    if (value.length() > max) out.append("...");
+    return out.toString();
   }
 
   /**

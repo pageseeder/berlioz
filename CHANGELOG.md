@@ -6,6 +6,11 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ## [Unreleased]
 
+### Changed
+
+- A request with an HTTP method that Berlioz does not support, such as `PROPFIND` from a WebDAV client or a scanner, is logged as a warning rather than an error. It is still answered `501 Not Implemented`, as RFC 9110 recommends, but the client caused it and it could trigger alerts on `ERROR` events. A 501 returned by the application, such as one thrown by a generator, is still logged as an error.
+- The warnings logged for a rejected method, `405 Method Not Allowed` and the 501 above, include the method and path of the request, such as `Unsupported HTTP method (PROPFIND /home.html) [501]`. Control characters are escaped, both are truncated, and the query string is left out. The message of the response is unchanged.
+
 ### Fixed
 
 - An `IllegalArgumentException` thrown while `BerliozServlet` processes a request, such as a `NumberFormatException`, is no longer answered `501 Unsupported HTTP method` with the exception discarded. Only an unknown HTTP method is answered 501; other exceptions reach the container with their cause, as they do for requests dispatched through `doGet` and the other `doXXX` methods, and the container answers 500.
