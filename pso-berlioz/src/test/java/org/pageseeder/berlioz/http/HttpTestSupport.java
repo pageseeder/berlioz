@@ -37,7 +37,7 @@ final class HttpTestSupport {
     private String method = "GET";
     private String serverName = "example.org";
     private int serverPort = 80;
-    private String scheme = null;
+    private String scheme = "http";
     private String requestURI = "/";
     private String queryString = null;
     private String contentType = null;

@@ -33,7 +33,7 @@ import org.pageseeder.berlioz.GlobalSettings;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.0
+ * @version 0.14.7
  * @since 0.13.0
  */
 public final class HttpRequests {
@@ -62,14 +62,26 @@ public final class HttpRequests {
    * <p>A URL is considered safe when it is one of:
    * <ul>
    *   <li>A relative path with no host authority (e.g. {@code /some/path}, {@code ../other})</li>
-   *   <li>An absolute URL whose host matches the effective request host, subject to port rules</li>
-   *   <li>An absolute URL whose host is listed in {@code berlioz.redirect.allowed-hosts}</li>
-   *   <li>An absolute URL accepted by a registered {@link RedirectPolicy}</li>
+   *   <li>An absolute {@code http} or {@code https} URL whose host matches the effective request
+   *       host, subject to the scheme and port rules below</li>
+   *   <li>An absolute {@code http} or {@code https} URL whose host is listed in
+   *       {@code berlioz.redirect.allowed-hosts}</li>
+   *   <li>An absolute {@code http} or {@code https} URL accepted by a registered
+   *       {@link RedirectPolicy}</li>
    * </ul>
    *
-   * <p>Port matching for same-host redirects: ports must match, with one exception —
-   * an HTTP-to-HTTPS scheme upgrade is always permitted even when the ports differ
-   * (e.g. {@code http://host:8080} redirecting to {@code https://host:8443}).
+   * <p>Any other scheme, such as {@code javascript:}, {@code data:}, {@code ftp:} or a custom
+   * application scheme, is rejected, as is an absolute URL without a host.
+   *
+   * <p>An HTTPS-to-HTTP downgrade is rejected for the request's own host and for the hosts in
+   * {@code berlioz.redirect.allowed-hosts}; only a {@link RedirectPolicy} can permit one, for
+   * example to send a native application to its loopback redirect URI
+   * ({@code http://127.0.0.1:{port}/…}, RFC 8252).
+   *
+   * <p>Port matching for same-host redirects: the target's port, or its scheme's default port
+   * when omitted, must match the request's port, with one exception: an HTTP-to-HTTPS scheme
+   * upgrade is always permitted even when the ports differ (e.g. {@code http://host:8080}
+   * redirecting to {@code https://host:8443}).
    *
    * <p>By default the effective origin is always {@code req.getServerName()}/
    * {@code getScheme()}/{@code getServerPort()}: {@code X-Forwarded-Host} and
@@ -79,10 +91,12 @@ public final class HttpRequests {
    * behind a reverse proxy that cannot honour them at the container level — see that option's
    * Javadoc for the trust model and the preferred container-level alternative.
    *
-   * <p>Protocol-relative URLs ({@code //host/path}) are treated as absolute. URLs with
-   * three or more leading slashes (e.g. {@code ///host/path}) are rejected outright:
-   * Java's {@link URI} parser reports no authority for them, but browsers resolve them
-   * as a network-path reference to an arbitrary host.
+   * <p>Protocol-relative URLs ({@code //host/path}) are treated as absolute, with the scheme
+   * of the request. URLs with three or more leading slashes (e.g. {@code ///host/path}) are
+   * rejected outright: Java's {@link URI} parser reports no authority for them, but browsers
+   * resolve them as a network-path reference to an arbitrary host.
+   *
+   * <p>This method does not log: callers report the URLs they reject.
    *
    * @param url the redirect URL to validate (may be {@code null})
    * @param req the current request, used to determine the expected origin
@@ -99,12 +113,19 @@ public final class HttpRequests {
       // (authority = everything up to the next slash), even though Java's URI
       // parser reports no authority for them when the authority would be empty.
       if (!uri.isAbsolute() && uri.getAuthority() == null) return !url.startsWith("//");
+      String requestScheme = effectiveScheme(req).toLowerCase(Locale.ROOT);
+      // A protocol-relative URL (//host/path) has the scheme of the request
+      String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase(Locale.ROOT) : requestScheme;
+      if (!HTTP.equals(scheme) && !HTTPS.equals(scheme)) return false;
       String targetHost = uri.getHost();
       if (targetHost == null) return false;
+      boolean downgrade = HTTP.equals(scheme) && HTTPS.equals(requestScheme);
       if (targetHost.equalsIgnoreCase(effectiveHost(req))) {
-        return isSameHostPermitted(uri, req);
+        return !downgrade && isSamePortPermitted(scheme, uri.getPort(), requestScheme, req);
       }
-      return isExternalHostPermitted(uri, req);
+      // The allowlist names hosts, not schemes: only a policy can permit a downgrade
+      if (downgrade) return isPolicyPermitted(uri, req);
+      return isAllowedHost(uri) || isPolicyPermitted(uri, req);
     } catch (URISyntaxException e) {
       return false;
     }
@@ -181,34 +202,45 @@ public final class HttpRequests {
   // Private helpers -----------------------------------------------------------------------
 
   /**
-   * Returns {@code true} if a same-host redirect is permitted.
+   * Returns {@code true} if a same-host redirect to the given scheme and port is permitted.
    *
-   * <p>Ports must match after normalising 80/443 to {@code -1}, with one exception:
-   * an HTTP-to-HTTPS scheme upgrade is always allowed regardless of port.
+   * <p>An omitted port is the default port of its scheme. The ports must match, with one
+   * exception: an HTTP-to-HTTPS scheme upgrade is always allowed regardless of port.
    */
-  private static boolean isSameHostPermitted(URI uri, HttpServletRequest req) {
-    int uriPort = uri.getPort();
-    if (uriPort == 80 || uriPort == 443) uriPort = -1;
-    int reqPort = effectivePort(req);
-    if (reqPort == 80 || reqPort == 443) reqPort = -1;
-    if (uriPort == -1 || uriPort == reqPort) return true;
+  private static boolean isSamePortPermitted(String scheme, int port, String requestScheme, HttpServletRequest req) {
+    int target = port != -1 ? port : defaultPort(scheme);
+    int requestPort = effectivePort(req);
+    int current = requestPort != -1 ? requestPort : defaultPort(requestScheme);
+    if (target == current) return true;
     // Allow HTTP→HTTPS upgrade even when the ports differ
-    String uriScheme = uri.getScheme();
-    return HTTPS.equalsIgnoreCase(uriScheme) && HTTP.equalsIgnoreCase(effectiveScheme(req));
+    return HTTPS.equals(scheme) && HTTP.equals(requestScheme);
   }
 
   /**
-   * Returns {@code true} if an external-host redirect is permitted by either the
-   * configured allowlist or a registered {@link RedirectPolicy}.
+   * @return the default port of an {@code http} or {@code https} scheme.
    */
-  private static boolean isExternalHostPermitted(URI uri, HttpServletRequest req) {
+  private static int defaultPort(String scheme) {
+    return HTTPS.equals(scheme) ? 443 : 80;
+  }
+
+  /**
+   * Returns {@code true} if the host of the URI is listed in
+   * {@link BerliozOption#REDIRECT_ALLOWED_HOSTS}.
+   */
+  private static boolean isAllowedHost(URI uri) {
     String host = uri.getHost().toLowerCase(Locale.ROOT);
     String allowedHosts = GlobalSettings.get(BerliozOption.REDIRECT_ALLOWED_HOSTS);
-    if (!allowedHosts.isEmpty()) {
-      for (String entry : allowedHosts.split(",")) {
-        if (host.equals(entry.strip().toLowerCase(Locale.ROOT))) return true;
-      }
+    if (allowedHosts.isEmpty()) return false;
+    for (String entry : allowedHosts.split(",")) {
+      if (host.equals(entry.strip().toLowerCase(Locale.ROOT))) return true;
     }
+    return false;
+  }
+
+  /**
+   * Returns {@code true} if a registered {@link RedirectPolicy} permits the URI.
+   */
+  private static boolean isPolicyPermitted(URI uri, HttpServletRequest req) {
     for (RedirectPolicy policy : policies()) {
       if (policy.isPermitted(uri, req)) return true;
     }

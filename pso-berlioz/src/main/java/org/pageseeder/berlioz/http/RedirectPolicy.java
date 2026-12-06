@@ -23,8 +23,16 @@ import javax.servlet.http.HttpServletRequest;
  * SPI for controlling which external redirect targets are permitted.
  *
  * <p>Implementations are discovered at runtime via {@link java.util.ServiceLoader}.
- * They are consulted when a redirect target does not match the application's own host
- * and is not covered by the static {@code berlioz.redirect.allowed-hosts} setting.
+ * They are consulted when an {@code http} or {@code https} redirect target does not match the
+ * application's own host and is either not covered by the static
+ * {@code berlioz.redirect.allowed-hosts} setting, or is an HTTPS-to-HTTP downgrade, which that
+ * setting never permits. A policy can, for example, permit the loopback redirect URI of a native
+ * application ({@code http://127.0.0.1:{port}/…}, RFC 8252) from an HTTPS request; it should
+ * match such targets exactly.
+ *
+ * <p>Policies are never consulted for other schemes, such as {@code javascript:} or a custom
+ * application scheme, nor for a downgrade to the application's own host: those are always
+ * rejected.
  *
  * <p>Register an implementation by placing its fully qualified class name in
  * {@code META-INF/services/org.pageseeder.berlioz.http.RedirectPolicy}.
@@ -36,7 +44,7 @@ import javax.servlet.http.HttpServletRequest;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.0
+ * @version 0.14.7
  * @since 0.13.0
  */
 public interface RedirectPolicy {
@@ -47,7 +55,8 @@ public interface RedirectPolicy {
    * <p>Implementations should be stateless and fast — this method is called inline
    * during request processing.
    *
-   * @param target  the absolute redirect target URI (never {@code null}, always has a host)
+   * @param target  the absolute redirect target URI (never {@code null}, always has a host and
+   *                an {@code http} or {@code https} scheme, or none if protocol-relative)
    * @param request the current HTTP request
    * @return {@code true} if the redirect is permitted; {@code false} otherwise
    */

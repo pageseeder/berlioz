@@ -26,6 +26,9 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 - A request parameter that `HttpRequestWrapper` cannot parse as a number or date is logged at `INFO`, rather than as an error (or a warning for a date) with a stack trace: the client caused it, and it could trigger alerts on `ERROR` events. The line names the parameter and gives the message of the exception, which includes the value, escaped, truncated to 128 characters and redacted when the name is sensitive, such as `token`. The value was written as received.
 - A relocation target that contains a control character once fully decoded, such as `%0a` or `%250a`, is ignored with a warning, like a target that resolves to a protected path. A raw line break was removed, but an encoded one was dispatched.
 - The load failure that `GetRedirectConfig` reports for a redirect or relocation file is redacted like the other diagnostics.
+- `HttpRequests.isSafeRedirectURL`, which `BerliozServlet` and `RedirectFilter` use to validate redirects, only accepts relative, `http` and `https` URLs. It checked the host of an absolute URL but not its scheme, so `javascript://<host>/…` or `ftp://<host>/…` passed for the request's own host. See [ADR 0017](docs/decisions/0017-redirect-only-to-web-urls.md).
+- A redirect from HTTPS to HTTP is rejected, unless a `RedirectPolicy` permits it for an external host, such as the loopback redirect URI of a native application. Hosts in `berlioz.redirect.allowed-hosts` are permitted over HTTP only from an HTTP request.
+- A same-host redirect URL without a port is checked against the default port of its scheme. `https://example.org/` was accepted from a request on `example.org:8443`, and `http://example.org:443/` from one on port 80. An HTTP-to-HTTPS upgrade is still permitted on any port.
 
 ### Fixed
 

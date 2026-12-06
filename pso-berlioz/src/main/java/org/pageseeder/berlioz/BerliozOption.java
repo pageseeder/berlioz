@@ -715,6 +715,10 @@ public enum BerliozOption {
    * <p>By default no external hosts are allowed. Add entries here for domains the application
    * may legitimately redirect to, such as an external identity provider or a partner site.
    *
+   * <p>A listed host is permitted over {@code http} or {@code https}, except for an
+   * HTTPS-to-HTTP downgrade, which only a {@link org.pageseeder.berlioz.http.RedirectPolicy} can
+   * permit. Other schemes are never permitted.
+   *
    * <h3>Property</h3>
    * <table>
    *   <caption>Redirect allowed hosts usage</caption>

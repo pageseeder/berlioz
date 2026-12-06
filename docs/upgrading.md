@@ -22,6 +22,13 @@ These are deprecated in 0.14 and will be removed in 1.0. Each logs a warning whe
 | Log4j 1 configuration files (`log4j-<mode>.properties`, `log4j.properties`) | 0.14.6 | Native backend configuration, or mode-based Logback files |
 | Redirect rule `permanent` attribute and `RedirectPattern(URIPattern, URIPattern, boolean)` constructor | 0.14.6 | `status` attribute and constructor taking `ContentStatus` |
 
+## Upgrading to 0.14.7
+
+- Redirects are validated more strictly (see [ADR 0017](decisions/0017-redirect-only-to-web-urls.md)). A redirect that is now rejected gets a `400` from `BerliozServlet`, or a `ServletException` from `RedirectFilter`, with `Unsafe redirect URL` or `Blocked unsafe redirect URL` in the log.
+  - An absolute redirect to the application's own host must include the port when the server runs on a non-default one, such as `https://example.org:8443/next`. A relative URL, such as `/next`, needs no change.
+  - A redirect from HTTPS to HTTP is rejected. To permit one to an external host, such as the loopback redirect URI of a native application, implement a `RedirectPolicy` that matches it exactly. Listing the host in `berlioz.redirect.allowed-hosts` is not enough.
+  - Redirects to schemes other than `http` and `https` are rejected.
+
 ## Upgrading to 0.14.6
 
 - Redirect rules accept a `status` attribute (`301`, `302`, `307` or `308`), and `permanent` is deprecated until its removal in 1.0. Existing files keep working, with a warning in the log: replace `permanent="yes"` with `status="301"` and remove `permanent="no"`. Code creating rules should replace `new RedirectPattern(from, to, true)` with `new RedirectPattern(from, to, ContentStatus.MOVED_PERMANENTLY)`, and `false` with `ContentStatus.FOUND`. A file that uses `status` fails validation in Berlioz 0.14.5 and earlier, which leaves the filter without rules: keep `permanent` in files shared with applications on older versions until they upgrade. See [redirects](guide/configuration.md#redirects).

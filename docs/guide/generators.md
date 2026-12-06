@@ -36,6 +36,8 @@ In XML, fields become attributes unless they use `FieldOption.XML_ELEMENT`; the 
 
 A generator returns a `Response`: `Response.ok()`, a status, a redirect, headers, or a problem.
 
+A redirect is sent only if its URL is relative, or an `http` or `https` URL on the application's own origin (an upgrade from HTTP to HTTPS is allowed) or on a host listed in `berlioz.redirect.allowed-hosts`. Other targets, such as `javascript:` URLs or a downgrade from HTTPS to HTTP, are answered `400 Bad Request`. An application that must redirect to other hosts, or to an HTTP loopback URI from HTTPS, registers a `RedirectPolicy` through `META-INF/services`.
+
 A service whose generators cannot produce the requested format (for example a JSON request to a service with an `XmlGenerator`) is transformed with the group's XSLT instead.
 
 ## Reading parameters

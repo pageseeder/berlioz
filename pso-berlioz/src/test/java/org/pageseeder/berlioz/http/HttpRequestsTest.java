@@ -18,6 +18,7 @@ class HttpRequestsTest {
   @AfterEach
   void resetRedirectSettings() throws ReflectiveOperationException {
     removeOption(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS);
+    removeOption(BerliozOption.REDIRECT_ALLOWED_HOSTS);
   }
 
   @Test
@@ -38,9 +39,64 @@ class HttpRequestsTest {
 
   @Test
   void testIsSafeRedirectURL_DefaultPorts() {
-    HttpServletRequest request = HttpTestSupport.request().server("example.org", 443).build();
+    HttpServletRequest request = HttpTestSupport.request().server("example.org", 443).scheme("https").build();
     Assertions.assertTrue(HttpRequests.isSafeRedirectURL("https://example.org/docs", request));
     Assertions.assertTrue(HttpRequests.isSafeRedirectURL("https://example.org:443/docs", request));
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL("//example.org/docs", request));
+    HttpServletRequest http = HttpTestSupport.request().server("example.org", 80).scheme("http").build();
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL("http://example.org/docs", http));
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL("http://example.org:80/docs", http));
+  }
+
+  @Test
+  void testIsSafeRedirectURL_OmittedPortIsSchemeDefault() {
+    // An omitted port is the scheme's default, not "any port"
+    HttpServletRequest request = HttpTestSupport.request()
+        .server("example.org", 8443).scheme("https").build();
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("https://example.org/path", request));
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("//example.org/path", request));
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL("https://example.org:8443/path", request));
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL("//example.org:8443/path", request));
+    // 80 and 443 are not interchangeable across schemes
+    HttpServletRequest http = HttpTestSupport.request().server("example.org", 80).scheme("http").build();
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("http://example.org:443/path", http));
+  }
+
+  @Test
+  void testIsSafeRedirectURL_NonWebSchemes() {
+    HttpServletRequest request = HttpTestSupport.request()
+        .server("example.org", 8443).scheme("https").build();
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("javascript://example.org:8443/%0aalert(1)", request));
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("JavaScript://example.org:8443/%0aalert(1)", request));
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("javascript:alert(1)", request));
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("ftp://example.org:8443/file", request));
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("data:text/html,hello", request));
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("mailto:someone@example.org", request));
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("tel:+61200000000", request));
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("com.example.app:/oauth2redirect", request));
+    // Scheme names are case-insensitive
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL("HTTPS://example.org:8443/path", request));
+  }
+
+  @Test
+  void testIsSafeRedirectURL_HttpsToHttpDowngrade() throws ReflectiveOperationException {
+    setOption(BerliozOption.REDIRECT_ALLOWED_HOSTS, "partner.example");
+    HttpServletRequest request = HttpTestSupport.request()
+        .server("example.org", 443).scheme("https").build();
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("http://example.org/path", request),
+        "Same-host downgrade must be rejected");
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("http://example.org:443/path", request),
+        "Same-host downgrade must be rejected whatever the port");
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("http://partner.example/path", request),
+        "The host allowlist does not permit a downgrade");
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL("https://partner.example/path", request));
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL(LoopbackTestRedirectPolicy.LOOPBACK_CALLBACK, request),
+        "A policy may permit a downgrade to an exact loopback redirect URI");
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("http://127.0.0.1:5000/other", request));
+    // From HTTP, the allowlist and policy apply as before
+    HttpServletRequest http = HttpTestSupport.request().server("example.org", 80).scheme("http").build();
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL("http://partner.example/path", http));
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL(LoopbackTestRedirectPolicy.LOOPBACK_CALLBACK, http));
   }
 
   @Test
@@ -65,7 +121,7 @@ class HttpRequestsTest {
 
   @Test
   void testIsSafeRedirectURL_Unsafe() {
-    HttpServletRequest request = HttpTestSupport.request().server("example.org", 8080).build();
+    HttpServletRequest request = HttpTestSupport.request().server("example.org", 8080).scheme("https").build();
     Assertions.assertFalse(HttpRequests.isSafeRedirectURL(null, request));
     Assertions.assertFalse(HttpRequests.isSafeRedirectURL("https://elsewhere.example/docs", request));
     Assertions.assertFalse(HttpRequests.isSafeRedirectURL("https://example.org:9090/docs", request));
