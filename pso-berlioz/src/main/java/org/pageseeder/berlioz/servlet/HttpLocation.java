@@ -19,11 +19,9 @@ import java.io.Serializable;
 
 import javax.servlet.http.HttpServletRequest;
 
-import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.content.Location;
 import org.pageseeder.berlioz.content.PathInfo;
-import org.pageseeder.berlioz.http.HttpHeaders;
-import org.pageseeder.berlioz.util.Strings;
+import org.pageseeder.berlioz.http.HttpRequests;
 import org.pageseeder.berlioz.xml.XmlWriter;
 
 /**
@@ -31,7 +29,7 @@ import org.pageseeder.berlioz.xml.XmlWriter;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.5
+ * @version 0.14.7
  * @since 0.9.13
  */
 public final class HttpLocation implements Location, Serializable {
@@ -152,89 +150,21 @@ public final class HttpLocation implements Location, Serializable {
   /**
    * Returns the base URL as a string builder.
    *
-   * <p>This method constructs the base URL using the following methods:
-   * <ul>
-   *   <li><code>getScheme</code></li>
-   *   <li><code>getServerName</code></li>
-   *   <li><code>getServerPort</code></li>
-   * </ul>
+   * <p>Same as {@link HttpRequests#baseURL(HttpServletRequest)}: {@code X-Forwarded-Host} and
+   * {@code X-Forwarded-Proto} are honoured only when
+   * {@link org.pageseeder.berlioz.BerliozOption#REDIRECT_TRUST_FORWARDED_HEADERS} is enabled.
    *
    * <p>The port number is only included if required.
    *
    * @param req the HTTP servlet request to use to build the base URL
    * @return the corresponding base url
+   *
+   * @deprecated Use {@link HttpRequests#baseURL(HttpServletRequest)}, or a path such as
+   *   {@code /next} for a redirect to the same origin; to be removed in 1.0.
    */
+  @Deprecated(since = "0.14.7", forRemoval = true)
   public static StringBuilder toBaseURL(HttpServletRequest req) {
-    StringBuilder base = new StringBuilder();
-    String scheme = getScheme(req);
-    int port = getPort(req);
-    base.append(scheme).append("://").append(req.getServerName());
-    if (port > 0 && !isDefaultPort(scheme, port)) {
-      base.append(':').append(port);
-    }
-    return base;
-  }
-
-  /**
-   * Returns the scheme (http or https).
-   *
-   * <p>Check if this information is in the reverse proxy header otherwise get from the expected header
-   *
-   * <p>The reason it tries to get the original scheme is to avoid multiple redirecting. The scenario we found is:
-   * <ol>
-   *   <li>User access https</li>
-   *   <li>If there is a NGINX reverse proxy, the request will be sent to jetty using http probably</li>
-   *   <li>If the berlioz redirect is used, it will redirect over the http</li>
-   *   <li>And NGINX may be set to not accept http, then it redirects again to https</li>
-   * </ol>
-   *
-   * <p>By getting the original scheme (used in above step 1), step 3 will redirect to the correct scheme
-   * and step 4 will not happen.
-   *
-   * @param req the HTTP servlet request to use to build the base URL
-   * @return the corresponding scheme
-   */
-  private static String getScheme(HttpServletRequest req) {
-    // If there is a reverse proxy, the original scheme may be in X-Forwarded-Proto header.
-    // Only "http" and "https" are accepted to prevent header injection.
-    String forwarded = req.getHeader(HttpHeaders.X_FORWARDED_PROTO);
-    if (isValidScheme(forwarded)) {
-      return forwarded;
-    }
-    return req.getScheme();
-  }
-
-  /**
-   * Returns the port used in this request
-   *
-   * <p>Check if this information is in the reverse proxy header otherwise get from the expected header
-   *
-   * @param req the HTTP servlet request to use to build the base URL
-   * @return the corresponding port or -1 if the reverse proxy host does not have the port. Then it should use the
-   * default according to the scheme.
-   */
-  private static int getPort(HttpServletRequest req) {
-    int port = req.getServerPort();
-
-    // If there is a reverse proxy, the original port may be in the X-Forwarded-Host header.
-    // It is not compulsory to have the port in the host.
-    String reverseProxyScheme = req.getHeader(HttpHeaders.X_FORWARDED_PROTO);
-
-    // If there is a reverse proxy scheme, then it should not use the req.getServerPort
-    if (isValidScheme(reverseProxyScheme)) {
-      // If there is not a reverse proxy port, set to -1 to indicate no port was forwarded.
-      port = -1;
-      String forwardedHost = req.getHeader(HttpHeaders.X_FORWARDED_HOST);
-      String reverseProxyPort = forwardedHost != null ? Strings.substringAfter(forwardedHost, ':') : "";
-      if (reverseProxyPort.matches("\\d{1,5}")) {
-        int parsed = Integer.parseInt(reverseProxyPort);
-        if (parsed > 0 && parsed <= 65535) {
-          port = parsed;
-        }
-      }
-    }
-
-    return port;
+    return new StringBuilder(HttpRequests.baseURL(req));
   }
 
   /**
@@ -257,15 +187,5 @@ public final class HttpLocation implements Location, Serializable {
     if (port < 0) return true;
     return (DEFAULT_PORT_HTTP == port  && "http".equals(scheme))
         || (DEFAULT_PORT_HTTPS == port && "https".equals(scheme));
-  }
-
-  /**
-   * Checks if the given scheme is valid. A scheme is considered valid if it is either "http" or "https".
-   *
-   * @param scheme The scheme to validate. It can be null.
-   * @return true if the scheme is "http" or "https"; false otherwise.
-   */
-  private static boolean isValidScheme(@Nullable String scheme) {
-    return "http".equals(scheme) || "https".equals(scheme);
   }
 }

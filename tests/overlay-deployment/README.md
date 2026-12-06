@@ -23,7 +23,8 @@ The ordinary unit-test command (`./gradlew test`) does not start a container.
 `tests:overlay-deployment` packages the fixture and Berlioz runtime dependencies in a WAR's
 `WEB-INF/lib`. The host declares a conflicting filesystem route. Neither Berlioz nor the
 fixture is a dependency of the test runner; assertions verify that its classloader cannot
-load them. Jetty discovers servlet registrations from the web fragment.
+load them. Jetty discovers servlet registrations from the web fragment. The host's `web.xml` adds a
+`RedirectFilter`, to verify that Jetty sends a relative `Location` unchanged.
 
 The suite uses Jetty 12 in EE8 mode (`javax.servlet` 4.0) and runs on the Java 17 toolchain; the
 Berlioz and fixture JARs in the WAR are still compiled for Java 11. Each scenario gets a fresh extracted WAR, servlet classloader,

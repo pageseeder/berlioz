@@ -1,0 +1,3 @@
+<redirect-mapping>
+  <redirect from="/old" to="/overlay.html"/>
+</redirect-mapping>

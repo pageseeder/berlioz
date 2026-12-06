@@ -6,6 +6,7 @@ import org.pageseeder.berlioz.xml.XmlStringBuilder;
 
 import javax.servlet.http.HttpServletRequest;
 
+@SuppressWarnings("removal") // toBaseURL() is deprecated
 class HttpLocationTest {
 
   // build() tests
@@ -91,44 +92,17 @@ class HttpLocationTest {
     Assertions.assertEquals("https://secure.example.org:8443", HttpLocation.toBaseURL(req).toString());
   }
 
-  // toBaseURL() — reverse proxy header handling
+  // toBaseURL() — forwarded headers (see HttpRequestsTest for the trusted case)
   // ---------------------------------------------------------------------------
 
   @Test
-  void testReverseProxySchemeOverridesServerScheme() {
+  void testToBaseUrlIgnoresForwardedHeadersByDefault() {
     HttpServletRequest req = ServletTestSupport.request()
-        .scheme("http").host("internal").port(8080)
-        .header("X-Forwarded-Proto", "https")
+        .scheme("https").host("example.org").port(443)
+        .header("X-Forwarded-Proto", "http")
+        .header("X-Forwarded-Host", "example.org:8080")
         .build();
-    Assertions.assertEquals("https://internal", HttpLocation.toBaseURL(req).toString());
-  }
-
-  @Test
-  void testReverseProxyPortExtractedFromForwardedHost() {
-    HttpServletRequest req = ServletTestSupport.request()
-        .scheme("http").host("internal").port(8080)
-        .header("X-Forwarded-Proto", "https")
-        .header("X-Forwarded-Host", "public.example.org:8443")
-        .build();
-    Assertions.assertEquals("https://internal:8443", HttpLocation.toBaseURL(req).toString());
-  }
-
-  @Test
-  void testReverseProxyForwardedHostWithoutPortUsesDefaultPort() {
-    HttpServletRequest req = ServletTestSupport.request()
-        .scheme("http").host("internal").port(8080)
-        .header("X-Forwarded-Proto", "https")
-        .header("X-Forwarded-Host", "public.example.org")
-        .build();
-    // No port in forwarded host → port treated as -1 → omitted (default)
-    Assertions.assertEquals("https://internal", HttpLocation.toBaseURL(req).toString());
-  }
-
-  @Test
-  void testNoReverseProxyHeadersUsesServerPort() {
-    HttpServletRequest req = ServletTestSupport.request()
-        .scheme("https").host("app.example.org").port(443).uri("/").build();
-    Assertions.assertEquals("https://app.example.org", HttpLocation.toBaseURL(req).toString());
+    Assertions.assertEquals("https://example.org", HttpLocation.toBaseURL(req).toString());
   }
 
   // toXML()

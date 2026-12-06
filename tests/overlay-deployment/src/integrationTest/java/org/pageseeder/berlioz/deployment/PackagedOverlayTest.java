@@ -199,6 +199,16 @@ class PackagedOverlayTest {
     assertEquals("ready", jsonData(get("/admin/runtime.json").body()).get("loadStatus").getAsString());
   }
 
+  @Test void redirectFilterSendsPathLocationUnchanged() throws Exception {
+    start(false);
+    HttpResponse<String> response = client.send(HttpRequest.newBuilder(base.resolve("/old"))
+        .timeout(Duration.ofSeconds(10)).header("X-Forwarded-Proto", "https").GET().build(),
+        HttpResponse.BodyHandlers.ofString());
+    assertEquals(302, response.statusCode(), response.body());
+    // The container must not make it absolute: the client resolves it against the URL it requested
+    assertEquals("/overlay.html", response.headers().firstValue("Location").orElseThrow());
+  }
+
   private HttpResponse<String> get(String path) throws IOException, InterruptedException {
     HttpResponse<String> response = client.send(HttpRequest.newBuilder(base.resolve(path))
         .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());

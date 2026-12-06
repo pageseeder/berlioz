@@ -181,6 +181,30 @@ public final class HttpRequests {
   }
 
   /**
+   * Returns the base URL of the request: its scheme, host and port, without a path.
+   *
+   * <p>The port is omitted when it is the default for the scheme. The values are those used to
+   * validate redirects: {@code X-Forwarded-Host} and {@code X-Forwarded-Proto} are honoured only
+   * when {@link BerliozOption#REDIRECT_TRUST_FORWARDED_HEADERS} is enabled; otherwise the base URL
+   * is built from {@code req.getScheme()}, {@code getServerName()} and {@code getServerPort()}.
+   *
+   * <p>A redirect to the same origin does not need it: a path such as {@code /next} is a valid
+   * {@code Location} that the client resolves against the URL it requested.
+   *
+   * @param req the HTTP servlet request
+   * @return the base URL, such as {@code https://example.org} or {@code http://example.org:8080}
+   *
+   * @since 0.14.7
+   */
+  public static String baseURL(HttpServletRequest req) {
+    String scheme = effectiveScheme(req);
+    int port = effectivePort(req);
+    String base = scheme + "://" + effectiveHost(req);
+    if (port == -1 || port == defaultPort(scheme.toLowerCase(Locale.ROOT))) return base;
+    return base + ':' + port;
+  }
+
+  /**
    * Returns the port from the {@code host:port} part of {@code X-Forwarded-Host}, or
    * {@code -1} if absent or not parseable (meaning "use the scheme default").
    */

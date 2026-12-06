@@ -18,6 +18,7 @@ package org.pageseeder.berlioz.servlet;
 import java.io.File;
 import java.io.IOException;
 import java.io.Serializable;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -221,37 +222,35 @@ public final class RedirectFilter implements Filter, Serializable {
    * Send the redirection.
    *
    * <p>We need to use our own implementation as some servers will not allow headers to be set
-   * after the <code>senRedirect</code> method has been called.
+   * after the <code>sendRedirect</code> method has been called.
    *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-14.30">HTTP/1.1 - 14.30 Location</a>
+   * <p>A target that starts with a single slash, such as {@code /new}, is sent as is: the client
+   * resolves it against the URL it requested (RFC 9110), so the scheme, host and port stay those
+   * the client used, even behind a reverse proxy. Absolute targets are sent as is once validated.
+   * A target relative to the current path, such as {@code new} or {@code ../new}, is rejected.
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-10.2.2">RFC 9110 - Location</a>
    *
    * @param req       The HTTP servlet request
    * @param res       The HTTP servlet response
    * @param location  The target location for the "Location" header
    * @param status    The HTTP status of the redirect: 301, 302, 307 or 308
    *
-   * @throws ServletException If a relative URL was used.
+   * @throws ServletException If the target is unsafe or relative to the current path.
    */
   private static void sendRedirect(HttpServletRequest req, HttpServletResponse res, String location, ContentStatus status)
       throws ServletException {
     if (!HttpRequests.isSafeRedirectURL(location, req) || location.startsWith("//")) {
       throw new ServletException("Unsafe redirect URL: " + SafeStrings.urlForLog(location));
     }
-
-    String url = location;
-
-    // Must use absolute URI
-    if (location.indexOf("://") < 4) {
-      StringBuilder buffer = HttpLocation.toBaseURL(req);
-      if (location.startsWith("/")) {
-        buffer.append(location);
-      } else throw new ServletException("Cannot use relative URL to redirect: " + SafeStrings.urlForLog(location));
-      url = SafeStrings.forHeader(buffer.toString());
+    // Parsed successfully by the validator above
+    if (!location.startsWith("/") && !URI.create(location).isAbsolute()) {
+      throw new ServletException("Cannot use relative URL to redirect: " + SafeStrings.urlForLog(location));
     }
 
     // Reset response and sent new location
     res.reset();
-    res.setHeader(HttpHeaders.LOCATION, url);
+    res.setHeader(HttpHeaders.LOCATION, SafeStrings.forHeader(location));
     res.setHeader(HttpHeaders.CACHE_CONTROL, "max-age=86400, must-revalidate");
     res.setStatus(status.code());
     res.setContentLength(0);

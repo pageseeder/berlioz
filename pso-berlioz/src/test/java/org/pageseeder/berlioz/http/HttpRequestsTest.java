@@ -279,6 +279,43 @@ class HttpRequestsTest {
     Assertions.assertFalse(HttpRequests.acceptsGZipCompression(absent));
   }
 
+  // baseURL() ---------------------------------------------------------------------------
+
+  @Test
+  void testBaseURL_OmitsDefaultPort() {
+    HttpServletRequest https = HttpTestSupport.request().server("example.org", 443).scheme("https").build();
+    Assertions.assertEquals("https://example.org", HttpRequests.baseURL(https));
+    HttpServletRequest http = HttpTestSupport.request().server("example.org", 8080).scheme("http").build();
+    Assertions.assertEquals("http://example.org:8080", HttpRequests.baseURL(http));
+  }
+
+  @Test
+  void testBaseURL_ForwardedHeadersIgnoredByDefault() {
+    HttpServletRequest request = HttpTestSupport.request()
+        .server("example.org", 443).scheme("https")
+        .header(HttpHeaders.X_FORWARDED_PROTO, "http")
+        .header(HttpHeaders.X_FORWARDED_HOST, "attacker.example:8080")
+        .build();
+    Assertions.assertEquals("https://example.org", HttpRequests.baseURL(request));
+  }
+
+  @Test
+  void testBaseURL_ForwardedHeadersTrusted() throws ReflectiveOperationException {
+    setOption(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, "true");
+    HttpServletRequest withPort = HttpTestSupport.request()
+        .server("internal", 8080).scheme("http")
+        .header(HttpHeaders.X_FORWARDED_PROTO, "https")
+        .header(HttpHeaders.X_FORWARDED_HOST, "public.example.org:8443")
+        .build();
+    Assertions.assertEquals("https://public.example.org:8443", HttpRequests.baseURL(withPort));
+    HttpServletRequest withoutPort = HttpTestSupport.request()
+        .server("internal", 8080).scheme("http")
+        .header(HttpHeaders.X_FORWARDED_PROTO, "https")
+        .header(HttpHeaders.X_FORWARDED_HOST, "public.example.org")
+        .build();
+    Assertions.assertEquals("https://public.example.org", HttpRequests.baseURL(withoutPort));
+  }
+
   // GlobalSettings test helpers ------------------------------------------------------------
 
   private static void setOption(BerliozOption option, String value) throws ReflectiveOperationException {

@@ -182,7 +182,7 @@ class RedirectFilterTest {
   }
 
   @Test
-  void testTemporaryRedirectSetsAbsoluteLocation() throws Exception {
+  void testRedirectSendsPathAsIs() throws Exception {
     RedirectFilter filter = initFilter(
         "<?xml version=\"1.0\"?><redirect-mapping>"
         + "<redirect from=\"/index.html\" to=\"/html/home\"/>"
@@ -194,9 +194,45 @@ class RedirectFilterTest {
 
     filter.doHTTPFilter(req, recorder.build(), (r, s) -> {});
 
-    String location = recorder.header("Location");
-    Assertions.assertNotNull(location);
-    Assertions.assertTrue(location.startsWith("http://example.org:8080/html/home"), "Location should be absolute");
+    Assertions.assertEquals("/html/home", recorder.header("Location"),
+        "The client resolves the path against the URL it requested");
+  }
+
+  @Test
+  void testRedirectIgnoresForwardedProto() throws Exception {
+    RedirectFilter filter = initFilter(
+        "<?xml version=\"1.0\"?><redirect-mapping>"
+        + "<redirect from=\"/old\" to=\"/new\"/>"
+        + "</redirect-mapping>");
+
+    HttpServletRequest req = ServletTestSupport.request()
+        .uri("/old").scheme("https").host("example.org").port(443)
+        .header("X-Forwarded-Proto", "http")
+        .header("X-Forwarded-Host", "example.org:8080")
+        .build();
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+    filter.doHTTPFilter(req, recorder.build(), (r, s) -> {});
+
+    Assertions.assertEquals("/new", recorder.header("Location"),
+        "Forwarded headers must not downgrade the scheme or change the port");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"new", "../new", "new?next=http://example.org/"})
+  void testRedirectRejectsPathRelativeLocation(String target) throws Exception {
+    RedirectFilter filter = initFilter(
+        "<?xml version=\"1.0\"?><redirect-mapping>"
+        + "<redirect from=\"/old\" to=\"" + target + "\"/>"
+        + "</redirect-mapping>");
+
+    HttpServletRequest req = ServletTestSupport.request()
+        .uri("/old").scheme("https").host("example.org").port(443).build();
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+    Assertions.assertThrows(ServletException.class,
+        () -> filter.doHTTPFilter(req, recorder.build(), (r, s) -> {}));
+    Assertions.assertNull(recorder.header("Location"), "Relative target must not be written");
   }
 
   @Test
@@ -298,7 +334,7 @@ class RedirectFilterTest {
 
     Assertions.assertFalse(chainInvoked[0], "Chain must not be invoked on redirect");
     Assertions.assertEquals(expected, recorder.status);
-    Assertions.assertEquals("https://example.org/new", recorder.header("Location"));
+    Assertions.assertEquals("/new", recorder.header("Location"));
   }
 
   // URI pattern matching

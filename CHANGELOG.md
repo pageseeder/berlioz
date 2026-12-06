@@ -9,6 +9,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 ### Added
 
 - `SafeStrings`: makes untrusted text safe to write to a log (`forLog`, `pathForLog`, `urlForLog`), to a diagnostic (`forDiagnostic`) or to an HTTP header (`forHeader`). Berlioz uses it wherever it logs or reports such text.
+- `HttpRequests.baseURL(HttpServletRequest)`: the scheme, host and port of the request, honouring `X-Forwarded-Proto` and `X-Forwarded-Host` only when `berlioz.redirect.trust-forwarded-headers` is enabled, like redirect validation.
 
 ### Changed
 
@@ -29,6 +30,12 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 - `HttpRequests.isSafeRedirectURL`, which `BerliozServlet` and `RedirectFilter` use to validate redirects, only accepts relative, `http` and `https` URLs. It checked the host of an absolute URL but not its scheme, so `javascript://<host>/…` or `ftp://<host>/…` passed for the request's own host. See [ADR 0017](docs/decisions/0017-redirect-only-to-web-urls.md).
 - A redirect from HTTPS to HTTP is rejected, unless a `RedirectPolicy` permits it for an external host, such as the loopback redirect URI of a native application. Hosts in `berlioz.redirect.allowed-hosts` are permitted over HTTP only from an HTTP request.
 - A same-host redirect URL without a port is checked against the default port of its scheme. `https://example.org/` was accepted from a request on `example.org:8443`, and `http://example.org:443/` from one on port 80. An HTTP-to-HTTPS upgrade is still permitted on any port.
+- `RedirectFilter` sends the target of a rule such as `/old` → `/new` as is, `Location: /new`, which the client resolves against the URL it requested. It prefixed the target with a scheme and port taken from `X-Forwarded-Proto` and `X-Forwarded-Host`, even with `berlioz.redirect.trust-forwarded-headers` disabled, so an HTTPS request carrying `X-Forwarded-Proto: http` was redirected to `http://`, and the redirect could be cached for a day. Absolute targets are unchanged.
+- `HttpLocation.toBaseURL` honours `X-Forwarded-Proto` and `X-Forwarded-Host` only when `berlioz.redirect.trust-forwarded-headers` is enabled. It always trusted them, and took the host from the container but the scheme and port from the headers.
+
+### Deprecated
+
+- `HttpLocation.toBaseURL`, to be removed in 1.0: use `HttpRequests.baseURL`, or a path such as `/next` to redirect to the same origin.
 
 ### Fixed
 

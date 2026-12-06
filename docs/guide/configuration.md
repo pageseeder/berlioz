@@ -108,6 +108,8 @@ The configuration can be reloaded at runtime with `berlioz-reload=config` (see [
 | `307` | Temporary redirect | Unchanged, with its body |
 | `308` | Permanent redirect | Unchanged, with its body |
 
+A target starting with `/` is sent as is, as `Location: /html/home`: the client resolves it against the URL it requested, so the redirect keeps its scheme, host and port, even behind a reverse proxy. A target relative to the current path, such as `home` or `../home`, is rejected. To change the scheme or host, write an absolute URL, which must pass [redirect validation](../decisions/0017-redirect-only-to-web-urls.md).
+
 Without `status`, the redirect is temporary (`302`). Any other value fails validation, and the filter has no rules until the file is fixed. Prefer `307` or `308` when a redirected path receives requests other than `GET` or `HEAD`. Browsers cache permanent redirects (`301` and `308`), so test a rule as temporary first. Rules are reloaded with `berlioz-reload=redirects` (see [administration](administration.md)).
 
 The `permanent` attribute is deprecated since 0.14.6 and will be removed in 1.0. Berlioz still reads it when `status` is absent (`permanent="yes"` gives `301`), ignores it when `status` is present, and logs a warning when a file uses it. Replace `permanent="yes"` with `status="301"` and remove `permanent="no"`.

@@ -21,6 +21,7 @@ These are deprecated in 0.14 and will be removed in 1.0. Each logs a warning whe
 | `GetCPUTime` generator | 0.14.5 | `GetCpuSample` |
 | Log4j 1 configuration files (`log4j-<mode>.properties`, `log4j.properties`) | 0.14.6 | Native backend configuration, or mode-based Logback files |
 | Redirect rule `permanent` attribute and `RedirectPattern(URIPattern, URIPattern, boolean)` constructor | 0.14.6 | `status` attribute and constructor taking `ContentStatus` |
+| `HttpLocation.toBaseURL(HttpServletRequest)` | 0.14.7 | `HttpRequests.baseURL(HttpServletRequest)`, or a path such as `/next` for a same-origin redirect |
 
 ## Upgrading to 0.14.7
 
@@ -28,6 +29,8 @@ These are deprecated in 0.14 and will be removed in 1.0. Each logs a warning whe
   - An absolute redirect to the application's own host must include the port when the server runs on a non-default one, such as `https://example.org:8443/next`. A relative URL, such as `/next`, needs no change.
   - A redirect from HTTPS to HTTP is rejected. To permit one to an external host, such as the loopback redirect URI of a native application, implement a `RedirectPolicy` that matches it exactly. Listing the host in `berlioz.redirect.allowed-hosts` is not enough.
   - Redirects to schemes other than `http` and `https` are rejected.
+- `RedirectFilter` sends a target that starts with `/` as is, such as `Location: /new`, rather than an absolute URL such as `https://example.org/new`. Clients resolve it to the same URL, so no change is needed unless a test or a monitor compares the raw `Location` header. Behind a reverse proxy, the redirect keeps the scheme and port the client used without trusting `X-Forwarded-Proto`.
+- `HttpLocation.toBaseURL` ignores `X-Forwarded-Proto` and `X-Forwarded-Host` unless `berlioz.redirect.trust-forwarded-headers` is enabled, and is deprecated in favor of `HttpRequests.baseURL`. Behind a reverse proxy, prefer the container's forwarded-header support (Jetty's `ForwardedRequestCustomizer`, Tomcat's `RemoteIpValve`), so that the request already carries the public origin.
 
 ## Upgrading to 0.14.6
 
