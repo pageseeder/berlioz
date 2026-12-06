@@ -18,6 +18,7 @@ package org.pageseeder.berlioz.xslt;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.JarURLConnection;
 import java.net.URL;
 import java.nio.file.Files;
@@ -276,9 +277,14 @@ public final class XsltTemplateCache {
 
   /**
    * Returns the highest last-modified time (ms) of any regular file under {@code dir},
-   * or {@code 0} if the directory is {@code null} or cannot be read.
+   * or {@code 0} if the directory is {@code null}, does not exist or cannot be read.
+   *
+   * <p>A missing directory is not logged as a warning: it is the folder of a missing stylesheet,
+   * such as {@code xslt/json/} on a site with only HTML stylesheets, which is already reported
+   * when the stylesheet is compiled. Once the directory is created, the next check in
+   * {@code auto} mode sees its files and reloads the stylesheet.</p>
    */
-  private static long maxLastModified(@Nullable Path dir) {
+  static long maxLastModified(@Nullable Path dir) {
     if (dir == null) return 0L;
     try (Stream<Path> stream = Files.walk(dir)) {
       return stream
@@ -289,7 +295,11 @@ public final class XsltTemplateCache {
           })
           .max()
           .orElse(0L);
-    } catch (IOException ex) {
+    } catch (NoSuchFileException ex) {
+      LOGGER.debug("Template directory {} does not exist", dir);
+      return 0L;
+    } catch (IOException | UncheckedIOException ex) {
+      // Files.walk reports errors met while iterating as UncheckedIOException
       LOGGER.warn("Unable to scan template directory {}", dir, ex);
       return 0L;
     }

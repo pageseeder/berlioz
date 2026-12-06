@@ -19,6 +19,8 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Fixed
 
+- A stylesheet whose folder does not exist, such as `xslt/json/` on a site with only HTML stylesheets, no longer logs a warning with a `NoSuchFileException` stack trace (`Unable to scan template directory`) when its fallback is compiled, nor again on each check in `auto` mode. A request for an error page in JSON, such as a `404` for a `.json` URL, could log it. The missing stylesheet is still reported (`Unable to find template file … using fallback`), and once the folder and stylesheet are created, `auto` mode loads it.
+- An error met while scanning a stylesheet's folder in `auto` mode, such as a file deleted during the scan, is logged as a warning and the stylesheet kept, rather than failing the request with an `UncheckedIOException`.
 - An `IllegalArgumentException` thrown while `BerliozServlet` processes a request, such as a `NumberFormatException`, is no longer answered `501 Unsupported HTTP method` with the exception discarded. Only an unknown HTTP method is answered 501; other exceptions reach the container with their cause, as they do for requests dispatched through `doGet` and the other `doXXX` methods, and the container answers 500.
 
 ## [0.14.6] — 2026-11-13

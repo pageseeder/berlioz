@@ -22,18 +22,26 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.pageseeder.berlioz.BerliozOption;
+import org.pageseeder.berlioz.GlobalSettings;
 
 import javax.xml.transform.Templates;
 import javax.xml.transform.TransformerException;
 import javax.xml.transform.stream.StreamResult;
 import javax.xml.transform.stream.StreamSource;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.lang.reflect.Field;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Tests for {@link XsltTemplateCache}.
@@ -48,6 +56,9 @@ final class XsltTemplateCacheTest {
       + "<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\">"
       + "<xsl:template match=\"/\"/>"
       + "</xsl:stylesheet>";
+
+  /** Longer than the interval between two staleness checks in auto mode (500 ms). */
+  private static final long AUTO_CHECK_WAIT_MS = 600L;
 
   @TempDir
   Path tempDir;
@@ -175,6 +186,47 @@ final class XsltTemplateCacheTest {
   }
 
   @Test
+  void getTemplates_missingFolderWithFallback_doesNotWarnAboutScanning() throws Exception {
+    Path absent = tempDir.resolve("json").resolve("error.xsl");
+    URL fallback = writeXsl("fallback.xsl").toUri().toURL();
+    XsltTemplateCache cache = new XsltTemplateCache(absent, fallback);
+
+    String log = captureStderr(() -> Assertions.assertNotNull(cache.getTemplates()));
+
+    Assertions.assertTrue(log.contains("Unable to find template file"), "The missing stylesheet is still reported:\n" + log);
+    Assertions.assertFalse(log.contains("Unable to scan template directory"), log);
+    Assertions.assertFalse(log.contains("NoSuchFileException"), log);
+  }
+
+  @Test
+  void getTemplates_missingFolderInAutoMode_isNotStaleUntilTheStylesheetIsCreated() throws Exception {
+    Path folder = tempDir.resolve("json");
+    Path stylesheet = folder.resolve("error.xsl");
+    URL fallback = writeXsl("fallback.xsl").toUri().toURL();
+    setOption(BerliozOption.XSLT_CACHE, "auto");
+    try {
+      XsltTemplateCache cache = new XsltTemplateCache(stylesheet, fallback);
+      Templates first = cache.getTemplates();
+
+      Thread.sleep(AUTO_CHECK_WAIT_MS);
+      String log = captureStderr(() -> Assertions.assertSame(first, cache.getTemplates()));
+      Assertions.assertFalse(log.contains("Unable to scan template directory"), log);
+
+      Files.createDirectories(folder);
+      Files.write(stylesheet, MINIMAL_XSL.getBytes(StandardCharsets.UTF_8));
+      Thread.sleep(AUTO_CHECK_WAIT_MS);
+      Assertions.assertNotSame(first, cache.getTemplates(), "The stylesheet is loaded once it exists");
+    } finally {
+      removeOption(BerliozOption.XSLT_CACHE);
+    }
+  }
+
+  @Test
+  void maxLastModified_missingFolder_returnsZero() {
+    Assertions.assertEquals(0L, XsltTemplateCache.maxLastModified(tempDir.resolve("missing")));
+  }
+
+  @Test
   void getTemplates_missingFileNoFallback_throwsTransformerException() {
     Path absent = tempDir.resolve("nonexistent.xsl");
     XsltTemplateCache cache = new XsltTemplateCache(absent, null);
@@ -263,6 +315,42 @@ final class XsltTemplateCacheTest {
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
+
+  private interface Action {
+    void run() throws Exception;
+  }
+
+  /** Runs the action and returns what was written to standard error, where slf4j-simple logs. */
+  private static String captureStderr(Action action) throws Exception {
+    PrintStream original = System.err;
+    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+    System.setErr(new PrintStream(buffer, true, StandardCharsets.UTF_8));
+    try {
+      action.run();
+    } finally {
+      System.setErr(original);
+    }
+    return buffer.toString(StandardCharsets.UTF_8);
+  }
+
+  private static void setOption(BerliozOption option, String value) throws ReflectiveOperationException {
+    AtomicReference<Map<String, String>> ref = settingsRef();
+    ref.compareAndSet(null, new HashMap<>());
+    ref.get().put(option.property(), value);
+  }
+
+  private static void removeOption(BerliozOption option) throws ReflectiveOperationException {
+    AtomicReference<Map<String, String>> ref = settingsRef();
+    ref.compareAndSet(null, new HashMap<>());
+    ref.get().remove(option.property());
+  }
+
+  @SuppressWarnings("unchecked")
+  private static AtomicReference<Map<String, String>> settingsRef() throws ReflectiveOperationException {
+    Field f = GlobalSettings.class.getDeclaredField("SETTINGS");
+    f.setAccessible(true);
+    return (AtomicReference<Map<String, String>>) f.get(null);
+  }
 
   private Path writeXsl(String name) throws IOException {
     Path xsl = tempDir.resolve(name);
