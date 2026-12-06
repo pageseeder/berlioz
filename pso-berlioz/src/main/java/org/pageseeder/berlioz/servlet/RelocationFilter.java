@@ -38,6 +38,7 @@ import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.config.MovedLocationPattern;
 import org.pageseeder.berlioz.config.RelocationConfig;
 import org.pageseeder.berlioz.util.Redaction;
+import org.pageseeder.berlioz.util.SafeStrings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -185,7 +186,7 @@ public final class RelocationFilter implements Filter {
     if (to != null) {
       to = ensureSafeTarget(to);
       if (to != null) {
-        LOGGER.debug("Relocating from {} to {}", from, to);
+        LOGGER.debug("Relocating from {} to {}", SafeStrings.pathForLog(from), SafeStrings.pathForLog(to));
 
         // And relocate
         RequestDispatcher dispatcher = req.getRequestDispatcher(to);
@@ -204,12 +205,11 @@ public final class RelocationFilter implements Filter {
   }
 
   private @Nullable String ensureSafeTarget(String to) {
-    String sanitized = to.replaceAll("[\\n\\r]+", "");
     String decoded;
     try {
-      decoded = URLDecoder.decode(sanitized, StandardCharsets.UTF_8);
+      decoded = URLDecoder.decode(to, StandardCharsets.UTF_8);
     } catch (IllegalArgumentException ex) {
-      LOGGER.warn("Relocation target '{}' is not a valid encoded path, ignoring", to);
+      LOGGER.warn("Relocation target '{}' is not a valid encoded path, ignoring", SafeStrings.pathForLog(to));
       return null;
     }
     // Decode to fixed point for the protection check only — catches any encoding depth
@@ -217,7 +217,12 @@ public final class RelocationFilter implements Filter {
     // percent-encoding in the path we actually dispatch (e.g. %20, %C3%A9).
     String fullyDecoded = fullyDecode(decoded);
     if (fullyDecoded == null || isProtectedTarget(normalizeTargetForCheck(fullyDecoded))) {
-      LOGGER.warn("Relocation target '{}' resolves to protected path, ignoring", to);
+      LOGGER.warn("Relocation target '{}' resolves to protected path, ignoring", SafeStrings.pathForLog(to));
+      return null;
+    }
+    // A control character, such as a line break, encoded at any depth has no place in a path
+    if (fullyDecoded.chars().anyMatch(Character::isISOControl)) {
+      LOGGER.warn("Relocation target '{}' contains a control character, ignoring", SafeStrings.pathForLog(to));
       return null;
     }
     // Return single-decoded normalised path; other percent-encoded characters are preserved.

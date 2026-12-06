@@ -33,7 +33,7 @@ import org.pageseeder.berlioz.BerliozOption;
 import org.pageseeder.berlioz.GlobalSettings;
 import org.pageseeder.berlioz.InitEnvironment;
 import org.pageseeder.berlioz.error.DetailLevel;
-import org.pageseeder.berlioz.util.Redaction;
+import org.pageseeder.berlioz.util.SafeStrings;
 
 /**
  * What Berlioz did to configure logging at startup.
@@ -70,9 +70,6 @@ final class LoggingSetup {
 
   /** The maximum number of problems listed for each candidate. */
   static final int PROBLEM_LIMIT = 20;
-
-  /** The maximum length of a message. */
-  static final int MESSAGE_LIMIT = 512;
 
   /** The setup recorded at startup, published once logging is configured and read by request threads. */
   private static final AtomicReference<@Nullable LoggingSetup> CURRENT = new AtomicReference<>();
@@ -353,20 +350,14 @@ final class LoggingSetup {
     private String safe(String message) {
       String safe = message;
       for (Folder folder : this.folders) safe = safe.replace(folder.path, folder.label);
-      return bounded(safe);
+      return SafeStrings.forDiagnostic(safe);
     }
 
     /** @return the value with the known folders replaced at directory boundaries, then made safe */
     private String hint(String value) {
       String hint = value;
       for (Folder folder : this.folders) hint = folder.boundary.matcher(hint).replaceAll(folder.replacement);
-      return bounded(hint);
-    }
-
-    /** @return the text without control characters or credentials, truncated */
-    private static String bounded(String text) {
-      String safe = Redaction.redactValue(text.replaceAll("\\p{Cntrl}+", " ").trim());
-      return safe.length() > MESSAGE_LIMIT ? safe.substring(0, MESSAGE_LIMIT) + "…" : safe;
+      return SafeStrings.forDiagnostic(hint);
     }
   }
 }

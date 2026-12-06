@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.pageseeder.berlioz.furi.URIPattern;
 import org.pageseeder.berlioz.furi.URIResolveResult;
 import org.pageseeder.berlioz.furi.URIResolver;
+import org.pageseeder.berlioz.util.Redaction;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletRequestWrapper;
@@ -90,4 +91,12 @@ class HttpRequestWrapperTest {
 
     assertEquals("first", HttpRequestWrapper.toParameters(req, result).get("q"));
   }
+
+  @Test
+  void valueForLog_redactsSensitiveNamesEscapesAndLimitsLength() {
+    assertEquals("12\\u000aERROR forged", HttpRequestWrapper.valueForLog("page", "12\nERROR forged"));
+    assertEquals(Redaction.REDACTED, HttpRequestWrapper.valueForLog("token", "abc"));
+    assertEquals(64 + "...".length(), HttpRequestWrapper.valueForLog("page", "1".repeat(100)).length());
+  }
+
 }

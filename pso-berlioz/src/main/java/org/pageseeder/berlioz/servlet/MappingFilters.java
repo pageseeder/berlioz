@@ -46,9 +46,6 @@ final class MappingFilters {
   /** The maximum number of rules listed for each filter. */
   static final int RULE_LIMIT = 2000;
 
-  /** The maximum length of a load failure message. */
-  static final int MESSAGE_LIMIT = 512;
-
   private static final AtomicLong GENERATION = new AtomicLong();
 
   private static final String REQUESTED_ATTRIBUTE = MappingFilters.class.getName() + ".reload";

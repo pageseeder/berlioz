@@ -40,6 +40,7 @@ import org.pageseeder.berlioz.content.ContentStatus;
 import org.pageseeder.berlioz.http.HttpHeaders;
 import org.pageseeder.berlioz.http.HttpRequests;
 import org.pageseeder.berlioz.util.Redaction;
+import org.pageseeder.berlioz.util.SafeStrings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -202,7 +203,7 @@ public final class RedirectFilter implements Filter, Serializable {
     RedirectLocation location = redirectConfig.redirect(req.getRequestURI());
     if (location != null) {
       res.setCharacterEncoding(StandardCharsets.UTF_8.name());
-      LOGGER.debug("Redirecting from {} to {}", location.from(), location.to());
+      LOGGER.debug("Redirecting from {} to {}", SafeStrings.pathForLog(location.from()), SafeStrings.urlForLog(location.to()));
 
       // And redirect (resets the response, so report the reloaded scopes again)
       sendRedirect(req, res, location.to(), location.status());
@@ -232,7 +233,7 @@ public final class RedirectFilter implements Filter, Serializable {
   private static void sendRedirect(HttpServletRequest req, HttpServletResponse res, String location, ContentStatus status)
       throws ServletException {
     if (!HttpRequests.isSafeRedirectURL(location, req) || location.startsWith("//")) {
-      throw new ServletException("Unsafe redirect URL: "+location);
+      throw new ServletException("Unsafe redirect URL: " + SafeStrings.urlForLog(location));
     }
 
     String url = location;
@@ -242,8 +243,8 @@ public final class RedirectFilter implements Filter, Serializable {
       StringBuilder buffer = HttpLocation.toBaseURL(req);
       if (location.startsWith("/")) {
         buffer.append(location);
-      } else throw new ServletException("Cannot use relative URL to redirect: "+location);
-      url = buffer.toString().replaceAll("[\\n\\r]+", "");
+      } else throw new ServletException("Cannot use relative URL to redirect: " + SafeStrings.urlForLog(location));
+      url = SafeStrings.forHeader(buffer.toString());
     }
 
     // Reset response and sent new location

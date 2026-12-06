@@ -266,6 +266,12 @@ class RelocationFilterTest {
   }
 
   @Test
+  void testRelocationIgnoresEncodedControlCharacters() throws Exception {
+    assertProtectedTargetIgnored("/new%0aERROR%20forged.html");
+    assertProtectedTargetIgnored("/new%250d%250a.html");
+  }
+
+  @Test
   void testRelocationIgnoresMalformedEncoding() throws Exception {
     assertProtectedTargetIgnored("/new%zz");
   }

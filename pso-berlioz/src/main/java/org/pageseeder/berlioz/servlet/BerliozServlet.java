@@ -138,15 +138,6 @@ public final class BerliozServlet extends HttpServlet {
    */
   private static final int MAX_LOGGED_METHOD_LENGTH = 32;
 
-  /**
-   * Longest request path written to the log when a method is rejected.
-   */
-  private static final int MAX_LOGGED_PATH_LENGTH = 256;
-
-  /**
-   * Longest redirect URL written to the log.
-   */
-  private static final int MAX_LOGGED_URL_LENGTH = 512;
 
   // Class attributes
   // ----------------------------------------------------------------------------------------------
@@ -390,7 +381,7 @@ public final class BerliozServlet extends HttpServlet {
 
     // Include the service as a header for information
     if (serviceHeader) {
-      res.setHeader("X-Berlioz-Service", toSafeHeader(service.id()));
+      res.setHeader("X-Berlioz-Service", SafeStrings.forHeader(service.id()));
     }
     LOGGER.debug("{} -> {}", path, service);
 
@@ -407,7 +398,7 @@ public final class BerliozServlet extends HttpServlet {
     // but if the service doesn't support XML either, nothing can be produced.
     if (!serviceSupportsJson && !service.supported().contains(OutputType.XML)) {
       routeError(req, res, HttpServletResponse.SC_NOT_FOUND, RESOURCE_NOT_FOUND, null);
-      LOGGER.debug("Service {} does not support the requested output format for: {}", service.id(), req.getRequestURI());
+      LOGGER.debug("Service {} does not support the requested output format for: {}", service.id(), SafeStrings.pathForLog(req.getRequestURI()));
       return;
     }
 
@@ -656,7 +647,7 @@ public final class BerliozServlet extends HttpServlet {
     res.setDateHeader(HttpHeaders.EXPIRES, config.getExpiryDate());
     String cc = match.service().cache();
     if (cc.isEmpty()) cc = config.getCacheControl();
-    res.setHeader(HttpHeaders.CACHE_CONTROL, toSafeHeader(cc));
+    res.setHeader(HttpHeaders.CACHE_CONTROL, SafeStrings.forHeader(cc));
     res.setHeader(HttpHeaders.ETAG, etag);
   }
 
@@ -700,13 +691,13 @@ public final class BerliozServlet extends HttpServlet {
     if (!ContentStatus.isRedirect(status)) return false;
     if (HttpRequests.isSafeRedirectURL(url, req)) {
       if (LOGGER.isDebugEnabled()) {
-        LOGGER.debug("Redirecting to: {} with {}", redirectForLog(url), status.code());
+        LOGGER.debug("Redirecting to: {} with {}", SafeStrings.urlForLog(url), status.code());
       }
       res.reset();
       res.setStatus(status.code());
       res.setHeader("Location", res.encodeRedirectURL(url));
     } else {
-      LOGGER.warn("Blocked unsafe redirect URL: {}", redirectForLog(url)); // NOSONAR warn is normally enabled
+      LOGGER.warn("Blocked unsafe redirect URL: {}", SafeStrings.urlForLog(url)); // NOSONAR warn is normally enabled
       routeError(req, res, HttpServletResponse.SC_BAD_REQUEST, "Invalid redirect URL", null);
     }
     return true;
@@ -1049,38 +1040,7 @@ public final class BerliozServlet extends HttpServlet {
    * both come from the client, so control characters are escaped and their length is limited.
    */
   static String requestLineForLog(HttpServletRequest req) {
-    return safeForLog(req.getMethod(), MAX_LOGGED_METHOD_LENGTH) + ' '
-        + safeForLog(req.getRequestURI(), MAX_LOGGED_PATH_LENGTH);
-  }
-
-  /**
-   * Returns a redirect URL safe to write to a log. It may be built from request parameters, such
-   * as a {@code next} parameter, so the value of every query parameter and any user information
-   * are redacted, control characters are escaped and its length is limited.
-   */
-  static String redirectForLog(@Nullable String url) {
-    if (url == null) return "";
-    return safeForLog(Redaction.redactUriPattern(url), MAX_LOGGED_URL_LENGTH);
-  }
-
-  /**
-   * Escapes the control and line separator characters of a value as Java Unicode escapes, so that it
-   * cannot forge log lines, and truncates it to {@code max} characters, followed by {@code ...} when it is longer.
-   */
-  static String safeForLog(@Nullable String value, int max) {
-    if (value == null) return "";
-    int length = Math.min(value.length(), max);
-    StringBuilder out = new StringBuilder(length + 8);
-    for (int i = 0; i < length; i++) {
-      char c = value.charAt(i);
-      if (Character.isISOControl(c) || c == '\u2028' || c == '\u2029') {
-        out.append(String.format("\\u%04x", (int) c));
-      } else {
-        out.append(c);
-      }
-    }
-    if (value.length() > max) out.append("...");
-    return out.toString();
+    return SafeStrings.forLog(req.getMethod(), MAX_LOGGED_METHOD_LENGTH) + ' ' + SafeStrings.pathForLog(req.getRequestURI());
   }
 
   /**
@@ -1093,7 +1053,7 @@ public final class BerliozServlet extends HttpServlet {
   }
 
   private void logIOError(HttpServletRequest req, IOException ex) {
-    LOGGER.debug("I/O error processing {} {} - likely a client disconnect", req.getMethod(), req.getRequestURI(), ex);
+    LOGGER.debug("I/O error processing {} - likely a client disconnect", requestLineForLog(req), ex);
   }
 
   private BerliozConfig getBerliozConfig() {
@@ -1177,7 +1137,4 @@ public final class BerliozServlet extends HttpServlet {
 
   }
 
-  private static String toSafeHeader(String value) {
-    return value.replaceAll("[\\r\\n]", " ");
-  }
 }

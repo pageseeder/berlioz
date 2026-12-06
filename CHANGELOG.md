@@ -6,6 +6,10 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ## [Unreleased]
 
+### Added
+
+- `SafeStrings`: makes untrusted text safe to write to a log (`forLog`, `pathForLog`, `urlForLog`), to a diagnostic (`forDiagnostic`) or to an HTTP header (`forHeader`). Berlioz uses it wherever it logs or reports such text.
+
 ### Changed
 
 - A request with an HTTP method that Berlioz does not support, such as `PROPFIND` from a WebDAV client or a scanner, is logged as a warning rather than an error. It is still answered `501 Not Implemented`, as RFC 9110 recommends, but the client caused it and it could trigger alerts on `ERROR` events. A 501 returned by the application, such as one thrown by a generator, is still logged as an error.
@@ -16,6 +20,10 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 ### Security
 
 - The redirect URL that `BerliozServlet` logs when it blocks an unsafe redirect (`Blocked unsafe redirect URL`), or at `DEBUG` when it redirects, is redacted and escaped. It may be built from request parameters, such as a `next` parameter: control characters in it could forge log lines, and its query or user information could hold a credential. The value of every query parameter and the user information are now replaced by `[REDACTED]`, control characters are escaped, and the URL is truncated.
+- Values from the client are escaped and truncated wherever Berlioz logs them, so that control characters cannot forge log lines: the request path logged by `ErrorHandlerServlet` when it fails to handle an error and on an auto forward, by `BerliozServlet` on an I/O error or when a service does not support the output format, and by `RelocationFilter` and `RedirectFilter` when they relocate or redirect. The redirect target logged by `RedirectFilter`, and included in the message of the `ServletException` it throws for an unsafe or relative redirect, is redacted like the redirect URL above.
+- A request parameter that `HttpRequestWrapper` cannot parse as a number or date is logged with its value escaped, truncated to 64 characters and redacted when its name is sensitive, such as `token`. It was written as received.
+- A relocation target that contains a control character once fully decoded, such as `%0a` or `%250a`, is ignored with a warning, like a target that resolves to a protected path. A raw line break was removed, but an encoded one was dispatched.
+- The load failure that `GetRedirectConfig` reports for a redirect or relocation file is redacted like the other diagnostics.
 
 ### Fixed
 

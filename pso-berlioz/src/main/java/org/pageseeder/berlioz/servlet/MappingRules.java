@@ -28,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.config.ConfigException;
 import org.pageseeder.berlioz.config.IgnoredRule;
 import org.pageseeder.berlioz.util.Redaction;
+import org.pageseeder.berlioz.util.SafeStrings;
 import org.slf4j.Logger;
 
 /**
@@ -250,8 +251,7 @@ final class MappingRules<C> {
     Throwable cause = ex.getCause();
     String reason = cause != null ? cause.getMessage() : null;
     if (reason != null && !reason.isBlank() && !message.contains(reason)) message = message + ": " + reason;
-    String safe = message.replaceAll("\\p{Cntrl}+", " ").trim();
-    return safe.length() > MappingFilters.MESSAGE_LIMIT ? safe.substring(0, MappingFilters.MESSAGE_LIMIT) + "…" : safe;
+    return SafeStrings.forDiagnostic(message);
   }
 
 }

@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.config.ConfigException;
 import org.pageseeder.berlioz.config.GlobalConfig;
-import org.pageseeder.berlioz.util.Redaction;
+import org.pageseeder.berlioz.util.SafeStrings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xml.sax.SAXParseException;
@@ -94,11 +94,6 @@ public final class GlobalSettings {
    * The generic message of a load failure, safe to expose.
    */
   private static final String LOAD_FAILURE_MESSAGE = "Unable to load the configuration file";
-
-  /**
-   * The maximum length of the detail of a load failure.
-   */
-  private static final int DETAIL_LIMIT = 500;
 
   /**
    * The format of configuration used.
@@ -788,8 +783,7 @@ public final class GlobalSettings {
       safe = replaceFolder(safe, e.webInf(), "[webinf]");
       if (!appDataFirst) safe = replaceFolder(safe, e.appData(), "[appdata]");
     }
-    safe = Redaction.redactValue(safe.replaceAll("\\p{Cntrl}+", " ").trim());
-    return safe.length() > DETAIL_LIMIT ? safe.substring(0, DETAIL_LIMIT) + "…" : safe;
+    return SafeStrings.forDiagnostic(safe);
   }
 
   private static String replaceFolder(String message, File folder, String label) {

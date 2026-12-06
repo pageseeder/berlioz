@@ -50,6 +50,7 @@ import org.pageseeder.berlioz.http.ContentType;
 import org.pageseeder.berlioz.http.HttpHeaders;
 import org.pageseeder.berlioz.http.HttpResponses;
 import org.pageseeder.berlioz.json.Json;
+import org.pageseeder.berlioz.util.SafeStrings;
 import org.pageseeder.berlioz.xml.Xml;
 import org.pageseeder.berlioz.xml.XmlStringBuilder;
 import org.slf4j.Logger;
@@ -346,7 +347,7 @@ public final class ErrorHandlerServlet extends HttpServlet {
     try {
       handle(req, res);
     } catch (IOException | ServletException ex) {
-      LOGGER.error("Failed to handle error for {}", req.getRequestURI(), ex);
+      LOGGER.error("Failed to handle error for {}", SafeStrings.pathForLog(req.getRequestURI()), ex);
     }
   }
 
@@ -355,7 +356,7 @@ public final class ErrorHandlerServlet extends HttpServlet {
     try {
       handle(req, res);
     } catch (IOException | ServletException ex) {
-      LOGGER.error("Failed to handle error for {}", req.getRequestURI(), ex);
+      LOGGER.error("Failed to handle error for {}", SafeStrings.pathForLog(req.getRequestURI()), ex);
     }
   }
 
@@ -364,7 +365,7 @@ public final class ErrorHandlerServlet extends HttpServlet {
     try {
       handle(req, res);
     } catch (IOException | ServletException ex) {
-      LOGGER.error("Failed to handle error for {}", req.getRequestURI(), ex);
+      LOGGER.error("Failed to handle error for {}", SafeStrings.pathForLog(req.getRequestURI()), ex);
     }
   }
 
@@ -920,7 +921,7 @@ public final class ErrorHandlerServlet extends HttpServlet {
     String to = uri.substring(context.length());
     int dot = to.lastIndexOf('.');
     to = (dot >= 0 ? to.substring(0, dot) : uri) + ext;
-    LOGGER.debug("Auto forward: {} to {}", uri, to);
+    LOGGER.debug("Auto forward: {} to {}", SafeStrings.pathForLog(uri), SafeStrings.pathForLog(to));
     return to;
   }
 

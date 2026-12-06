@@ -40,7 +40,6 @@ import org.pageseeder.berlioz.content.ServiceLoader;
 import org.pageseeder.berlioz.http.HttpHeaders;
 import org.pageseeder.berlioz.http.HttpMethod;
 import org.pageseeder.berlioz.security.ControlAuthorization;
-import org.pageseeder.berlioz.util.Redaction;
 import org.pageseeder.berlioz.xslt.XsltTransformException;
 import org.pageseeder.berlioz.servlet.fixtures.CacheableXmlGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.DirectJsonGenerator;
@@ -1134,14 +1133,6 @@ class BerliozServletTest {
     assertFalse(log.lines().anyMatch(l -> l.startsWith("ERROR forged")), "The URL must not forge a log line:\n" + log);
     assertFalse(log.contains("s3cret"), log);
     assertFalse(log.contains("t0ken"), log);
-  }
-
-  @Test
-  void redirectForLog_redactsQueryValuesAndLimitsLength() {
-    assertEquals("/login?next=" + Redaction.REDACTED, BerliozServlet.redirectForLog("/login?next=%2Fhome"));
-    assertEquals("", BerliozServlet.redirectForLog(null));
-    String line = BerliozServlet.redirectForLog("/" + "p".repeat(600));
-    assertEquals(512 + "...".length(), line.length());
   }
 
   private void initServlet(Map<String, String> initParams) throws Exception {

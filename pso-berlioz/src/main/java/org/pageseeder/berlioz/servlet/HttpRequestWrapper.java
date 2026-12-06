@@ -39,6 +39,8 @@ import org.pageseeder.berlioz.content.Location;
 import org.pageseeder.berlioz.furi.URIResolveResult;
 import org.pageseeder.berlioz.http.QueryBodyParameters;
 import org.pageseeder.berlioz.util.ISO8601;
+import org.pageseeder.berlioz.util.Redaction;
+import org.pageseeder.berlioz.util.SafeStrings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -58,6 +60,11 @@ public abstract class HttpRequestWrapper implements ContentRequest {
    * Displays debug information.
    */
   private static final Logger LOGGER = LoggerFactory.getLogger(HttpRequestWrapper.class);
+
+  /**
+   * Longest parameter value written to the log when it cannot be parsed.
+   */
+  private static final int MAX_LOGGED_VALUE_LENGTH = 64;
 
   /**
    * The wrapped {@link javax.servlet.ServletRequest}.
@@ -185,7 +192,7 @@ public abstract class HttpRequestWrapper implements ContentRequest {
     try {
       return Integer.parseInt(value);
     } catch (NumberFormatException ex) {
-      LOGGER.error("Unable to parse value "+value+" for "+name+" parameter.", ex);
+      LOGGER.error("Unable to parse value {} for {} parameter.", valueForLog(name, value), name, ex);
       return def;
     }
   }
@@ -197,7 +204,7 @@ public abstract class HttpRequestWrapper implements ContentRequest {
     try {
       return Long.parseLong(value);
     } catch (NumberFormatException ex) {
-      LOGGER.error("Unable to parse value "+value+" for "+name+" parameter.", ex);
+      LOGGER.error("Unable to parse value {} for {} parameter.", valueForLog(name, value), name, ex);
       return def;
     }
   }
@@ -215,7 +222,7 @@ public abstract class HttpRequestWrapper implements ContentRequest {
     try {
       return ISO8601.parseAuto(value);
     } catch (ParseException ex) {
-      LOGGER.warn("The date parameter cannot be parsed :"+this.req.getParameter(name), ex);
+      LOGGER.warn("The date parameter cannot be parsed: {}", valueForLog(name, value), ex);
       return null;
     }
   }
@@ -364,6 +371,15 @@ public abstract class HttpRequestWrapper implements ContentRequest {
       }
     }
     return parameters;
+  }
+
+  /**
+   * Returns the value of a parameter safe to write to a log: it comes from the client, so it is
+   * redacted if the name of the parameter is sensitive, its control characters are escaped and its
+   * length is limited.
+   */
+  static String valueForLog(String name, String value) {
+    return SafeStrings.forLog(Redaction.redact(name, value), MAX_LOGGED_VALUE_LENGTH);
   }
 
 }

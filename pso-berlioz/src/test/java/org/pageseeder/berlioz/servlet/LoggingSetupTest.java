@@ -38,6 +38,7 @@ import org.pageseeder.berlioz.InitEnvironment;
 import org.pageseeder.berlioz.output.JsonOutputAdapter;
 import org.pageseeder.berlioz.output.OutputWriter;
 import org.pageseeder.berlioz.output.XmlOutputAdapter;
+import org.pageseeder.berlioz.util.SafeStrings;
 import org.slf4j.ILoggerFactory;
 import org.slf4j.LoggerFactory;
 
@@ -242,8 +243,8 @@ final class LoggingSetupTest {
     assertEquals("https://ops:[REDACTED]@config.example.org/logback.xml",
         hint(webInf, null, "https://ops:s3cret@config.example.org/logback.xml"));
     assertEquals("/etc/log back.xml", hint(webInf, null, "\t/etc/log\r\n\u001bback.xml\n"));
-    String bounded = hint(webInf, null, "/x".repeat(LoggingSetup.MESSAGE_LIMIT));
-    assertEquals(LoggingSetup.MESSAGE_LIMIT + 1, bounded.length());
+    String bounded = hint(webInf, null, "/x".repeat(SafeStrings.DIAGNOSTIC_LIMIT));
+    assertEquals(SafeStrings.DIAGNOSTIC_LIMIT + 1, bounded.length());
     assertTrue(bounded.endsWith("…"), bounded);
   }
 
