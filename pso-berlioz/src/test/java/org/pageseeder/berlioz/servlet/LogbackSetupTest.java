@@ -151,7 +151,7 @@ final class LogbackSetupTest {
   }
 
   private LogbackSetup.Result configure(File... candidates) {
-    return LogbackSetup.configure(this.context, Arrays.asList(candidates), this.console::add);
+    return LogbackSetup.configure(this.context, Arrays.asList(candidates), file -> "config/" + file.getName(), this.console::add);
   }
 
   private Logger root() {

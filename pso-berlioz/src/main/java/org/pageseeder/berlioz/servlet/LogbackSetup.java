@@ -23,6 +23,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.ILoggerFactory;
 
@@ -171,12 +172,14 @@ final class LogbackSetup {
    *
    * @param factory    The SLF4J logger factory, which must be a logback logger context.
    * @param candidates The configuration files in the order to try.
+   * @param label      Names a file in the messages, with the folder it is in.
    * @param console    Where to report what is done.
    *
    * @return what happened to each candidate
    */
-  static Result configure(ILoggerFactory factory, List<File> candidates, Consumer<String> console) {
-    return configure((LoggerContext) factory, candidates, console);
+  static Result configure(ILoggerFactory factory, List<File> candidates, Function<File, String> label,
+      Consumer<String> console) {
+    return configure((LoggerContext) factory, candidates, label, console);
   }
 
   /**
@@ -191,24 +194,25 @@ final class LogbackSetup {
    *
    * @param context    The logback logger context.
    * @param candidates The configuration files in the order to try.
+   * @param label      Names a file in the messages, with the folder it is in.
    * @param console    Where to report what is done.
    *
    * @return what happened to each candidate
    */
-  static Result configure(LoggerContext context, List<File> candidates, Consumer<String> console) {
+  static Result configure(LoggerContext context, List<File> candidates, Function<File, String> label,
+      Consumer<String> console) {
     List<Attempt> attempts = new ArrayList<>();
     List<File> failed = new ArrayList<>();
     for (File file : candidates) {
       if (!file.exists()) {
-        console.accept("Logging: config/" + file.getName() + " not found");
         attempts.add(new Attempt(file, Outcome.ABSENT, Collections.emptyList()));
         continue;
       }
-      console.accept("Logging: found config/" + file.getName() + " [logback config file]");
-      Attempt attempt = load(context, file, console);
+      console.accept("Logging: found " + label.apply(file) + " [logback config file]");
+      Attempt attempt = load(context, file, label.apply(file), console);
       attempts.add(attempt);
       if (attempt.outcome() != Outcome.FAILED) {
-        reportFallback(context, file, failed, console);
+        reportFallback(context, label.apply(file), names(failed, label), console);
         return new Result(attempts, file, false);
       }
       failed.add(file);
@@ -216,12 +220,12 @@ final class LogbackSetup {
     if (failed.isEmpty()) return new Result(attempts, null, false);
     configureConsole(context);
     console.accept(CONSOLE_PREFIX + "no logback configuration file could be loaded, logging to the console at INFO level");
-    String failedNames = names(failed);
+    String failedNames = names(failed, label);
     context.getLogger(LOGGER_NAME).warn("No logback configuration file could be loaded ({}), logging to the console at INFO level", failedNames);
     return new Result(attempts, null, true);
   }
 
-  private static Attempt load(LoggerContext context, File file, Consumer<String> console) {
+  private static Attempt load(LoggerContext context, File file, String name, Consumer<String> console) {
     context.reset();
     // Statuses are kept across resets: only report those added by this file
     Set<Status> previous = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -250,13 +254,12 @@ final class LogbackSetup {
     } else {
       outcome = Outcome.LOADED;
     }
-    report(context, file, outcome, problems, failure, console);
+    report(context, name, outcome, problems, failure, console);
     return new Attempt(file, outcome, problems, failure != null ? describe(failure) : null);
   }
 
-  private static void report(LoggerContext context, File file, Outcome outcome, List<String> problems,
+  private static void report(LoggerContext context, String name, Outcome outcome, List<String> problems,
       @Nullable JoranException failure, Consumer<String> console) {
-    String name = "config/" + file.getName();
     if (outcome == Outcome.FAILED) {
       console.accept(CONSOLE_PREFIX + name + " could not be loaded: " + failure);
     } else if (outcome == Outcome.LOADED_WITH_ERRORS) {
@@ -274,12 +277,10 @@ final class LogbackSetup {
     }
   }
 
-  private static void reportFallback(LoggerContext context, File loaded, List<File> failed, Consumer<String> console) {
-    if (failed.isEmpty()) return;
-    String loadedName = loaded.getName();
-    String failedNames = names(failed);
-    console.accept(CONSOLE_PREFIX + "using config/" + loadedName + " because " + failedNames + " could not be loaded");
-    context.getLogger(LOGGER_NAME).warn("Logging configuration config/{} is used because {} could not be loaded", loadedName, failedNames);
+  private static void reportFallback(LoggerContext context, String loadedName, String failedNames, Consumer<String> console) {
+    if (failedNames.isEmpty()) return;
+    console.accept(CONSOLE_PREFIX + "using " + loadedName + " because " + failedNames + " could not be loaded");
+    context.getLogger(LOGGER_NAME).warn("Logging configuration {} is used because {} could not be loaded", loadedName, failedNames);
   }
 
   private static void configureConsole(LoggerContext context) {
@@ -298,10 +299,10 @@ final class LogbackSetup {
     root.addAppender(appender);
   }
 
-  private static String names(List<File> files) {
+  private static String names(List<File> files, Function<File, String> label) {
     List<String> names = new ArrayList<>(files.size());
     for (File file : files) {
-      names.add("config/" + file.getName());
+      names.add(label.apply(file));
     }
     return String.join(", ", names);
   }

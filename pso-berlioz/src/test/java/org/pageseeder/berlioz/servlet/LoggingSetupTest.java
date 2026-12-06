@@ -159,11 +159,31 @@ final class LoggingSetupTest {
     String xml = xml(AppInitializer.loggingSnapshot());
     assertTrue(xml.contains("framework=\"none\" backend=\"simple\" configuration=\"none\" mode=\"dev\""), xml);
     assertFalse(xml.contains("native-setting"), xml);
-    assertTrue(this.console.contains("(!) Logging: found config/logback.xml but SLF4J does not use logback"), this.console);
+    assertTrue(this.console.contains("(!) Logging: found [webinf]/config/logback.xml but SLF4J does not use logback"), this.console);
     assertTrue(xml.contains("<candidate framework=\"logback\" location=\"webinf\" path=\"config/logback-dev.xml\" outcome=\"absent\"/>"
         + "<candidate framework=\"logback\" location=\"webinf\" path=\"config/logback.xml\" outcome=\"ignored\"/>"
         + "<candidate framework=\"log4j\" location=\"webinf\" path=\"config/log4j-dev.properties\" outcome=\"absent\"/>"
         + "<candidate framework=\"log4j\" location=\"webinf\" path=\"config/log4j.properties\" outcome=\"absent\"/>"), xml);
+  }
+
+  @Test
+  void testConfigureLogger_withAppDataAndNoFile_listsTheFilesLookedFor() throws Exception {
+    Path webInf = Files.createDirectories(this.root.resolve("WEB-INF/config")).getParent();
+    Path appData = Files.createDirectories(this.root.resolve("appdata"));
+    InitEnvironment env = InitEnvironment.create(webInf.toFile()).appData(appData.toFile()).mode("dev");
+
+    configureLogger(env, LoggerFactory.getILoggerFactory(), LoggingOption.AUTO, Map.of());
+
+    // Only reported when no file is configured, listing every file looked for
+    assertFalse(this.console.contains("not found"), this.console);
+    String nl = System.lineSeparator();
+    assertTrue(this.console.contains("Logging: no logging configured, looked for:" + nl
+        + "[BERLIOZ_INIT] Logging:   [appdata]/config/logback-dev.xml" + nl
+        + "[BERLIOZ_INIT] Logging:   [webinf]/config/logback-dev.xml" + nl
+        + "[BERLIOZ_INIT] Logging:   [webinf]/config/logback.xml" + nl
+        + "[BERLIOZ_INIT] Logging:   [appdata]/config/log4j-dev.properties" + nl
+        + "[BERLIOZ_INIT] Logging:   [webinf]/config/log4j-dev.properties" + nl
+        + "[BERLIOZ_INIT] Logging:   [webinf]/config/log4j.properties" + nl), this.console);
   }
 
   @Test
@@ -283,7 +303,7 @@ final class LoggingSetupTest {
     configureLogger(env, context, LoggingOption.AUTO, Map.of(LOGBACK_PROPERTY, "/etc/secret-location/logback.xml"));
 
     assertFalse(context.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME).isAttached(existing));
-    assertTrue(this.console.contains("(!) Logging: 'logback.configurationFile' is set, but config/logback.xml was used;"
+    assertTrue(this.console.contains("(!) Logging: 'logback.configurationFile' is set, but [webinf]/config/logback.xml was used;"
         + " set berlioz.logging=native to leave configuration to the backend"), this.console);
     // The value is not printed to the console
     assertFalse(this.console.contains("secret-location"), this.console);

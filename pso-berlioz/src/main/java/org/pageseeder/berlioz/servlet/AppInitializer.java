@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
@@ -797,12 +798,15 @@ public abstract class AppInitializer {
     }
     logback.add(new File(webInfConfig, "logback.xml"));
     log4j.add(new File(webInfConfig, "log4j.properties"));
-    if (configureLogback(factory, logback, recorder, nativeProperty)) return;
+    Function<File, String> label = file -> toLabelledPath(file, env.appData(), env.webInf());
+    if (configureLogback(factory, logback, label, recorder, nativeProperty)) return;
     for (File file : log4j) {
-      if (configureLog4j(file, recorder)) return;
+      if (configureLog4j(file, label.apply(file), recorder)) return;
     }
     // Unable to configure logging
-    console(Phase.INIT, "Logging: no logging configured.");
+    console(Phase.INIT, "Logging: no logging configured, looked for:");
+    for (File file : logback) console(Phase.INIT, "Logging:   " + label.apply(file));
+    for (File file : log4j) console(Phase.INIT, "Logging:   " + label.apply(file));
     console(Phase.INIT, "Logging: DONE -------------------------------------------------");
   }
 
@@ -845,26 +849,27 @@ public abstract class AppInitializer {
    *
    * @param factory    The SLF4J logger factory.
    * @param candidates The logback configuration files in the order to try.
+   * @param label      Names a file in the messages, with the folder it is in.
    * @param recorder   Records what is done with each file.
    * @param nativeProperty The native configuration location property, if it is set
    * @return <code>true</code> if logback is configured;
    *         <code>false</code> if no file exists or logback is not used.
    */
   @SuppressWarnings("java:S1181") // LinkageError: an unsupported logback version must not prevent Berlioz from starting
-  private static boolean configureLogback(ILoggerFactory factory, List<File> candidates, LoggingSetup.Recorder recorder,
-      @Nullable String nativeProperty) {
+  private static boolean configureLogback(ILoggerFactory factory, List<File> candidates, Function<File, String> label,
+      LoggingSetup.Recorder recorder, @Nullable String nativeProperty) {
     // Compare names so that no logback class is loaded when logback is absent
     if (!LogbackSetup.LOGGER_CONTEXT_CLASS.equals(factory.getClass().getName())) {
       for (File file : candidates) {
         if (file.exists()) {
-          console(Phase.INIT, "(!) Logging: found config/"+file.getName()+" but SLF4J does not use logback ("+factory.getClass().getName()+"), file ignored");
+          console(Phase.INIT, "(!) Logging: found "+label.apply(file)+" but SLF4J does not use logback ("+factory.getClass().getName()+"), file ignored");
         }
       }
       recordIgnored(candidates, recorder);
       return false;
     }
     try {
-      LogbackSetup.Result result = LogbackSetup.configure(factory, candidates, message -> console(Phase.INIT, message));
+      LogbackSetup.Result result = LogbackSetup.configure(factory, candidates, label, message -> console(Phase.INIT, message));
       for (LogbackSetup.Attempt attempt : result.attempts()) {
         recorder.candidate(LOGBACK, attempt.file(), attempt.outcome().label(), attempt.problems(), attempt.failure());
       }
@@ -872,7 +877,7 @@ public abstract class AppInitializer {
       if (result.consoleDefault()) recorder.consoleDefault();
       else if (loaded != null) recorder.configured(LOGBACK, loaded);
       if (nativeProperty != null && result.isConfigured()) {
-        String used = loaded != null ? "config/" + loaded.getName() + " was used" : "Berlioz applied its console default";
+        String used = loaded != null ? label.apply(loaded) + " was used" : "Berlioz applied its console default";
         console(Phase.INIT, "(!) Logging: '" + nativeProperty + "' is set, but " + used
             + "; set berlioz.logging=native to leave configuration to the backend");
       }
@@ -897,14 +902,15 @@ public abstract class AppInitializer {
    * <p>Log4j 1 configuration files are deprecated and will no longer be loaded in Berlioz 1.0.
    *
    * @param configuration The log4j configuration file.
+   * @param name          Names the file in the messages, with the folder it is in.
    * @param recorder      Records what is done with the file.
    * @return <code>true</code> if configuration was successful;
    *         <code>false</code> in case of any error.
    */
-  private static boolean configureLog4j(File configuration, LoggingSetup.Recorder recorder) {
+  private static boolean configureLog4j(File configuration, String name, LoggingSetup.Recorder recorder) {
     boolean configured = false;
     if (configuration.exists()) {
-      console(Phase.INIT, "Logging: found config/"+configuration.getName()+" [log4j config file]");
+      console(Phase.INIT, "Logging: found "+name+" [log4j config file]");
       try {
         Class<?> configurator = Class.forName("org.apache.log4j.PropertyConfigurator");
         Method m = configurator.getDeclaredMethod("configure", String.class);
@@ -926,7 +932,6 @@ public abstract class AppInitializer {
         recorder.candidate(LOG4J, configuration, "failed", List.of(), cause.toString());
       }
     } else {
-      console(Phase.INIT, "Logging: config/"+configuration.getName()+" not found");
       recorder.candidate(LOG4J, configuration, "absent", List.of(), null);
     }
     return configured;
