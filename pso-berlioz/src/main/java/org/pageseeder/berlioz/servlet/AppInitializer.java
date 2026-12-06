@@ -956,13 +956,13 @@ public abstract class AppInitializer {
     File defaultConfigFile = GlobalSettings.getDefaultConfigFile();
     String mode = GlobalSettings.getMode();
     if (modeConfigFile != null || defaultConfigFile != null) {
-      File appdata = GlobalSettings.getAppData();
+      File appData = GlobalSettings.getAppData();
       File webInf = GlobalSettings.getWebInf();
-      if (modeConfigFile != null && appdata != null) {
-        console(Phase.INIT, "Config: found [appdata]/"+toRelPath(modeConfigFile, appdata));
+      if (modeConfigFile != null) {
+        console(Phase.INIT, "Config: found "+toLabelledPath(modeConfigFile, appData, webInf));
       }
-      if (defaultConfigFile != null && webInf != null) {
-        console(Phase.INIT, "Config: found [webinf]/"+toRelPath(defaultConfigFile, webInf));
+      if (defaultConfigFile != null) {
+        console(Phase.INIT, "Config: found "+toLabelledPath(defaultConfigFile, appData, webInf));
       }
       boolean loaded = GlobalSettings.load();
       if (loaded) {
@@ -1052,18 +1052,30 @@ public abstract class AppInitializer {
   }
 
   /**
-   * Returns the relative path to the given file if possible.
+   * Returns the path of the file relative to the folder that contains it, labelled
+   * <code>[appdata]</code> or <code>[webinf]</code>.
    *
-   * @param file The file.
-   * @param base The base file (ancestor folder).
-   * @return the relative path if the file path starts with the path; the full path otherwise.
+   * <p>The mode configuration may be found in either folder, and the application data folder
+   * may be the <code>WEB-INF</code> folder or be inside it, so the deeper folder is tried first.
+   *
+   * @param file    The file.
+   * @param appData The application data folder, if known.
+   * @param webInf  The <code>WEB-INF</code> folder, if known.
+   * @return the labelled relative path if the file is in one of the folders; the full path otherwise.
    */
-  private static String toRelPath(File file, File base) {
-    String p = file.getPath();
-    String b = base.getPath();
-    if (p.startsWith(b) && p.length() > b.length()) return p.substring(b.length()+1).replace('\\', '/');
-    else
-      return p;
+  static String toLabelledPath(File file, @Nullable File appData, @Nullable File webInf) {
+    Path path = file.toPath().toAbsolutePath().normalize();
+    Path app = appData != null ? appData.toPath().toAbsolutePath().normalize() : null;
+    Path web = webInf != null ? webInf.toPath().toAbsolutePath().normalize() : null;
+    boolean appDataFirst = app != null && (web == null || (!app.equals(web) && app.startsWith(web)));
+    if (appDataFirst && path.startsWith(app)) return "[appdata]/" + toSlashPath(app.relativize(path));
+    if (web != null && path.startsWith(web)) return "[webinf]/" + toSlashPath(web.relativize(path));
+    if (app != null && path.startsWith(app)) return "[appdata]/" + toSlashPath(app.relativize(path));
+    return file.getPath();
+  }
+
+  private static String toSlashPath(Path relative) {
+    return relative.toString().replace('\\', '/');
   }
 
   /**

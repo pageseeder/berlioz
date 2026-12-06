@@ -186,4 +186,46 @@ class AppInitializerTest {
     return captured.toString(StandardCharsets.UTF_8);
   }
 
+  @Test
+  void testToLabelledPath_modeConfigInWebInf_isLabelledWebInf(@TempDir Path root) {
+    Path webInf = root.resolve("webapp/WEB-INF");
+    Path appData = root.resolve("appdata");
+    Path config = webInf.resolve("config/config-local.xml");
+    Assertions.assertEquals("[webinf]/config/config-local.xml",
+        AppInitializer.toLabelledPath(config.toFile(), appData.toFile(), webInf.toFile()));
+  }
+
+  @Test
+  void testToLabelledPath_modeConfigInAppData_isLabelledAppData(@TempDir Path root) {
+    Path webInf = root.resolve("webapp/WEB-INF");
+    Path appData = root.resolve("appdata");
+    Path config = appData.resolve("config/config-local.xml");
+    Assertions.assertEquals("[appdata]/config/config-local.xml",
+        AppInitializer.toLabelledPath(config.toFile(), appData.toFile(), webInf.toFile()));
+  }
+
+  @Test
+  void testToLabelledPath_appDataInsideWebInf_prefersAppData(@TempDir Path root) {
+    Path webInf = root.resolve("WEB-INF");
+    Path appData = webInf.resolve("appdata");
+    Assertions.assertEquals("[appdata]/config/config.xml",
+        AppInitializer.toLabelledPath(appData.resolve("config/config.xml").toFile(), appData.toFile(), webInf.toFile()));
+    Assertions.assertEquals("[webinf]/config/config.xml",
+        AppInitializer.toLabelledPath(webInf.resolve("config/config.xml").toFile(), appData.toFile(), webInf.toFile()));
+  }
+
+  @Test
+  void testToLabelledPath_appDataIsWebInf_isLabelledWebInf(@TempDir Path webInf) {
+    Assertions.assertEquals("[webinf]/config/config.xml",
+        AppInitializer.toLabelledPath(webInf.resolve("config/config.xml").toFile(), webInf.toFile(), webInf.toFile()));
+  }
+
+  @Test
+  void testToLabelledPath_siblingWithSamePrefix_isNotRelativized(@TempDir Path root) {
+    Path webInf = root.resolve("WEB-INF");
+    Path config = root.resolve("WEB-INF2/config/config.xml");
+    Assertions.assertEquals(config.toFile().getPath(),
+        AppInitializer.toLabelledPath(config.toFile(), null, webInf.toFile()));
+  }
+
 }
