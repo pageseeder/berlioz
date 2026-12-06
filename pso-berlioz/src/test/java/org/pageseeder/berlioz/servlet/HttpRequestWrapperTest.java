@@ -93,10 +93,13 @@ class HttpRequestWrapperTest {
   }
 
   @Test
-  void valueForLog_redactsSensitiveNamesEscapesAndLimitsLength() {
-    assertEquals("12\\u000aERROR forged", HttpRequestWrapper.valueForLog("page", "12\nERROR forged"));
-    assertEquals(Redaction.REDACTED, HttpRequestWrapper.valueForLog("token", "abc"));
-    assertEquals(64 + "...".length(), HttpRequestWrapper.valueForLog("page", "1".repeat(100)).length());
+  void parseFailureForLog_escapesRedactsAndLimitsLength() {
+    NumberFormatException forged = new NumberFormatException("For input string: \"12\nERROR forged\"");
+    assertEquals("For input string: \"12\\u000aERROR forged\"", HttpRequestWrapper.parseFailureForLog("page", forged));
+    assertEquals(Redaction.REDACTED, HttpRequestWrapper.parseFailureForLog("token", forged));
+    NumberFormatException longer = new NumberFormatException("1".repeat(200));
+    assertEquals(128 + "...".length(), HttpRequestWrapper.parseFailureForLog("page", longer).length());
+    assertEquals("null", HttpRequestWrapper.parseFailureForLog("page", new NumberFormatException()));
   }
 
 }

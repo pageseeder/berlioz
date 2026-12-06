@@ -62,9 +62,9 @@ public abstract class HttpRequestWrapper implements ContentRequest {
   private static final Logger LOGGER = LoggerFactory.getLogger(HttpRequestWrapper.class);
 
   /**
-   * Longest parameter value written to the log when it cannot be parsed.
+   * Longest message written to the log when a parameter cannot be parsed.
    */
-  private static final int MAX_LOGGED_VALUE_LENGTH = 64;
+  private static final int MAX_LOGGED_MESSAGE_LENGTH = 128;
 
   /**
    * The wrapped {@link javax.servlet.ServletRequest}.
@@ -192,7 +192,7 @@ public abstract class HttpRequestWrapper implements ContentRequest {
     try {
       return Integer.parseInt(value);
     } catch (NumberFormatException ex) {
-      LOGGER.error("Unable to parse value {} for {} parameter.", valueForLog(name, value), name, ex);
+      LOGGER.info("Unable to parse {} parameter: {}", name, parseFailureForLog(name, ex));
       return def;
     }
   }
@@ -204,7 +204,7 @@ public abstract class HttpRequestWrapper implements ContentRequest {
     try {
       return Long.parseLong(value);
     } catch (NumberFormatException ex) {
-      LOGGER.error("Unable to parse value {} for {} parameter.", valueForLog(name, value), name, ex);
+      LOGGER.info("Unable to parse {} parameter: {}", name, parseFailureForLog(name, ex));
       return def;
     }
   }
@@ -222,7 +222,7 @@ public abstract class HttpRequestWrapper implements ContentRequest {
     try {
       return ISO8601.parseAuto(value);
     } catch (ParseException ex) {
-      LOGGER.warn("The date parameter cannot be parsed: {}", valueForLog(name, value), ex);
+      LOGGER.info("Unable to parse {} parameter as a date: {}", name, parseFailureForLog(name, ex));
       return null;
     }
   }
@@ -374,12 +374,13 @@ public abstract class HttpRequestWrapper implements ContentRequest {
   }
 
   /**
-   * Returns the value of a parameter safe to write to a log: it comes from the client, so it is
-   * redacted if the name of the parameter is sensitive, its control characters are escaped and its
-   * length is limited.
+   * Returns the message of the exception thrown when a parameter cannot be parsed, safe to write
+   * to a log. The message includes the value from the client, such as {@code For input string: "x"},
+   * so it is redacted if the name of the parameter is sensitive, its control characters are escaped
+   * and its length is limited.
    */
-  static String valueForLog(String name, String value) {
-    return SafeStrings.forLog(Redaction.redact(name, value), MAX_LOGGED_VALUE_LENGTH);
+  static String parseFailureForLog(String name, Exception ex) {
+    return SafeStrings.forLog(Redaction.redact(name, String.valueOf(ex.getMessage())), MAX_LOGGED_MESSAGE_LENGTH);
   }
 
 }
