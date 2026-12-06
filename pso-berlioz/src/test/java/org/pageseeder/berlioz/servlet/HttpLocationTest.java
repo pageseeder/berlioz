@@ -1,13 +1,29 @@
 package org.pageseeder.berlioz.servlet;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.pageseeder.berlioz.BerliozOption;
+import org.pageseeder.berlioz.GlobalSettings;
 import org.pageseeder.berlioz.xml.XmlStringBuilder;
 
 import javax.servlet.http.HttpServletRequest;
+import java.lang.reflect.Field;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 @SuppressWarnings("removal") // toBaseURL() is deprecated
 class HttpLocationTest {
+
+  @BeforeEach
+  @AfterEach
+  void resetForwardedProtoWarning() throws ReflectiveOperationException {
+    HttpLocation.FORWARDED_PROTO_WARNED.set(false);
+    AtomicReference<Map<String, String>> ref = settingsRef();
+    if (ref.get() != null) ref.get().remove(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS.property());
+  }
 
   // build() tests
   // ---------------------------------------------------------------------------
@@ -103,6 +119,47 @@ class HttpLocationTest {
         .header("X-Forwarded-Host", "example.org:8080")
         .build();
     Assertions.assertEquals("https://example.org", HttpLocation.toBaseURL(req).toString());
+  }
+
+  @Test
+  void testToBaseUrlWarnsOnceWhenForwardedProtoIgnored() {
+    HttpServletRequest forwarded = ServletTestSupport.request()
+        .scheme("http").host("example.org").port(80)
+        .header("X-Forwarded-Proto", "https")
+        .build();
+    Assertions.assertEquals("http://example.org", HttpLocation.toBaseURL(forwarded).toString());
+    Assertions.assertTrue(HttpLocation.FORWARDED_PROTO_WARNED.get(), "toBaseURL should warn");
+    Assertions.assertFalse(HttpLocation.warnIfForwardedProtoIgnored(forwarded), "the warning is logged once");
+  }
+
+  @Test
+  void testToBaseUrlDoesNotWarnWithoutForwardedProto() {
+    HttpServletRequest direct = ServletTestSupport.request()
+        .scheme("https").host("example.org").port(443)
+        .header("X-Forwarded-Host", "example.org")
+        .build();
+    Assertions.assertEquals("https://example.org", HttpLocation.toBaseURL(direct).toString());
+    Assertions.assertFalse(HttpLocation.FORWARDED_PROTO_WARNED.get());
+  }
+
+  @Test
+  void testToBaseUrlDoesNotWarnWhenForwardedHeadersTrusted() throws ReflectiveOperationException {
+    AtomicReference<Map<String, String>> ref = settingsRef();
+    ref.compareAndSet(null, new HashMap<>());
+    ref.get().put(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS.property(), "true");
+    HttpServletRequest forwarded = ServletTestSupport.request()
+        .scheme("http").host("example.org").port(80)
+        .header("X-Forwarded-Proto", "https")
+        .build();
+    Assertions.assertEquals("https://example.org", HttpLocation.toBaseURL(forwarded).toString());
+    Assertions.assertFalse(HttpLocation.FORWARDED_PROTO_WARNED.get());
+  }
+
+  @SuppressWarnings("unchecked")
+  private static AtomicReference<Map<String, String>> settingsRef() throws ReflectiveOperationException {
+    Field f = GlobalSettings.class.getDeclaredField("SETTINGS");
+    f.setAccessible(true);
+    return (AtomicReference<Map<String, String>>) f.get(null);
   }
 
   // toXML()

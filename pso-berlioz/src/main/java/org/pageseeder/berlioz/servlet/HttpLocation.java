@@ -16,13 +16,19 @@
 package org.pageseeder.berlioz.servlet;
 
 import java.io.Serializable;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.servlet.http.HttpServletRequest;
 
+import org.pageseeder.berlioz.BerliozOption;
+import org.pageseeder.berlioz.GlobalSettings;
 import org.pageseeder.berlioz.content.Location;
 import org.pageseeder.berlioz.content.PathInfo;
+import org.pageseeder.berlioz.http.HttpHeaders;
 import org.pageseeder.berlioz.http.HttpRequests;
 import org.pageseeder.berlioz.xml.XmlWriter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Capture details about the location of a resource.
@@ -38,6 +44,14 @@ public final class HttpLocation implements Location, Serializable {
    * As per requirement for <code>Serializable</code>.
    */
   private static final long serialVersionUID = -7167736932510978113L;
+
+  private static final Logger LOGGER = LoggerFactory.getLogger(HttpLocation.class);
+
+  /**
+   * Whether {@link #toBaseURL(HttpServletRequest)} has warned that it ignored
+   * {@code X-Forwarded-Proto}: it warns once, not on every request.
+   */
+  static final AtomicBoolean FORWARDED_PROTO_WARNED = new AtomicBoolean();
 
   /**
    * The default port number for HTTP.
@@ -156,6 +170,11 @@ public final class HttpLocation implements Location, Serializable {
    *
    * <p>The port number is only included if required.
    *
+   * <p>Up to 0.14.6, it always honoured {@code X-Forwarded-Proto}. The first time it ignores
+   * that header, it logs a warning, as the base URL may then have the scheme used between the
+   * proxy and the server rather than the one used by the client (see ADR 0018 in
+   * {@code docs/decisions}).
+   *
    * @param req the HTTP servlet request to use to build the base URL
    * @return the corresponding base url
    *
@@ -164,7 +183,26 @@ public final class HttpLocation implements Location, Serializable {
    */
   @Deprecated(since = "0.14.7", forRemoval = true)
   public static StringBuilder toBaseURL(HttpServletRequest req) {
+    warnIfForwardedProtoIgnored(req);
     return new StringBuilder(HttpRequests.baseURL(req));
+  }
+
+  /**
+   * Logs a warning, once, if the request carries {@code X-Forwarded-Proto} and
+   * {@link BerliozOption#REDIRECT_TRUST_FORWARDED_HEADERS} is disabled. The value of the header
+   * comes from the client and is not logged.
+   *
+   * @return {@code true} if the warning was logged by this call
+   */
+  static boolean warnIfForwardedProtoIgnored(HttpServletRequest req) {
+    if (req.getHeader(HttpHeaders.X_FORWARDED_PROTO) == null) return false;
+    if (GlobalSettings.has(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS)) return false;
+    if (!FORWARDED_PROTO_WARNED.compareAndSet(false, true)) return false;
+    LOGGER.warn("HttpLocation.toBaseURL ignores X-Forwarded-Proto since 0.14.7, so the base URL uses the scheme of"
+        + " the request received by the server. Behind a proxy that terminates TLS, configure forwarded headers"
+        + " in the servlet container, or set {}=true if every request passes through a proxy that overwrites them."
+        + " This warning is logged once.", BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS.property());
+    return true;
   }
 
   /**
