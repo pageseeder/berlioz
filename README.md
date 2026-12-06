@@ -39,7 +39,7 @@ http://localhost:8999/.
 ### Requirements
 
 - Java 11 or later.
-- A `javax.servlet` container (Servlet 4.0 API), such as Tomcat 9 or Jetty 10. Jakarta Servlet
+- A `javax.servlet` container (Servlet 4.0 API), such as Tomcat 9 or Jetty 12 in EE8 mode. Jakarta Servlet
   containers are not supported yet (see the [roadmap](ROADMAP.md)).
 - An XSLT 2.0 processor, such as Saxon-HE.
 - An SLF4J binding for logging.

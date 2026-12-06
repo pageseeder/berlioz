@@ -1,7 +1,8 @@
 plugins { war }
 description = "Non-published real-container overlay deployment tests"
 repositories { mavenCentral() }
-java { toolchain { languageVersion.set(JavaLanguageVersion.of(11)) } }
+// Jetty 12 requires Java 17 to run the harness; the deployed Berlioz and fixture JARs target Java 11
+java { toolchain { languageVersion.set(JavaLanguageVersion.of(17)) } }
 
 // These artifacts belong only in WEB-INF/lib, never on the test runner's classpath.
 val deploymentRuntime by configurations.creating
@@ -11,7 +12,7 @@ dependencies {
   deploymentRuntime(libs.jackson.core)
   deploymentRuntime(libs.saxon.he)
   deploymentRuntime(libs.slf4j.simple)
-  add(integrationTestSource.implementationConfigurationName, libs.jetty.webapp)
+  add(integrationTestSource.implementationConfigurationName, libs.jetty.ee8.webapp)
   add(integrationTestSource.implementationConfigurationName, libs.junit.jupiter)
   add(integrationTestSource.implementationConfigurationName, libs.gson)
   add(integrationTestSource.runtimeOnlyConfigurationName, libs.junit.platform.launcher)

@@ -2,8 +2,8 @@
 
 ## Building
 
-Berlioz builds with Gradle and targets Java 11. The sample application runs on Jetty 12, which
-requires a Java 17 toolchain.
+Berlioz builds with Gradle and targets Java 11. The sample application and the overlay deployment
+test run on Jetty 12 (EE8), which requires a Java 17 toolchain.
 
 ```bash
 # Build all modules
