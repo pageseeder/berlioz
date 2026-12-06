@@ -920,7 +920,7 @@ public final class ErrorHandlerServlet extends HttpServlet {
   private static String replaceAutoURI(String uri, String ext, String context) {
     String to = uri.substring(context.length());
     int dot = to.lastIndexOf('.');
-    to = (dot >= 0 ? to.substring(0, dot) : uri) + ext;
+    to = (dot >= 0 ? to.substring(0, dot) : to) + ext;
     if (LOGGER.isDebugEnabled()) {
       LOGGER.debug("Auto forward: {} to {}", SafeStrings.pathForLog(uri), SafeStrings.pathForLog(to));
     }

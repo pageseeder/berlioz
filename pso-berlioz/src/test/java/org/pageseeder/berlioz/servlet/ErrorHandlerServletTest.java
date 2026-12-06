@@ -462,11 +462,15 @@ class ErrorHandlerServletTest {
 
     String problem = (String) fallbackProblemXml.invoke(null, 500);
     String forward = (String) replaceAutoURI.invoke(null, "/context/errors/not-found.auto", ".json", "/context");
+    String noDot = (String) replaceAutoURI.invoke(null, "/context/errors/not-found", ".html", "/context");
+    String rootContext = (String) replaceAutoURI.invoke(null, "/errors/not-found", ".html", "");
 
     assertAll(
         () -> assertTrue(problem.contains("<problem"), "fallback problem should be serialized"),
         () -> assertTrue(problem.contains("Unable to serialize problem details."), "fallback detail should be present"),
-        () -> assertEquals("/errors/not-found.json", forward)
+        () -> assertEquals("/errors/not-found.json", forward),
+        () -> assertEquals("/errors/not-found.html", noDot, "the context must not be repeated in the forward path"),
+        () -> assertEquals("/errors/not-found.html", rootContext)
     );
   }
 
