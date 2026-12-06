@@ -69,7 +69,7 @@ import org.slf4j.LoggerFactory;
  * @author Christophe Lauret
  * @author Jean-Baptiste Reure
  *
- * @version 0.14.6
+ * @version 0.14.7
  * @since 0.7
  */
 public final class RelocationFilter implements Filter {

@@ -75,7 +75,7 @@ import org.xml.sax.SAXParseException;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.6
+ * @version 0.14.7
  * @since 0.6
  */
 public final class GlobalSettings {

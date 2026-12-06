@@ -86,7 +86,7 @@ import org.pageseeder.berlioz.xslt.XsltTransformException;
  * }</pre>
  *
  * @author Christophe Lauret
- * @version 0.14.6
+ * @version 0.14.7
  * @since 0.6
  */
 public final class ErrorHandlerServlet extends HttpServlet {

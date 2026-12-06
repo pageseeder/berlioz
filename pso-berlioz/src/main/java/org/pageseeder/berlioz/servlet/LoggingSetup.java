@@ -52,6 +52,7 @@ import org.pageseeder.berlioz.util.SafeStrings;
  * backend.
  *
  * @author Christophe Lauret
+ * @version 0.14.7
  * @since 0.14.6
  */
 final class LoggingSetup {
