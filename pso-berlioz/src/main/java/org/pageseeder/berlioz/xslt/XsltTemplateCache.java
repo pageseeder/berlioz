@@ -210,6 +210,15 @@ public final class XsltTemplateCache {
   }
 
   /**
+   * Ends the debounce interval of the cached entry, so that the next call to
+   * {@link #getTemplates()} in {@code auto} mode checks the filesystem. Intended for tests.
+   */
+  synchronized void expireStalenessCheck() {
+    CachedEntry entry = CACHE.get(this.cacheKey);
+    if (entry != null) entry.checkedAt = 0L;
+  }
+
+  /**
    * Removes all cached XSLT template entries.
    */
   public static synchronized void clearAllCache() {

@@ -57,9 +57,6 @@ final class XsltTemplateCacheTest {
       + "<xsl:template match=\"/\"/>"
       + "</xsl:stylesheet>";
 
-  /** Longer than the interval between two staleness checks in auto mode (500 ms). */
-  private static final long AUTO_CHECK_WAIT_MS = 600L;
-
   @TempDir
   Path tempDir;
 
@@ -208,13 +205,13 @@ final class XsltTemplateCacheTest {
       XsltTemplateCache cache = new XsltTemplateCache(stylesheet, fallback);
       Templates first = cache.getTemplates();
 
-      Thread.sleep(AUTO_CHECK_WAIT_MS);
+      cache.expireStalenessCheck();
       String log = captureStderr(() -> Assertions.assertSame(first, cache.getTemplates()));
       Assertions.assertFalse(log.contains("Unable to scan template directory"), log);
 
       Files.createDirectories(folder);
       Files.write(stylesheet, MINIMAL_XSL.getBytes(StandardCharsets.UTF_8));
-      Thread.sleep(AUTO_CHECK_WAIT_MS);
+      cache.expireStalenessCheck();
       Assertions.assertNotSame(first, cache.getTemplates(), "The stylesheet is loaded once it exists");
     } finally {
       removeOption(BerliozOption.XSLT_CACHE);
