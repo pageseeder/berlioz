@@ -158,7 +158,7 @@ sonarqube {
 }
 
 tasks.wrapper {
-  gradleVersion = "8.14.6"
+  gradleVersion = "8.14.8"
   distributionType = Wrapper.DistributionType.ALL
 }
 
