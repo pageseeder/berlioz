@@ -42,6 +42,28 @@ class SafeStringsTest {
     assertEquals(SafeStrings.PATH_LOG_LIMIT + "...".length(), path.length());
   }
 
+  @Test
+  void pathForLog_redactsPathParameters() {
+    String r = Redaction.REDACTED;
+    assertEquals("/missing.html;" + r, SafeStrings.pathForLog("/missing.html;jsessionid=ABC123"));
+    assertEquals("/a;" + r + "/b;" + r + "/c", SafeStrings.pathForLog("/a;jsessionid=1;x=2/b;v=3/c"));
+    assertEquals("/a;" + r + "/b", SafeStrings.pathForLog("/a;/b"));
+    assertEquals("/a;" + r + "/", SafeStrings.pathForLog("/a;jsessionid=1/"));
+  }
+
+  @Test
+  void pathForLog_keepsPathWithoutParameters() {
+    assertEquals("/a/b.html", SafeStrings.pathForLog("/a/b.html"));
+    assertEquals("/a%3Bb.html", SafeStrings.pathForLog("/a%3Bb.html"));
+  }
+
+  @Test
+  void pathForLog_redactsBeforeEscapingAndTruncating() {
+    assertEquals("/a;" + Redaction.REDACTED + "/b\\u000a", SafeStrings.pathForLog("/a;s=\n/b\n"));
+    String path = SafeStrings.pathForLog("/" + "p".repeat(300) + ";jsessionid=ABC123");
+    assertEquals("/" + "p".repeat(255) + "...", path);
+  }
+
   // urlForLog
   // ---------------------------------------------------------------------------
 

@@ -67,14 +67,18 @@ public final class SafeStrings {
   }
 
   /**
-   * Returns a path from the client, such as a request URI, safe to write to a log: escaped as
-   * by {@link #forLog(String, int)} and truncated to {@link #PATH_LOG_LIMIT} characters.
+   * Returns a path from the client, such as a request URI, safe to write to a log.
+   *
+   * <p>The path parameters of each segment are redacted, as they may carry a session identifier
+   * ({@code /a;jsessionid=1234/b} is logged as {@code /a;[REDACTED]/b}), then the path is escaped
+   * as by {@link #forLog(String, int)} and truncated to {@link #PATH_LOG_LIMIT} characters.
    *
    * @param path the path to write to the log
    * @return the path safe to log, or an empty string if the path is {@code null}
    */
   public static String pathForLog(@Nullable String path) {
-    return forLog(path, PATH_LOG_LIMIT);
+    if (path == null) return "";
+    return forLog(redactPathParameters(path), PATH_LOG_LIMIT);
   }
 
   /**
@@ -126,6 +130,22 @@ public final class SafeStrings {
   public static String forHeader(String value) {
     if (value.indexOf('\r') < 0 && value.indexOf('\n') < 0) return value;
     return value.replace('\r', ' ').replace('\n', ' ');
+  }
+
+  /** @return the path with the parameters of each segment, from {@code ';'} to the next {@code '/'}, redacted */
+  private static String redactPathParameters(String path) {
+    int semicolon = path.indexOf(';');
+    if (semicolon < 0) return path;
+    StringBuilder out = new StringBuilder(path.length());
+    int from = 0;
+    while (semicolon >= 0) {
+      out.append(path, from, semicolon + 1).append(Redaction.REDACTED);
+      int slash = path.indexOf('/', semicolon);
+      if (slash < 0) return out.toString();
+      from = slash;
+      semicolon = path.indexOf(';', from);
+    }
+    return out.append(path, from, path.length()).toString();
   }
 
   /** @return {@code true} for a control character or a Unicode line or paragraph separator */

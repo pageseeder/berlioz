@@ -504,6 +504,13 @@ class BerliozServletTest {
   }
 
   @Test
+  void requestLineForLog_redactsSessionIdInPathParameters() {
+    HttpServletRequest req = ServletTestSupport.request().method("GET")
+        .uri("/missing.html;jsessionid=ABC123").build();
+    assertEquals("GET /missing.html;[REDACTED]", BerliozServlet.requestLineForLog(req));
+  }
+
+  @Test
   void service_illegalArgumentDuringProcessingIsNotReportedAsUnsupportedMethod() throws Exception {
     writeServices(service("known", "get", "/known", "generator", ECHO_XML));
     initServlet(Collections.emptyMap());
