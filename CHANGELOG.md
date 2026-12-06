@@ -6,6 +6,11 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ## [Unreleased]
 
+## [0.14.7] — 2026-12-06
+
+Stricter redirect validation, safe logging of untrusted values,
+and a Jetty 12 sample and overlay test server.
+
 ### Added
 
 - `SafeStrings`: makes untrusted text safe to write to a log (`forLog`, `pathForLog`, `urlForLog`), to a diagnostic (`forDiagnostic`) or to an HTTP header (`forHeader`). Berlioz uses it wherever it logs or reports such text.
@@ -322,7 +327,8 @@ Output-aware generators and the response model.
 
 For 0.13.0 and earlier, see the [release tags](https://github.com/pageseeder/berlioz/tags).
 
-[Unreleased]: https://github.com/pageseeder/berlioz/compare/v0.14.6...HEAD
+[Unreleased]: https://github.com/pageseeder/berlioz/compare/v0.14.7...HEAD
+[0.14.7]: https://github.com/pageseeder/berlioz/compare/v0.14.6...v0.14.7
 [0.14.6]: https://github.com/pageseeder/berlioz/compare/v0.14.5...v0.14.6
 [0.14.5]: https://github.com/pageseeder/berlioz/compare/v0.14.4...v0.14.5
 [0.14.4]: https://github.com/pageseeder/berlioz/compare/v0.14.3...v0.14.4
