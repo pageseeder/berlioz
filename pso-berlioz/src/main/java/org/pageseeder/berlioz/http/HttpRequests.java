@@ -276,9 +276,9 @@ public final class HttpRequests {
    * exception: an HTTP-to-HTTPS scheme upgrade is always allowed regardless of port.
    */
   private static boolean isSamePortPermitted(String scheme, int port, String requestScheme, HttpServletRequest req) {
-    int target = port != -1 ? port : defaultPort(scheme);
+    int target = port == -1 ? defaultPort(scheme) : port;
     int requestPort = effectivePort(req);
-    int current = requestPort != -1 ? requestPort : defaultPort(requestScheme);
+    int current = requestPort == -1 ? defaultPort(requestScheme) : requestPort;
     if (target == current) return true;
     // Allow HTTP→HTTPS upgrade even when the ports differ
     return HTTPS.equals(scheme) && HTTP.equals(requestScheme);
