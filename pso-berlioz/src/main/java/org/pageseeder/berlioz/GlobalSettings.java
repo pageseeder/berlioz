@@ -660,7 +660,7 @@ public final class GlobalSettings {
   public static synchronized boolean load() throws IllegalStateException {
     boolean loaded = false;
     boolean failed = false;
-    @Nullable File current = null;
+    File current = null;
 
     // make sure we have a repository
     Map<String, String> properties = new HashMap<>();
