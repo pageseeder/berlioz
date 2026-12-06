@@ -312,6 +312,32 @@ public final class BerliozServlet extends HttpServlet {
     return true;
   }
 
+  /**
+   * Loads the services if required, reporting the load time when server timing is enabled.
+   *
+   * <p>Sends a {@code 503} if the service configuration cannot be loaded.
+   *
+   * @param req          The HTTP servlet request.
+   * @param res          The HTTP servlet response.
+   * @param loader       The service loader.
+   * @param serverTiming Whether to add a server timing metric for the load.
+   *
+   * @return <code>true</code> if the services are available; <code>false</code> if an error was sent.
+   */
+  private boolean loadServices(HttpServletRequest req, HttpServletResponse res, ServiceLoader loader, boolean serverTiming) {
+    try {
+      long beforeLoad = System.nanoTime();
+      boolean loaded = loader.loadIfRequired();
+      if (loaded && serverTiming) {
+        ServerTimingHeader.addMetricNano(res, "load", "Loading services", System.nanoTime() - beforeLoad);
+      }
+      return true;
+    } catch (BerliozException ex) {
+      routeError(req, res, HttpServletResponse.SC_SERVICE_UNAVAILABLE, "Service configuration Error", ex);
+      return false;
+    }
+  }
+
   // Standard HTTP Methods
   // ----------------------------------------------------------------------------------------------
 
@@ -351,16 +377,7 @@ public final class BerliozServlet extends HttpServlet {
     profile = applyBerliozControl(req, res, config, loader, profile);
 
     // Load the services if required
-    try {
-      long beforeLoad = System.nanoTime();
-      boolean loaded = loader.loadIfRequired();
-      if (loaded && serverTiming) {
-        ServerTimingHeader.addMetricNano(res,"load", "Loading services", System.nanoTime() - beforeLoad);
-      }
-    } catch (BerliozException ex) {
-      routeError(req, res, HttpServletResponse.SC_SERVICE_UNAVAILABLE, "Service configuration Error", ex);
-      return;
-    }
+    if (!loadServices(req, res, loader, serverTiming)) return;
 
     // Start handling XML content
     String path = HttpRequestWrapper.getBerliozPath(req);
