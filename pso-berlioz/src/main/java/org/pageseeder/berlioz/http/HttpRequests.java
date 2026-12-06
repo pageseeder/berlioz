@@ -134,7 +134,8 @@ public final class HttpRequests {
   /**
    * Returns the effective server name for the request.
    *
-   * <p>Honours {@code X-Forwarded-Host} (host part only, port stripped) only when
+   * <p>Honours {@code X-Forwarded-Host} (host part only, port stripped; an IPv6 literal keeps
+   * its brackets, as in {@link URI#getHost()}) only when
    * {@link BerliozOption#REDIRECT_TRUST_FORWARDED_HEADERS} is enabled; otherwise always
    * returns {@code req.getServerName()}. See that option's Javadoc for why this is not trusted
    * by default.
@@ -142,9 +143,10 @@ public final class HttpRequests {
   static String effectiveHost(HttpServletRequest req) {
     if (trustForwardedHeaders()) {
       String forwarded = req.getHeader(HttpHeaders.X_FORWARDED_HOST);
-      if (forwarded != null && !forwarded.isEmpty()) {
-        int colon = forwarded.indexOf(':');
-        return (colon > 0 ? forwarded.substring(0, colon) : forwarded).strip();
+      if (forwarded != null && !forwarded.isBlank()) {
+        String hostPort = forwarded.strip();
+        int colon = portSeparator(hostPort);
+        return colon > 0 ? hostPort.substring(0, colon).strip() : hostPort;
       }
     }
     return req.getServerName();
@@ -211,9 +213,27 @@ public final class HttpRequests {
   private static int forwardedPort(HttpServletRequest req) {
     String forwardedHost = req.getHeader(HttpHeaders.X_FORWARDED_HOST);
     if (forwardedHost == null) return -1;
-    int colon = forwardedHost.indexOf(':');
+    String hostPort = forwardedHost.strip();
+    int colon = portSeparator(hostPort);
     if (colon <= 0) return -1;
-    return parsePort(forwardedHost.substring(colon + 1).strip());
+    return parsePort(hostPort.substring(colon + 1).strip());
+  }
+
+  /**
+   * Returns the index of the colon before the port in a stripped {@code host[:port]} value, or
+   * {@code -1} if there is no port.
+   *
+   * <p>An IPv6 literal is bracketed, as in {@code [2001:db8::1]:8443}: only a colon right after
+   * the closing bracket starts the port. An unbracketed value with several colons is not a valid
+   * host and port, and is treated as a host without a port.
+   */
+  private static int portSeparator(String hostPort) {
+    if (hostPort.startsWith("[")) {
+      int colon = hostPort.indexOf(']') + 1;
+      return colon > 0 && colon < hostPort.length() && hostPort.charAt(colon) == ':' ? colon : -1;
+    }
+    int colon = hostPort.indexOf(':');
+    return colon == hostPort.lastIndexOf(':') ? colon : -1;
   }
 
   /**

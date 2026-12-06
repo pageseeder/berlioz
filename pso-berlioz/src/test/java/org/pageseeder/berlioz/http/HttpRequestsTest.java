@@ -316,6 +316,42 @@ class HttpRequestsTest {
     Assertions.assertEquals("https://public.example.org", HttpRequests.baseURL(withoutPort));
   }
 
+  @Test
+  void testForwardedHost_IPv6Literal() throws ReflectiveOperationException {
+    setOption(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, "true");
+    HttpServletRequest withPort = HttpTestSupport.request()
+        .server("internal", 8080).scheme("http")
+        .header(HttpHeaders.X_FORWARDED_PROTO, "https")
+        .header(HttpHeaders.X_FORWARDED_HOST, "[2001:db8::1]:8443")
+        .build();
+    Assertions.assertEquals("[2001:db8::1]", HttpRequests.effectiveHost(withPort));
+    Assertions.assertEquals(8443, HttpRequests.effectivePort(withPort));
+    Assertions.assertEquals("https://[2001:db8::1]:8443", HttpRequests.baseURL(withPort));
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL("https://[2001:db8::1]:8443/next", withPort),
+        "A same-host redirect to an IPv6 literal must be accepted");
+
+    HttpServletRequest withoutPort = HttpTestSupport.request()
+        .server("internal", 8080).scheme("http")
+        .header(HttpHeaders.X_FORWARDED_PROTO, "https")
+        .header(HttpHeaders.X_FORWARDED_HOST, "[2001:db8::1]")
+        .build();
+    Assertions.assertEquals("[2001:db8::1]", HttpRequests.effectiveHost(withoutPort));
+    Assertions.assertEquals(-1, HttpRequests.effectivePort(withoutPort));
+    Assertions.assertEquals("https://[2001:db8::1]", HttpRequests.baseURL(withoutPort));
+  }
+
+  @Test
+  void testForwardedHost_UnbracketedIPv6HasNoPort() throws ReflectiveOperationException {
+    setOption(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, "true");
+    HttpServletRequest request = HttpTestSupport.request()
+        .server("internal", 8080).scheme("http")
+        .header(HttpHeaders.X_FORWARDED_PROTO, "https")
+        .header(HttpHeaders.X_FORWARDED_HOST, "2001:db8::1")
+        .build();
+    Assertions.assertEquals("2001:db8::1", HttpRequests.effectiveHost(request));
+    Assertions.assertEquals(-1, HttpRequests.effectivePort(request));
+  }
+
   // GlobalSettings test helpers ------------------------------------------------------------
 
   private static void setOption(BerliozOption option, String value) throws ReflectiveOperationException {
