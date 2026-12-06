@@ -352,6 +352,46 @@ class HttpRequestsTest {
     Assertions.assertEquals(-1, HttpRequests.effectivePort(request));
   }
 
+  @Test
+  void testForwardedHeaders_FirstOfCommaSeparatedValues() throws ReflectiveOperationException {
+    setOption(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, "true");
+    HttpServletRequest request = HttpTestSupport.request()
+        .server("internal", 8080).scheme("http")
+        .header(HttpHeaders.X_FORWARDED_PROTO, "https, http")
+        .header(HttpHeaders.X_FORWARDED_HOST, "public.example:8443, proxy.internal:8080")
+        .build();
+    Assertions.assertEquals("https", HttpRequests.effectiveScheme(request));
+    Assertions.assertEquals("public.example", HttpRequests.effectiveHost(request));
+    Assertions.assertEquals(8443, HttpRequests.effectivePort(request));
+    Assertions.assertEquals("https://public.example:8443", HttpRequests.baseURL(request));
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL("https://public.example:8443/next", request));
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("https://proxy.internal:8080/next", request),
+        "Only the first value names the public origin");
+  }
+
+  @Test
+  void testForwardedHeaders_FirstOfCommaSeparatedIPv6() throws ReflectiveOperationException {
+    setOption(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, "true");
+    HttpServletRequest request = HttpTestSupport.request()
+        .server("internal", 8080).scheme("http")
+        .header(HttpHeaders.X_FORWARDED_PROTO, "https")
+        .header(HttpHeaders.X_FORWARDED_HOST, "[2001:db8::1]:8443,[2001:db8::2]")
+        .build();
+    Assertions.assertEquals("https://[2001:db8::1]:8443", HttpRequests.baseURL(request));
+  }
+
+  @Test
+  void testForwardedHeaders_EmptyFirstValueIgnored() throws ReflectiveOperationException {
+    setOption(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, "true");
+    HttpServletRequest request = HttpTestSupport.request()
+        .server("example.org", 8080).scheme("http")
+        .header(HttpHeaders.X_FORWARDED_PROTO, " , https")
+        .header(HttpHeaders.X_FORWARDED_HOST, " , public.example")
+        .build();
+    Assertions.assertEquals("http://example.org:8080", HttpRequests.baseURL(request),
+        "An empty first value must not be replaced by a later one");
+  }
+
   // GlobalSettings test helpers ------------------------------------------------------------
 
   private static void setOption(BerliozOption option, String value) throws ReflectiveOperationException {

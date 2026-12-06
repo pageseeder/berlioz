@@ -777,6 +777,9 @@ public enum BerliozOption {
    * that proxy always overwrites rather than passes through client-supplied values for these
    * headers).
    *
+   * <p>When a header holds a comma-separated list, as when chained proxies each append the
+   * value they received, only the first value is used: the one set by the edge proxy.
+   *
    * <h3>Property</h3>
    * <table>
    *   <caption>Redirect trust forwarded headers usage</caption>

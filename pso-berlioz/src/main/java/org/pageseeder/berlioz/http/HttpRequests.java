@@ -134,17 +134,16 @@ public final class HttpRequests {
   /**
    * Returns the effective server name for the request.
    *
-   * <p>Honours {@code X-Forwarded-Host} (host part only, port stripped; an IPv6 literal keeps
-   * its brackets, as in {@link URI#getHost()}) only when
+   * <p>Honours the first value of {@code X-Forwarded-Host} (host part only, port stripped; an
+   * IPv6 literal keeps its brackets, as in {@link URI#getHost()}) only when
    * {@link BerliozOption#REDIRECT_TRUST_FORWARDED_HEADERS} is enabled; otherwise always
    * returns {@code req.getServerName()}. See that option's Javadoc for why this is not trusted
    * by default.
    */
   static String effectiveHost(HttpServletRequest req) {
     if (trustForwardedHeaders()) {
-      String forwarded = req.getHeader(HttpHeaders.X_FORWARDED_HOST);
-      if (forwarded != null && !forwarded.isBlank()) {
-        String hostPort = forwarded.strip();
+      String hostPort = firstForwarded(req, HttpHeaders.X_FORWARDED_HOST);
+      if (hostPort != null) {
         int colon = portSeparator(hostPort);
         return colon > 0 ? hostPort.substring(0, colon).strip() : hostPort;
       }
@@ -155,14 +154,15 @@ public final class HttpRequests {
   /**
    * Returns the effective scheme for the request.
    *
-   * <p>Honours {@code X-Forwarded-Proto} (when it is {@code "http"} or {@code "https"}) only
+   * <p>Honours the first value of {@code X-Forwarded-Proto} (when it is {@code "http"} or
+   * {@code "https"}) only
    * when {@link BerliozOption#REDIRECT_TRUST_FORWARDED_HEADERS} is enabled; otherwise always
    * returns {@code req.getScheme()}.
    */
   static String effectiveScheme(HttpServletRequest req) {
     if (trustForwardedHeaders()) {
-      String forwarded = req.getHeader(HttpHeaders.X_FORWARDED_PROTO);
-      if (HTTP.equals(forwarded) || HTTPS.equals(forwarded)) return forwarded;
+      String forwarded = forwardedProto(req);
+      if (forwarded != null) return forwarded;
     }
     return req.getScheme();
   }
@@ -177,8 +177,7 @@ public final class HttpRequests {
    */
   static int effectivePort(HttpServletRequest req) {
     if (!trustForwardedHeaders()) return req.getServerPort();
-    String forwardedProto = req.getHeader(HttpHeaders.X_FORWARDED_PROTO);
-    if (!HTTP.equals(forwardedProto) && !HTTPS.equals(forwardedProto)) return req.getServerPort();
+    if (forwardedProto(req) == null) return req.getServerPort();
     return forwardedPort(req);
   }
 
@@ -211,12 +210,37 @@ public final class HttpRequests {
    * {@code -1} if absent or not parseable (meaning "use the scheme default").
    */
   private static int forwardedPort(HttpServletRequest req) {
-    String forwardedHost = req.getHeader(HttpHeaders.X_FORWARDED_HOST);
-    if (forwardedHost == null) return -1;
-    String hostPort = forwardedHost.strip();
+    String hostPort = firstForwarded(req, HttpHeaders.X_FORWARDED_HOST);
+    if (hostPort == null) return -1;
     int colon = portSeparator(hostPort);
     if (colon <= 0) return -1;
     return parsePort(hostPort.substring(colon + 1).strip());
+  }
+
+  /**
+   * Returns the first value of {@code X-Forwarded-Proto} if it is {@code "http"} or
+   * {@code "https"}, or {@code null}.
+   */
+  private static @Nullable String forwardedProto(HttpServletRequest req) {
+    String proto = firstForwarded(req, HttpHeaders.X_FORWARDED_PROTO);
+    return HTTP.equals(proto) || HTTPS.equals(proto) ? proto : null;
+  }
+
+  /**
+   * Returns the first value of a forwarding header, stripped, or {@code null} if it is absent
+   * or blank.
+   *
+   * <p>Behind chained proxies, each proxy appends the value it received, as in
+   * {@code public.example, internal.example}: the first is the one the client used. It can be
+   * trusted only because the edge proxy must overwrite the header (see
+   * {@link BerliozOption#REDIRECT_TRUST_FORWARDED_HEADERS}).
+   */
+  private static @Nullable String firstForwarded(HttpServletRequest req, String name) {
+    String value = req.getHeader(name);
+    if (value == null) return null;
+    int comma = value.indexOf(',');
+    String first = (comma >= 0 ? value.substring(0, comma) : value).strip();
+    return first.isEmpty() ? null : first;
   }
 
   /**
