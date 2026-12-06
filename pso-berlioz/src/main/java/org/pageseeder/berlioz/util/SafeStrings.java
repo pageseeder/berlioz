@@ -130,7 +130,7 @@ public final class SafeStrings {
 
   /** @return {@code true} for a control character or a Unicode line or paragraph separator */
   private static boolean isLineBreaking(char c) {
-    return Character.isISOControl(c) || c == ' ' || c == ' ';
+    return Character.isISOControl(c) || c == '\u2028' || c == '\u2029';
   }
 
 }
