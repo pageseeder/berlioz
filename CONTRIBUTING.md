@@ -24,6 +24,18 @@ test run on Jetty 12 (EE8), which requires a Java 17 toolchain.
 ./gradlew dependencyUpdates
 ```
 
+## Dependency verification
+
+Gradle checks the SHA-256 checksum of every downloaded JAR against `gradle/verification-metadata.xml`. POM and Gradle module files are not checked (`verify-metadata` is `false`), because CI starts from an empty cache and reads POMs (such as parents of versions that lose conflict resolution) that a local build no longer checks, so missing POM checksums failed only in CI. A tampered POM still cannot bring in a JAR without failing its checksum.
+
+After changing a dependency or plugin version, record the new checksums with the tasks that use them, then review the added entries before committing:
+
+```bash
+./gradlew --write-verification-metadata sha256 build
+```
+
+Gradle never removes entries from this file. Regenerating it from scratch drops checksums for tasks outside `build`, such as `appRun` and the JReleaser tasks, so prune it only by hand.
+
 ## Modules
 
 - `pso-berlioz`: the core library.
