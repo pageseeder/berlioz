@@ -10,6 +10,7 @@ val title: String by project
 val gitName: String by project
 val website: String by project
 val globalVersion = file("version.txt").readText().trim()
+val jacocoVersion = libs.versions.jacoco.get()
 val publishedProjectNames = setOf("pso-berlioz", "pso-berlioz-kickstart", "pso-berlioz-mock")
 val moduleNames = mapOf(
   "pso-berlioz"           to "org.pageseeder.berlioz",
@@ -61,6 +62,10 @@ configure(subprojects.filter { it.name in publishedProjectNames }) {
         "Build-Jdk-Spec"           to "11"
       )
     }
+  }
+
+  configure<JacocoPluginExtension> {
+    toolVersion = jacocoVersion
   }
 
   tasks.named<JacocoReport>("jacocoTestReport") {

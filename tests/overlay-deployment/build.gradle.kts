@@ -11,7 +11,7 @@ dependencies {
   deploymentRuntime(libs.jackson.core)
   deploymentRuntime(libs.saxon.he)
   deploymentRuntime(libs.slf4j.simple)
-  add(integrationTestSource.implementationConfigurationName, "org.eclipse.jetty:jetty-webapp:10.0.17")
+  add(integrationTestSource.implementationConfigurationName, libs.jetty.webapp)
   add(integrationTestSource.implementationConfigurationName, libs.junit.jupiter)
   add(integrationTestSource.implementationConfigurationName, libs.gson)
   add(integrationTestSource.runtimeOnlyConfigurationName, libs.junit.platform.launcher)
