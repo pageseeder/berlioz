@@ -33,8 +33,8 @@ Let us know if there is anything that we can do to help you use Berlioz. We want
 ## Getting started
 
 This section builds a one-page Berlioz application. The complete, runnable version is in
-[`samples/minimal-gretty`](samples/minimal-gretty): run `./gradlew :samples:minimal-gretty:appRun`
-and open http://localhost:8999/.
+[`samples/minimal`](samples/minimal): run `./gradlew :samples:minimal:appRun` and open
+http://localhost:8999/.
 
 ### Requirements
 
@@ -184,7 +184,7 @@ passes to the stylesheet, before any transformation.
 
 ### Next steps
 
-- [`samples/minimal-gretty`](samples/minimal-gretty) also shows JSON API services, which use
+- [`samples/minimal`](samples/minimal) also shows JSON API services, which use
   `<handler>` to return a generator's output directly without XSLT, and error handling.
 - The [documentation](docs/README.md) covers each part of Berlioz in more detail.
 

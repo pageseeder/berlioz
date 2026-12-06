@@ -1,4 +1,5 @@
 [versions]
+berlioz-dev = "0.5.0"
 cyclonedx = "3.6.1"
 saxon = "12.10"
 sonarqube = "7.6.0.18749"
@@ -41,6 +42,7 @@ slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
 xmlwriter = { module = "org.pageseeder.xmlwriter:pso-xmlwriter", version.ref = "xmlwriter" }
 
 [plugins]
+berlioz-dev = { id = "org.pageseeder.berlioz-dev", version.ref = "berlioz-dev" }
 cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }
 sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }
 jreleaser = { id = "org.jreleaser", version = "1.27.0" }

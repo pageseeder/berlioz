@@ -25,8 +25,7 @@ The ordinary unit-test command (`./gradlew test`) does not start a container.
 fixture is a dependency of the test runner; assertions verify that its classloader cannot
 load them. Jetty discovers servlet registrations from the web fragment.
 
-The suite uses Jetty 10.0.17, matching the existing Gretty setup's verified dependencies,
-and the Java 11 toolchain. Each scenario gets a fresh extracted WAR, servlet classloader,
+The suite uses Jetty 10 (`javax.servlet` 4.0) and the Java 11 toolchain. Each scenario gets a fresh extracted WAR, servlet classloader,
 and server bound to `127.0.0.1` on an OS-assigned port. HTTP requests and tests have bounded
 timeouts; teardown stops and destroys Jetty even after failures. JUnit removes temporary
 files. No external server or fixed port is required.

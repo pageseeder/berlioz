@@ -18,6 +18,7 @@
 /pso-berlioz/build/
 /TODO.md
 /.plans/
-/samples/minimal-gretty/build/
+/samples/minimal/build/
+/samples/minimal/local/
 .DS_Store
 /tests/*/build/

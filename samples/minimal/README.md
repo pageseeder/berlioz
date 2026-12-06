@@ -1,4 +1,4 @@
-# Minimal Berlioz Gretty Sample
+# Minimal Berlioz Sample
 
 This module is a small WAR application that demonstrates the minimum pieces of a Berlioz site:
 
@@ -15,8 +15,10 @@ This module is a small WAR application that demonstrates the minimum pieces of a
 Run it locally:
 
 ```bash
-./gradlew :samples:minimal-gretty:appRun
+./gradlew :samples:minimal:appRun
 ```
+
+Press ENTER to stop the server.
 
 Then open http://localhost:8999/ for a welcome page linking to every route below, or try them directly:
 
@@ -27,8 +29,12 @@ Then open http://localhost:8999/ for a welcome page linking to every route below
 - http://localhost:8999/api/note.json
 - https://localhost:8444/hello.html
 
-Gretty runs with `-Dberlioz.mode=local` and `-Dberlioz.appdata=local/appdata`, so `config-local.xml`
-overrides the base configuration during local development.
+The server is the [`org.pageseeder.berlioz-dev`](https://github.com/pageseeder/berlioz-dev) Gradle plugin:
+embedded Jetty 12 (EE8), which needs a Java 17 toolchain; the sample code still compiles for Java 11.
+It runs with `berlioz.mode=local` and `berlioz.appdata=local/appdata`, so `config-local.xml` overrides
+the base configuration during local development. XSLT, configuration and static files are applied
+without a restart, and the plugin replaces `@APP_VERSION@` and `@APP_DATE@` in `config.xml`.
+Use `appRunDebug` to attach a debugger on port 5005, or `appRunWar` to run the packaged WAR.
 
 `hello.src` shows the raw Berlioz XML before XSLT. It requires Berlioz control authorization, which
 `config-local.xml` grants to loopback requests with `berlioz.control.network=loopback`.

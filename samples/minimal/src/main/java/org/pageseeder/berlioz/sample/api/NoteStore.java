@@ -13,8 +13,8 @@ import org.pageseeder.berlioz.content.Request;
  *
  * <p>This is not intended to be a production persistence abstraction. It exists to give the sample
  * API a visible side effect: a POST request changes something that a later GET request can return.
- * The data is stored under Berlioz appdata when available, which matches the Gretty configuration
- * in this sample ({@code -Dberlioz.appdata=local/appdata}).</p>
+ * The data is stored under Berlioz appdata when available, which the dev server configuration of
+ * this sample sets to {@code local/appdata}.</p>
  */
 final class NoteStore {
 

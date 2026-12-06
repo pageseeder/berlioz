@@ -1,6 +1,6 @@
 # Berlioz Documentation
 
-New to Berlioz? Start with [Getting started](../README.md#getting-started) in the README, then run the [minimal sample](../samples/minimal-gretty).
+New to Berlioz? Start with [Getting started](../README.md#getting-started) in the README, then run the [minimal sample](../samples/minimal).
 
 ## Guides
 

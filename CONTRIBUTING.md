@@ -2,7 +2,8 @@
 
 ## Building
 
-Berlioz builds with Gradle and targets Java 11.
+Berlioz builds with Gradle and targets Java 11. The sample application runs on Jetty 12, which
+requires a Java 17 toolchain.
 
 ```bash
 # Build all modules
@@ -28,7 +29,7 @@ Berlioz builds with Gradle and targets Java 11.
 - `pso-berlioz`: the core library.
 - `pso-berlioz-mock`: mock implementations of the core interfaces, for application tests.
 - `pso-berlioz-kickstart`: a web fragment with the standard servlet mappings and fallback stylesheets.
-- `samples/minimal-gretty`: a minimal application; run it with `./gradlew :samples:minimal-gretty:appRun`.
+- `samples/minimal`: a minimal application; run it with `./gradlew :samples:minimal:appRun`.
 
 ## Packaged overlay verification
 
