@@ -1,14 +1,5 @@
 package org.pageseeder.berlioz.servlet;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -51,6 +42,8 @@ import org.pageseeder.berlioz.servlet.fixtures.NotImplementedJsonGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.ParameterEchoXmlGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.RedirectXmlGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.RetryAfterJsonGenerator;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class BerliozServletTest {
 
@@ -971,7 +964,7 @@ class BerliozServletTest {
     assertEquals("The service failed during XSLT transformation", recorder.errorMessage);
     assertEquals(1, request.getAttribute(ErrorHandlerServlet.ERROR_RENDERING_DEPTH));
     assertNull(request.getAttribute(RequestDispatcher.ERROR_EXCEPTION));
-    assertTrue(request.getAttribute(ErrorHandlerServlet.BERLIOZ_ERROR_EXCEPTION) instanceof XsltTransformException);
+    assertInstanceOf(XsltTransformException.class, request.getAttribute(ErrorHandlerServlet.BERLIOZ_ERROR_EXCEPTION));
     assertEquals("", recorder.content());
   }
 
