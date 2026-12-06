@@ -106,7 +106,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.6
+ * @version 0.14.7
  * @since 0.7
  */
 public final class BerliozServlet extends HttpServlet {
@@ -699,12 +699,14 @@ public final class BerliozServlet extends HttpServlet {
       ContentStatus status, @Nullable String url) {
     if (!ContentStatus.isRedirect(status)) return false;
     if (HttpRequests.isSafeRedirectURL(url, req)) {
-      LOGGER.debug("Redirecting to: {} with {}", redirectForLog(url), status.code());
+      if (LOGGER.isDebugEnabled()) {
+        LOGGER.debug("Redirecting to: {} with {}", redirectForLog(url), status.code());
+      }
       res.reset();
       res.setStatus(status.code());
       res.setHeader("Location", res.encodeRedirectURL(url));
     } else {
-      LOGGER.warn("Blocked unsafe redirect URL: {}", redirectForLog(url));
+      LOGGER.warn("Blocked unsafe redirect URL: {}", redirectForLog(url)); // NOSONAR warn is normally enabled
       routeError(req, res, HttpServletResponse.SC_BAD_REQUEST, "Invalid redirect URL", null);
     }
     return true;
