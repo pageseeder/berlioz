@@ -398,7 +398,9 @@ public final class BerliozServlet extends HttpServlet {
     // but if the service doesn't support XML either, nothing can be produced.
     if (!serviceSupportsJson && !service.supported().contains(OutputType.XML)) {
       routeError(req, res, HttpServletResponse.SC_NOT_FOUND, RESOURCE_NOT_FOUND, null);
-      LOGGER.debug("Service {} does not support the requested output format for: {}", service.id(), SafeStrings.pathForLog(req.getRequestURI()));
+      if (LOGGER.isDebugEnabled()) {
+        LOGGER.debug("Service {} does not support the requested output format for: {}", service.id(), SafeStrings.pathForLog(req.getRequestURI()));
+      }
       return;
     }
 
@@ -810,7 +812,7 @@ public final class BerliozServlet extends HttpServlet {
       if (!(originalAttribute instanceof Throwable)) {
         originalAttribute = ErrorHandlerServlet.getErrorException(req);
       }
-      Throwable original = originalAttribute instanceof Throwable ? (Throwable) originalAttribute : ex;
+      Throwable original = originalAttribute != null ? (Throwable) originalAttribute : ex;
       req.setAttribute(ErrorHandlerServlet.ORIGINAL_ERROR_EXCEPTION, original);
       Object existingCode = req.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
       int status = existingCode instanceof Integer
@@ -1053,7 +1055,9 @@ public final class BerliozServlet extends HttpServlet {
   }
 
   private void logIOError(HttpServletRequest req, IOException ex) {
-    LOGGER.debug("I/O error processing {} - likely a client disconnect", requestLineForLog(req), ex);
+    if (LOGGER.isDebugEnabled()) {
+      LOGGER.debug("I/O error processing {} - likely a client disconnect", requestLineForLog(req), ex);
+    }
   }
 
   private BerliozConfig getBerliozConfig() {

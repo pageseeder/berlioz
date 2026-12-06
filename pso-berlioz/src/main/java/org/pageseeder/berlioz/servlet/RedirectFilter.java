@@ -203,7 +203,9 @@ public final class RedirectFilter implements Filter, Serializable {
     RedirectLocation location = redirectConfig.redirect(req.getRequestURI());
     if (location != null) {
       res.setCharacterEncoding(StandardCharsets.UTF_8.name());
-      LOGGER.debug("Redirecting from {} to {}", SafeStrings.pathForLog(location.from()), SafeStrings.urlForLog(location.to()));
+      if (LOGGER.isDebugEnabled()) {
+        LOGGER.debug("Redirecting from {} to {}", SafeStrings.pathForLog(location.from()), SafeStrings.urlForLog(location.to()));
+      }
 
       // And redirect (resets the response, so report the reloaded scopes again)
       sendRedirect(req, res, location.to(), location.status());

@@ -186,7 +186,9 @@ public final class RelocationFilter implements Filter {
     if (to != null) {
       to = ensureSafeTarget(to);
       if (to != null) {
-        LOGGER.debug("Relocating from {} to {}", SafeStrings.pathForLog(from), SafeStrings.pathForLog(to));
+        if (LOGGER.isDebugEnabled()) {
+          LOGGER.debug("Relocating from {} to {}", SafeStrings.pathForLog(from), SafeStrings.pathForLog(to));
+        }
 
         // And relocate
         RequestDispatcher dispatcher = req.getRequestDispatcher(to);
@@ -204,6 +206,7 @@ public final class RelocationFilter implements Filter {
     chain.doFilter(req, res);
   }
 
+  @SuppressWarnings("java:S2629")
   private @Nullable String ensureSafeTarget(String to) {
     String decoded;
     try {

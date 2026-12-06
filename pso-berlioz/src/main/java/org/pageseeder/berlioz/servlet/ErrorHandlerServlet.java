@@ -921,7 +921,9 @@ public final class ErrorHandlerServlet extends HttpServlet {
     String to = uri.substring(context.length());
     int dot = to.lastIndexOf('.');
     to = (dot >= 0 ? to.substring(0, dot) : uri) + ext;
-    LOGGER.debug("Auto forward: {} to {}", SafeStrings.pathForLog(uri), SafeStrings.pathForLog(to));
+    if (LOGGER.isDebugEnabled()) {
+      LOGGER.debug("Auto forward: {} to {}", SafeStrings.pathForLog(uri), SafeStrings.pathForLog(to));
+    }
     return to;
   }
 
