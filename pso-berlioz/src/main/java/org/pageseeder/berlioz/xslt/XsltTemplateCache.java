@@ -62,7 +62,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.3
+ * @version 0.14.7
  * @since 0.13.1
  */
 public final class XsltTemplateCache {
