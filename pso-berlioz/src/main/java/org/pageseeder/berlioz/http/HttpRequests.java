@@ -171,14 +171,15 @@ public final class HttpRequests {
    * Returns the effective server port for the request.
    *
    * <p>Only when {@link BerliozOption#REDIRECT_TRUST_FORWARDED_HEADERS} is enabled: if
-   * {@code X-Forwarded-Proto} is present, the port is taken from the {@code host:port} part of
-   * {@code X-Forwarded-Host} (if supplied), or {@code -1} to indicate "use the scheme default".
-   * Otherwise always returns {@code req.getServerPort()}.
+   * {@code X-Forwarded-Host} or {@code X-Forwarded-Proto} is present, the port is taken from the
+   * {@code host:port} part of {@code X-Forwarded-Host} (if supplied), or {@code -1} to indicate
+   * "use the scheme default". The port of the server behind the proxy never applies to the
+   * forwarded host or scheme. Otherwise always returns {@code req.getServerPort()}.
    */
   static int effectivePort(HttpServletRequest req) {
     if (!trustForwardedHeaders()) return req.getServerPort();
-    if (forwardedProto(req) == null) return req.getServerPort();
-    return forwardedPort(req);
+    boolean forwarded = forwardedProto(req) != null || firstForwarded(req, HttpHeaders.X_FORWARDED_HOST) != null;
+    return forwarded ? forwardedPort(req) : req.getServerPort();
   }
 
   /**

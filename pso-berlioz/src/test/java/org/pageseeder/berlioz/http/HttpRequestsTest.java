@@ -265,6 +265,36 @@ class HttpRequestsTest {
   }
 
   @Test
+  void testEffectivePort_ForwardedHostWithoutProto() throws ReflectiveOperationException {
+    setOption(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, "true");
+    HttpServletRequest noPort = HttpTestSupport.request()
+        .server("localhost", 8080)
+        .header(HttpHeaders.X_FORWARDED_HOST, "public.example")
+        .build();
+    Assertions.assertEquals(-1, HttpRequests.effectivePort(noPort),
+        "The port of the server behind the proxy must not apply to the forwarded host");
+
+    HttpServletRequest withPort = HttpTestSupport.request()
+        .server("localhost", 8080)
+        .header(HttpHeaders.X_FORWARDED_HOST, "public.example:8443")
+        .build();
+    Assertions.assertEquals(8443, HttpRequests.effectivePort(withPort));
+  }
+
+  @Test
+  void testIsSafeRedirectURL_ForwardedHostWithoutProto() throws ReflectiveOperationException {
+    setOption(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, "true");
+    HttpServletRequest request = HttpTestSupport.request()
+        .server("localhost", 8080).scheme("http")
+        .header(HttpHeaders.X_FORWARDED_HOST, "public.example")
+        .build();
+    Assertions.assertTrue(HttpRequests.isSafeRedirectURL("http://public.example/next", request),
+        "A redirect to the forwarded host on its default port should be permitted");
+    Assertions.assertFalse(HttpRequests.isSafeRedirectURL("http://public.example:8080/next", request),
+        "The port of the server behind the proxy is not the port of the forwarded host");
+  }
+
+  @Test
   void testAcceptsGZipCompression() {
     HttpServletRequest accepted = HttpTestSupport.request()
         .header(HttpHeaders.ACCEPT_ENCODING, "gzip, deflate")
@@ -314,6 +344,21 @@ class HttpRequestsTest {
         .header(HttpHeaders.X_FORWARDED_HOST, "public.example.org")
         .build();
     Assertions.assertEquals("https://public.example.org", HttpRequests.baseURL(withoutPort));
+  }
+
+  @Test
+  void testBaseURL_ForwardedHostWithoutProto() throws ReflectiveOperationException {
+    setOption(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, "true");
+    HttpServletRequest withoutPort = HttpTestSupport.request()
+        .server("localhost", 8080).scheme("http")
+        .header(HttpHeaders.X_FORWARDED_HOST, "public.example")
+        .build();
+    Assertions.assertEquals("http://public.example", HttpRequests.baseURL(withoutPort));
+    HttpServletRequest withPort = HttpTestSupport.request()
+        .server("localhost", 8080).scheme("http")
+        .header(HttpHeaders.X_FORWARDED_HOST, "public.example:8000")
+        .build();
+    Assertions.assertEquals("http://public.example:8000", HttpRequests.baseURL(withPort));
   }
 
   @Test
