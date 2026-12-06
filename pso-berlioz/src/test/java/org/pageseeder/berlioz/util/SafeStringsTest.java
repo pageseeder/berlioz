@@ -81,8 +81,28 @@ class SafeStringsTest {
     assertEquals(SafeStrings.URL_LOG_LIMIT + "...".length(), url.length());
   }
 
+  @Test
+  void forLog_doesNotSplitSurrogatePairs() {
+    String emoji = "😀"; // 😀, two UTF-16 code units
+    assertEquals("ab...", SafeStrings.forLog("ab" + emoji, 3), "the pair is dropped rather than split");
+    assertEquals("ab" + emoji + "...", SafeStrings.forLog("ab" + emoji + "c", 4));
+    assertEquals("ab" + emoji, SafeStrings.forLog("ab" + emoji, 4));
+  }
+
+  @Test
+  void pathForLog_doesNotSplitSurrogatePairs() {
+    String path = SafeStrings.pathForLog("/" + "p".repeat(SafeStrings.PATH_LOG_LIMIT - 2) + "😀/x");
+    assertEquals("/" + "p".repeat(SafeStrings.PATH_LOG_LIMIT - 2) + "...", path);
+  }
+
   // forDiagnostic
   // ---------------------------------------------------------------------------
+
+  @Test
+  void forDiagnostic_doesNotSplitSurrogatePairs() {
+    assertEquals("ab…", SafeStrings.forDiagnostic("ab😀", 3));
+    assertEquals("ab😀…", SafeStrings.forDiagnostic("ab😀c", 4));
+  }
 
   @Test
   void forDiagnostic_replacesControlRunsAndTrims() {

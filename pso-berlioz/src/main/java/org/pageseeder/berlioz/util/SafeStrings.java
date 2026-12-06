@@ -52,7 +52,7 @@ public final class SafeStrings {
    */
   public static String forLog(@Nullable String value, int max) {
     if (value == null) return "";
-    int length = Math.min(value.length(), max);
+    int length = cutIndex(value, max);
     StringBuilder out = new StringBuilder(length + 8);
     for (int i = 0; i < length; i++) {
       char c = value.charAt(i);
@@ -106,7 +106,7 @@ public final class SafeStrings {
    */
   public static String forDiagnostic(String text, int max) {
     String safe = Redaction.redactValue(text.replaceAll("\\p{Cntrl}+", " ").trim());
-    return safe.length() > max ? safe.substring(0, max) + "…" : safe;
+    return safe.length() > max ? safe.substring(0, cutIndex(safe, max)) + "…" : safe;
   }
 
   /**
@@ -130,6 +130,16 @@ public final class SafeStrings {
   public static String forHeader(String value) {
     if (value.indexOf('\r') < 0 && value.indexOf('\n') < 0) return value;
     return value.replace('\r', ' ').replace('\n', ' ');
+  }
+
+  /**
+   * Returns where to truncate a value to keep at most {@code max} characters: before the
+   * character at {@code max - 1} if it is the first half of a surrogate pair, so that the pair
+   * is not split.
+   */
+  private static int cutIndex(String value, int max) {
+    if (value.length() <= max) return value.length();
+    return max > 0 && Character.isHighSurrogate(value.charAt(max - 1)) ? max - 1 : max;
   }
 
   /** @return the path with the parameters of each segment, from {@code ';'} to the next {@code '/'}, redacted */
