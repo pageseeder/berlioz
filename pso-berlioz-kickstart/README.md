@@ -12,6 +12,7 @@ The Web fragment maps the extensions below to some Berlioz XSLT
     *.xml  -> /xslt/xml/[group].xsl   (fallback XSLT if undefined)
     *.json -> /xslt/json/[group].xsl  (fallback XSLT if undefined)
     *.src  -> Raw Berlioz XML (requires Berlioz control authorization)
+    *.jsp, *.jspf, *.jspx, *.xsp (and upper case) -> 404
 
 The XML fallback reduces information disclosure by default (since 0.14.5): it only
 keeps `root/@service`, `root/@group`, `root/@flags`, `content/@name`, `content/@target`,
@@ -25,6 +26,10 @@ The `*.src` mapping shows developers the raw Berlioz XML before XSLT. Since 0.14
 serves requests authorized for Berlioz control (`berlioz.control.network`,
 `berlioz.control.key`, or the delegated request attribute); other requests receive a 404.
 For local development, set `berlioz.control.network=loopback`.
+
+Since 0.14.8, the JSP extensions are mapped to `NotFoundServlet`, which answers 404:
+Jetty's default descriptor maps them to its JSP servlet, which answers 500 without JSP
+support, and the default servlet would serve the source of such a file.
 
 ## Usage
 

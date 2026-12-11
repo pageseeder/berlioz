@@ -240,6 +240,19 @@
     </init-param>
   </servlet>
 
+  <!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -  -->
+  <!-- Not found servlet                                                    -->
+  <!--  o Answers every request with a 404                                  -->
+  <!--                                                                      -->
+  <!-- Replaces the mappings of the container's JSP servlet: Jetty's        -->
+  <!-- default descriptor maps the JSP extensions to it, which answers 500  -->
+  <!-- without JSP support. The default servlet would serve their source.   -->
+  <!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -  -->
+  <servlet>
+    <servlet-name>NotFound</servlet-name>
+    <servlet-class>org.pageseeder.berlioz.servlet.NotFoundServlet</servlet-class>
+  </servlet>
+
   <!-- Servlet Mapping ========================================================================= -->
 
   <!-- HTML servlet -->
@@ -271,6 +284,19 @@
     <servlet-name>ErrorHandlerServlet</servlet-name>
     <url-pattern>*.error</url-pattern>
     <url-pattern>*.auto</url-pattern>
+  </servlet-mapping>
+
+  <!-- Not found servlet: JSP extensions, as in Jetty's default descriptor -->
+  <servlet-mapping>
+    <servlet-name>NotFound</servlet-name>
+    <url-pattern>*.jsp</url-pattern>
+    <url-pattern>*.jspf</url-pattern>
+    <url-pattern>*.jspx</url-pattern>
+    <url-pattern>*.xsp</url-pattern>
+    <url-pattern>*.JSP</url-pattern>
+    <url-pattern>*.JSPF</url-pattern>
+    <url-pattern>*.JSPX</url-pattern>
+    <url-pattern>*.XSP</url-pattern>
   </servlet-mapping>
 
   <!-- Error Handling ===================================================== -->
