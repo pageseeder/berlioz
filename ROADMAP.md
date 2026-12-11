@@ -43,6 +43,8 @@ The remaining 0.14.x work is configuration validation. After that, we will asses
 
 Let applications declare the global properties they need in `WEB-INF/config/config-requirements.xml`, validate them on every load, and inspect the result through a diagnostic generator. Violations are reported by default; applications can choose to reject a configuration with errors, in which case a reload keeps the last valid configuration. See [theme 5](docs/design/05-configuration-validation.md).
 
+Color the startup and shutdown banner, and the Logback fallback console pattern, when the `berlioz.color` system property is `always`, as set by the berlioz-dev Gradle plugin for local development ([theme 20](docs/design/20-console-colors.md)).
+
 Add optional Log4j 2 mode-based XML configuration using the same location precedence as Logback, after the logging diagnostics and configuration ownership changes in 0.14.6 ([theme 19](docs/design/19-logging-configuration.md)).
 
 ### 1.0
@@ -84,6 +86,7 @@ Themes are long-running areas of work. Each has a design document with its motiv
 | 17 | [Scoped `berlioz-reload`](docs/design/17-scoped-reload.md) | 0.14.5 / 1.0 | ✓ 0.14.5 part done |
 | 18 | [Admin overlay upstreaming](docs/design/18-admin-overlay-upstreaming.md) | 0.14.5 / 0.14.6 / 1.0 | ✓ 0.14.5 and 0.14.6 parts done |
 | 19 | [Logging configuration and diagnostics](docs/design/19-logging-configuration.md) | 0.14.6 / 0.14.x / 1.0 | ✓ 0.14.6 part done |
+| 20 | [Console colors](docs/design/20-console-colors.md) | 0.14.x | Designed |
 
 Status values: **Exploring** (problem understood, approach open), **Proposed** (approach sketched), **Designed** (ready to implement), **Done**.
 
