@@ -6,6 +6,14 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ## [Unreleased]
 
+### Added
+
+- `NotFoundServlet` answers every request with `404 Not Found`, through `sendError`, so the application's error pages apply.
+
+### Changed
+
+- The kickstart web fragment maps the JSP extensions (`*.jsp`, `*.jspf`, `*.jspx`, `*.xsp` and their upper case) to `NotFoundServlet`. Jetty's default descriptor maps them to its JSP servlet, which answers `500` when JSP support is not configured, as with Berlioz; they now get a `404`. An application that serves JSP must map these extensions to the JSP servlet in its own `web.xml`.
+
 ## [0.14.7] — 2026-12-06
 
 Stricter redirect validation, safe logging of untrusted values,

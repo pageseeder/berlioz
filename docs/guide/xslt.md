@@ -13,6 +13,8 @@ Berlioz combines the output of a service's generators into one XML document (des
 | `*.json` | `WEB-INF/xslt/json/<group>.xsl` | Fallback: `{}` |
 | `*.src` | None: the raw XML before transformation | Requires Berlioz control authorization |
 
+It also answers `404` to the JSP extensions (`*.jsp`, `*.jspf`, `*.jspx`, `*.xsp` and their upper case), which the container's default descriptor may otherwise map to a JSP servlet (in Jetty, `500` without JSP support), and sets the context parameters of Jetty's default servlet: no directory listings (`dirAllowed=false`) and welcome files served by servlets (`welcomeServlets=true`).
+
 A JSON request for a service whose generators can write JSON is answered directly, without XSLT.
 
 ## Stylesheet configuration
