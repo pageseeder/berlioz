@@ -1091,7 +1091,7 @@ public abstract class AppInitializer {
    */
   @SuppressWarnings("java:S106") // Writing to System.out is intentional here; logging isn't configured yet!
   private static void console(Phase phase, String message) {
-    System.out.println("[BERLIOZ_"+phase+"] "+message);
+    System.out.println(ConsoleStyle.DEFAULT.line("[BERLIOZ_"+phase+"]", message));
   }
 
   private static void consoleException(Phase phase, Exception ex) {

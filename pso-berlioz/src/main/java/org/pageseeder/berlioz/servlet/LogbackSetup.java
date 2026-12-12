@@ -62,6 +62,12 @@ final class LogbackSetup {
   static final String CONSOLE_PATTERN = "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n";
 
   /**
+   * The pattern of the console appender used when no configuration file loads and
+   * <code>berlioz.color</code> is <code>always</code>.
+   */
+  static final String CONSOLE_PATTERN_COLOR = "%d{HH:mm:ss.SSS} [%thread] %highlight(%-5level) %gray(%logger{36}) - %msg%n";
+
+  /**
    * The name of the logger used to report problems with the logging configuration.
    */
   private static final String LOGGER_NAME = AppInitializer.class.getName();
@@ -283,11 +289,15 @@ final class LogbackSetup {
     context.getLogger(LOGGER_NAME).warn("Logging configuration {} is used because {} could not be loaded", loadedName, failedNames);
   }
 
+  static String consolePattern(ConsoleStyle style) {
+    return style.enabled() ? CONSOLE_PATTERN_COLOR : CONSOLE_PATTERN;
+  }
+
   private static void configureConsole(LoggerContext context) {
     context.reset();
     PatternLayoutEncoder encoder = new PatternLayoutEncoder();
     encoder.setContext(context);
-    encoder.setPattern(CONSOLE_PATTERN);
+    encoder.setPattern(consolePattern(ConsoleStyle.DEFAULT));
     encoder.start();
     ConsoleAppender<ILoggingEvent> appender = new ConsoleAppender<>();
     appender.setContext(context);
