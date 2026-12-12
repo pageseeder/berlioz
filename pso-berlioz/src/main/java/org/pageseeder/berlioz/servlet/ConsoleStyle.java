@@ -1,0 +1,107 @@
+/*
+ * Copyright 2026 Allette Systems (Australia)
+ * http://www.allette.com.au
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.pageseeder.berlioz.servlet;
+
+import java.util.regex.Pattern;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Styles the lines of the startup and shutdown banner with ANSI colors when the
+ * <code>berlioz.color</code> system property is <code>always</code>.
+ *
+ * <p>Berlioz cannot tell whether its console shows colors, so the process that starts the
+ * JVM decides, such as the berlioz-dev Gradle plugin. A missing or unknown value means
+ * <code>never</code>, and a non-empty <code>NO_COLOR</code> environment variable turns
+ * colors off.
+ *
+ * <p>The palette is the same as berlioz-dev's.
+ *
+ * @since 0.14.8
+ */
+final class ConsoleStyle {
+
+  /**
+   * The name of the system property that turns colors on.
+   */
+  static final String COLOR_PROPERTY = "berlioz.color";
+
+  private static final String RESET = "\u001B[0m";
+  private static final String DIM = "\u001B[2m";
+  private static final String RED = "\u001B[31m";
+  private static final String GREEN = "\u001B[32m";
+  private static final String YELLOW = "\u001B[33m";
+
+  private static final Pattern RULE = Pattern.compile("=+");
+  private static final Pattern OK = Pattern.compile("[A-Za-z]+: OK -+|Lifecycle: OK .*|Done!|Bye now!");
+  private static final Pattern FAIL = Pattern.compile("[A-Za-z]+: FAIL -+");
+  private static final Pattern WARNING = Pattern.compile("([A-Za-z]+: )?\\(!\\).*");
+
+  /**
+   * The style for this JVM, from the system property and environment, read once.
+   */
+  static final ConsoleStyle DEFAULT = new ConsoleStyle(
+      isEnabled(System.getProperty(COLOR_PROPERTY), System.getenv("NO_COLOR")));
+
+  private final boolean enabled;
+
+  ConsoleStyle(boolean enabled) {
+    this.enabled = enabled;
+  }
+
+  /**
+   * @return <code>true</code> when lines are styled.
+   */
+  boolean enabled() {
+    return this.enabled;
+  }
+
+  /**
+   * Returns whether colors are on.
+   *
+   * @param color   The value of the <code>berlioz.color</code> system property
+   * @param noColor The value of the <code>NO_COLOR</code> environment variable
+   *
+   * @return <code>true</code> only when the property is <code>always</code> and <code>NO_COLOR</code> is unset or empty
+   */
+  static boolean isEnabled(@Nullable String color, @Nullable String noColor) {
+    return "always".equals(color) && (noColor == null || noColor.isEmpty());
+  }
+
+  /**
+   * Returns a banner line, styled by its content when colors are on.
+   *
+   * @param prefix  The prefix of the line, such as <code>[BERLIOZ_INIT]</code>
+   * @param message The message
+   *
+   * @return The prefix and message separated by a space, with ANSI escape codes if enabled
+   */
+  String line(String prefix, String message) {
+    if (!this.enabled) return prefix + ' ' + message;
+    if (RULE.matcher(message).matches()) return DIM + prefix + ' ' + message + RESET;
+    String color = colorOf(message);
+    if (color == null) return DIM + prefix + RESET + ' ' + message;
+    return DIM + prefix + RESET + ' ' + color + message + RESET;
+  }
+
+  private static @Nullable String colorOf(String message) {
+    if (FAIL.matcher(message).matches()) return RED;
+    if (WARNING.matcher(message).matches()) return YELLOW;
+    if (OK.matcher(message).matches()) return GREEN;
+    return null;
+  }
+
+}

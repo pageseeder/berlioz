@@ -1,0 +1,71 @@
+package org.pageseeder.berlioz.servlet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class ConsoleStyleTest {
+
+  private static final String PREFIX = "[BERLIOZ_INIT]";
+  private static final String DIM_PREFIX = "\u001B[2m[BERLIOZ_INIT]\u001B[0m ";
+
+  private final ConsoleStyle on = new ConsoleStyle(true);
+  private final ConsoleStyle off = new ConsoleStyle(false);
+
+  @Test
+  void isEnabled_onlyWhenAlwaysAndNoColorUnset() {
+    assertTrue(ConsoleStyle.isEnabled("always", null));
+    assertTrue(ConsoleStyle.isEnabled("always", ""));
+    assertFalse(ConsoleStyle.isEnabled("always", "1"));
+    assertFalse(ConsoleStyle.isEnabled("never", null));
+    assertFalse(ConsoleStyle.isEnabled("auto", null));
+    assertFalse(ConsoleStyle.isEnabled("ALWAYS", null));
+    assertFalse(ConsoleStyle.isEnabled(null, null));
+  }
+
+  @Test
+  void line_off_isPlain() {
+    assertEquals("[BERLIOZ_INIT] (!) Unable to list config files!", this.off.line(PREFIX, "(!) Unable to list config files!"));
+    assertEquals("[BERLIOZ_INIT] Mode: OK ---", this.off.line(PREFIX, "Mode: OK ---"));
+    assertEquals("[BERLIOZ_INIT] ====", this.off.line(PREFIX, "===="));
+  }
+
+  @Test
+  void line_rule_isDim() {
+    assertEquals("\u001B[2m[BERLIOZ_INIT] =====\u001B[0m", this.on.line(PREFIX, "====="));
+  }
+
+  @Test
+  void line_warning_isYellow() {
+    assertEquals(DIM_PREFIX + "\u001B[33m(!) Unable to list config files!\u001B[0m", this.on.line(PREFIX, "(!) Unable to list config files!"));
+    assertEquals(DIM_PREFIX + "\u001B[33mLifecycle: (!) Unable to access lifecycle listener:\u001B[0m",
+        this.on.line(PREFIX, "Lifecycle: (!) Unable to access lifecycle listener:"));
+  }
+
+  @Test
+  void line_ok_isGreen() {
+    for (String message : new String[]{"Mode: OK -------", "Lifecycle: OK (No listener)", "Done!", "Bye now!"}) {
+      assertEquals(DIM_PREFIX + "\u001B[32m" + message + "\u001B[0m", this.on.line(PREFIX, message), message);
+    }
+  }
+
+  @Test
+  void line_fail_isRed() {
+    assertEquals(DIM_PREFIX + "\u001B[31mConfig: FAIL -----\u001B[0m", this.on.line(PREFIX, "Config: FAIL -----"));
+  }
+
+  @Test
+  void line_other_onlyPrefixIsDim() {
+    assertEquals(DIM_PREFIX + "Config: loaded OK (12 properties found)", this.on.line(PREFIX, "Config: loaded OK (12 properties found)"));
+    assertEquals(DIM_PREFIX + "Logging: DONE -----", this.on.line(PREFIX, "Logging: DONE -----"));
+  }
+
+  @Test
+  void consolePattern_followsStyle() {
+    assertEquals(LogbackSetup.CONSOLE_PATTERN, LogbackSetup.consolePattern(this.off));
+    assertEquals(LogbackSetup.CONSOLE_PATTERN_COLOR, LogbackSetup.consolePattern(this.on));
+  }
+
+}
