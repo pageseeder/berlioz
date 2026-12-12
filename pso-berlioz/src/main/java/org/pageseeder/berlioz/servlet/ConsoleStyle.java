@@ -15,6 +15,9 @@
  */
 package org.pageseeder.berlioz.servlet;
 
+import java.nio.charset.Charset;
+import java.nio.charset.IllegalCharsetNameException;
+import java.nio.charset.UnsupportedCharsetException;
 import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
@@ -29,6 +32,10 @@ import org.jspecify.annotations.Nullable;
  * colors off.
  *
  * <p>The palette is the same as berlioz-dev's.
+ *
+ * <p>When colors are on and standard output can encode them, status markers are the symbols
+ * <code>✓</code>, <code>!</code> and <code>✗</code> instead of <code>OK</code>,
+ * <code>WARN</code> and <code>FAIL</code>.
  *
  * @since 0.14.8
  */
@@ -45,6 +52,8 @@ final class ConsoleStyle {
   private static final String GREEN = "\u001B[32m";
   private static final String YELLOW = "\u001B[33m";
 
+  private static final String SYMBOLS = "\u2713\u2717\u00B7";
+
   private static final Pattern RULE = Pattern.compile("=+");
   private static final Pattern OK = Pattern.compile("[A-Za-z]+: OK -+|Lifecycle: OK .*|Done!|Bye now!");
   private static final Pattern FAIL = Pattern.compile("[A-Za-z]+: FAIL -+");
@@ -53,13 +62,29 @@ final class ConsoleStyle {
   /**
    * The style for this JVM, from the system property and environment, read once.
    */
-  static final ConsoleStyle DEFAULT = new ConsoleStyle(
-      isEnabled(System.getProperty(COLOR_PROPERTY), System.getenv("NO_COLOR")));
+  static final ConsoleStyle DEFAULT = defaultStyle();
 
   private final boolean enabled;
 
+  private final boolean symbols;
+
   ConsoleStyle(boolean enabled) {
+    this(enabled, false);
+  }
+
+  /**
+   * @param enabled Whether colors are on
+   * @param symbols Whether status markers are symbols, only when colors are on
+   */
+  ConsoleStyle(boolean enabled, boolean symbols) {
     this.enabled = enabled;
+    this.symbols = enabled && symbols;
+  }
+
+  private static ConsoleStyle defaultStyle() {
+    boolean enabled = isEnabled(System.getProperty(COLOR_PROPERTY), System.getenv("NO_COLOR"));
+    return new ConsoleStyle(enabled, enabled && canEncodeSymbols(System.getProperty("stdout.encoding"),
+        System.getProperty("sun.stdout.encoding"), Charset.defaultCharset()));
   }
 
   /**
@@ -67,6 +92,32 @@ final class ConsoleStyle {
    */
   boolean enabled() {
     return this.enabled;
+  }
+
+  /**
+   * @return <code>true</code> when status markers are symbols.
+   */
+  boolean symbols() {
+    return this.symbols;
+  }
+
+  /**
+   * Returns whether standard output can encode the symbols.
+   *
+   * @param stdout    The value of the <code>stdout.encoding</code> system property (Java 19+)
+   * @param sunStdout The value of the <code>sun.stdout.encoding</code> system property
+   * @param fallback  The charset to use when neither property is set
+   *
+   * @return <code>true</code> only if the charset is known and can encode the symbols
+   */
+  static boolean canEncodeSymbols(@Nullable String stdout, @Nullable String sunStdout, Charset fallback) {
+    String name = stdout != null ? stdout : sunStdout;
+    try {
+      Charset charset = name != null ? Charset.forName(name) : fallback;
+      return charset.canEncode() && charset.newEncoder().canEncode(SYMBOLS);
+    } catch (IllegalCharsetNameException | UnsupportedCharsetException ex) {
+      return false;
+    }
   }
 
   /**
@@ -82,7 +133,9 @@ final class ConsoleStyle {
   }
 
   /**
-   * Returns a banner line, styled by its content when colors are on.
+   * Returns a banner line of the legacy console, styled by its content when colors are on.
+   *
+   * <p>Only used by <code>berlioz.console=legacy</code>, removed in 1.0.
    *
    * @param prefix  The prefix of the line, such as <code>[BERLIOZ_INIT]</code>
    * @param message The message
@@ -95,6 +148,65 @@ final class ConsoleStyle {
     String color = colorOf(message);
     if (color == null) return GRAY + prefix + RESET + ' ' + message;
     return GRAY + prefix + RESET + ' ' + color + message + RESET;
+  }
+
+  /**
+   * Returns the prefix of a line, gray when colors are on.
+   *
+   * @param prefix The prefix, such as <code>[BERLIOZ_INIT]</code>
+   * @return the prefix, with ANSI escape codes if enabled
+   */
+  String prefix(String prefix) {
+    return this.enabled ? GRAY + prefix + RESET : prefix;
+  }
+
+  /**
+   * Returns the status marker of a line: <code>OK  </code>, <code>WARN</code> and
+   * <code>FAIL</code>, or <code>✓</code>, <code>!</code> and <code>✗</code> with symbols, in
+   * green, yellow or red when colors are on.
+   *
+   * @param kind The kind of status line: OK, WARN or FAIL
+   * @return the marker, with ANSI escape codes if enabled
+   */
+  String marker(StartupReport.Kind kind) {
+    switch (kind) {
+      case OK: return color(GREEN, this.symbols ? "\u2713" : "OK  ");
+      case WARN: return color(YELLOW, this.symbols ? "!" : "WARN");
+      case FAIL: return color(RED, this.symbols ? "\u2717" : "FAIL");
+      default: throw new IllegalArgumentException("Not a status: " + kind);
+    }
+  }
+
+  /**
+   * @return the number of characters taken by a status marker
+   */
+  int markerWidth() {
+    return this.symbols ? 1 : 4;
+  }
+
+  /**
+   * Returns the text in the color of the outcome: green with no problem, yellow with warnings
+   * only, red with errors.
+   *
+   * @param text     The text
+   * @param errors   The number of errors
+   * @param warnings The number of warnings
+   * @return the text, with ANSI escape codes if enabled
+   */
+  String outcome(String text, int errors, int warnings) {
+    if (errors > 0) return color(RED, text);
+    return color(warnings > 0 ? YELLOW : GREEN, text);
+  }
+
+  /**
+   * @return the separator of the facts on the first line: a middle dot with symbols, a comma otherwise
+   */
+  String separator() {
+    return this.symbols ? " \u00B7 " : ", ";
+  }
+
+  private String color(String color, String text) {
+    return this.enabled ? color + text + RESET : text;
   }
 
   private static @Nullable String colorOf(String message) {

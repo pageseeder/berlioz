@@ -56,7 +56,7 @@ The first line names the version and the runtime; the last line gives the outcom
 [BERLIOZ_INIT] Started in 412 ms with 1 warning
 ```
 
-The last line is green with no problems, yellow with warnings only, red with any error. Shutdown follows the same pattern, ending with `Stopped in 8 ms` and its problem count.
+The facts on the first line are separated by `·` when symbols are enabled (see below), and by a comma otherwise, so that plain output stays ASCII. The last line is green with no problems, yellow with warnings only, red with any error. Shutdown follows the same pattern, ending with `Stopped in 8 ms` and its problem count.
 
 ### What each level shows
 

@@ -23,9 +23,12 @@ These are deprecated in 0.14 and will be removed in 1.0. Each logs a warning whe
 | Redirect rule `permanent` attribute and `RedirectPattern(URIPattern, URIPattern, boolean)` constructor | 0.14.6 | `status` attribute and constructor taking `ContentStatus` |
 | `HttpLocation.toBaseURL(HttpServletRequest)` | 0.14.7 | `HttpRequests.baseURL(HttpServletRequest)`, or a path such as `/next` for a same-origin redirect |
 | Legacy overlays (archives in `WEB-INF/overlays/` unpacked at startup) | 0.14.8 | [Overlays](guide/overlays.md): ordinary JAR dependencies |
+| `berlioz.console=legacy` (0.14.7 startup console text; prints no warning, so that the text is unchanged) | 0.14.8 | The new format, at `quiet`, `normal` or `verbose` |
 
 ## Upgrading to 0.14.8
 
+- The startup and shutdown report printed on standard output (`[BERLIOZ_INIT]`, `[BERLIOZ_STOP]`) has a new format: one status line per section, `OK`, `WARN` or `FAIL`, and a last line with the outcome, such as `Started in 412 ms with 1 warning`. See [startup console](guide/configuration.md#startup-console). A script or monitoring rule that matches the 0.14.7 text, such as `Config: FAIL` or `Done!`, should match the status words instead, such as `FAIL` at the start of the message, or the last line. Until it is updated, set `berlioz.console=legacy` (system property, context parameter or `BERLIOZ_CONSOLE`) to print the 0.14.7 text; this level is removed in 1.0.
+- The report now warns about settings that relax a security default, such as `berlioz.errors.detail=full` in production, and about deprecated options that are set. Review these warnings; they do not change behavior.
 - Legacy overlays are deprecated until their removal in 1.0. These are the `.war`, `.zip` and `.jar` archives in `WEB-INF/overlays/` that Berlioz unpacks on top of the application at startup. They keep working, and the startup console reports each one as a warning. Repackage each as an [overlay](guide/overlays.md), an ordinary JAR dependency in `WEB-INF/lib` that Berlioz reads in place without copying anything into `WEB-INF`:
 
   | In the legacy overlay | In the overlay JAR |
