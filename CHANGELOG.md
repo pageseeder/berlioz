@@ -8,6 +8,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Added
 
+- Console colors: when the `berlioz.color` system property is `always`, the startup and shutdown lines (`[BERLIOZ_INIT]`, `[BERLIOZ_STOP]`) are colored, with warnings (`(!)`) in yellow, `OK` sections in green and `FAIL` sections in red, and the console logging that Berlioz applies when no logging configuration file loads colors the level and logger name. A missing or other value means `never`, and a non-empty `NO_COLOR` environment variable turns colors off, so production servers and tests are unchanged. The berlioz-dev Gradle plugin sets the property for local development. See [configuration](docs/guide/configuration.md#console-colors).
 - `NotFoundServlet` answers every request with `404 Not Found`, through `sendError`, so the application's error pages apply.
 
 ### Changed
