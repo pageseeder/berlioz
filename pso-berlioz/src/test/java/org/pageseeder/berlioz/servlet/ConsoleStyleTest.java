@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class ConsoleStyleTest {
 
   private static final String PREFIX = "[BERLIOZ_INIT]";
-  private static final String DIM_PREFIX = "\u001B[2m[BERLIOZ_INIT]\u001B[0m ";
+  private static final String GRAY_PREFIX = "\u001B[90m[BERLIOZ_INIT]\u001B[0m ";
 
   private final ConsoleStyle on = new ConsoleStyle(true);
   private final ConsoleStyle off = new ConsoleStyle(false);
@@ -34,32 +34,32 @@ class ConsoleStyleTest {
 
   @Test
   void line_rule_isDim() {
-    assertEquals("\u001B[2m[BERLIOZ_INIT] =====\u001B[0m", this.on.line(PREFIX, "====="));
+    assertEquals("\u001B[90m[BERLIOZ_INIT] =====\u001B[0m", this.on.line(PREFIX, "====="));
   }
 
   @Test
   void line_warning_isYellow() {
-    assertEquals(DIM_PREFIX + "\u001B[33m(!) Unable to list config files!\u001B[0m", this.on.line(PREFIX, "(!) Unable to list config files!"));
-    assertEquals(DIM_PREFIX + "\u001B[33mLifecycle: (!) Unable to access lifecycle listener:\u001B[0m",
+    assertEquals(GRAY_PREFIX + "\u001B[33m(!) Unable to list config files!\u001B[0m", this.on.line(PREFIX, "(!) Unable to list config files!"));
+    assertEquals(GRAY_PREFIX + "\u001B[33mLifecycle: (!) Unable to access lifecycle listener:\u001B[0m",
         this.on.line(PREFIX, "Lifecycle: (!) Unable to access lifecycle listener:"));
   }
 
   @Test
   void line_ok_isGreen() {
     for (String message : new String[]{"Mode: OK -------", "Lifecycle: OK (No listener)", "Done!", "Bye now!"}) {
-      assertEquals(DIM_PREFIX + "\u001B[32m" + message + "\u001B[0m", this.on.line(PREFIX, message), message);
+      assertEquals(GRAY_PREFIX + "\u001B[32m" + message + "\u001B[0m", this.on.line(PREFIX, message), message);
     }
   }
 
   @Test
   void line_fail_isRed() {
-    assertEquals(DIM_PREFIX + "\u001B[31mConfig: FAIL -----\u001B[0m", this.on.line(PREFIX, "Config: FAIL -----"));
+    assertEquals(GRAY_PREFIX + "\u001B[31mConfig: FAIL -----\u001B[0m", this.on.line(PREFIX, "Config: FAIL -----"));
   }
 
   @Test
   void line_other_onlyPrefixIsDim() {
-    assertEquals(DIM_PREFIX + "Config: loaded OK (12 properties found)", this.on.line(PREFIX, "Config: loaded OK (12 properties found)"));
-    assertEquals(DIM_PREFIX + "Logging: DONE -----", this.on.line(PREFIX, "Logging: DONE -----"));
+    assertEquals(GRAY_PREFIX + "Config: loaded OK (12 properties found)", this.on.line(PREFIX, "Config: loaded OK (12 properties found)"));
+    assertEquals(GRAY_PREFIX + "Logging: DONE -----", this.on.line(PREFIX, "Logging: DONE -----"));
   }
 
   @Test

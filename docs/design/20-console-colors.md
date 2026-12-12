@@ -27,13 +27,13 @@ When `berlioz.color` is `always`, `AppInitializer.console` styles the lines with
 
 | Line | Style |
 |---|---|
-| `[BERLIOZ_INIT]` / `[BERLIOZ_STOP]` prefix and the `=====` rules | dim |
+| `[BERLIOZ_INIT]` / `[BERLIOZ_STOP]` prefix and the `=====` rules | bright black (gray) |
 | `(!) …` | yellow |
 | `… OK ---…`, `Lifecycle: OK …`, `Done!`, `Bye now!` | green |
 | `… FAIL ---…` | red |
 | other lines | unchanged |
 
-The palette is the same as berlioz-dev's, so the whole local console reads as one system. The few constants are copied, not shared: berlioz-dev and Berlioz never share a classpath. The text, the prefixes and the stream (`System.out`) don't change, so anything that parses the banner keeps working once escape codes are stripped, and is unaffected when colors are off.
+The palette is the same as berlioz-dev's, so the whole local console reads as one system. Gray is bright black (`ESC[90m`) rather than faint (`ESC[2m`): IntelliJ's run console ignores faint and would show those lines in the default color. The few constants are copied, not shared: berlioz-dev and Berlioz never share a classpath. The text, the prefixes and the stream (`System.out`) don't change, so anything that parses the banner keeps working once escape codes are stripped, and is unaffected when colors are off.
 
 ### Logback fallback pattern
 

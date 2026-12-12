@@ -40,7 +40,7 @@ final class ConsoleStyle {
   static final String COLOR_PROPERTY = "berlioz.color";
 
   private static final String RESET = "\u001B[0m";
-  private static final String DIM = "\u001B[2m";
+  private static final String GRAY = "\u001B[90m";
   private static final String RED = "\u001B[31m";
   private static final String GREEN = "\u001B[32m";
   private static final String YELLOW = "\u001B[33m";
@@ -91,10 +91,10 @@ final class ConsoleStyle {
    */
   String line(String prefix, String message) {
     if (!this.enabled) return prefix + ' ' + message;
-    if (RULE.matcher(message).matches()) return DIM + prefix + ' ' + message + RESET;
+    if (RULE.matcher(message).matches()) return GRAY + prefix + ' ' + message + RESET;
     String color = colorOf(message);
-    if (color == null) return DIM + prefix + RESET + ' ' + message;
-    return DIM + prefix + RESET + ' ' + color + message + RESET;
+    if (color == null) return GRAY + prefix + RESET + ' ' + message;
+    return GRAY + prefix + RESET + ' ' + color + message + RESET;
   }
 
   private static @Nullable String colorOf(String message) {
