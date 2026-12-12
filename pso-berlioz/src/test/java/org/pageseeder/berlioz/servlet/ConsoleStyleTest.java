@@ -68,4 +68,37 @@ class ConsoleStyleTest {
     assertEquals(LogbackSetup.CONSOLE_PATTERN_COLOR, LogbackSetup.consolePattern(this.on));
   }
 
+  @Test
+  void canEncodeSymbols_followsStdoutCharset() {
+    java.nio.charset.Charset ascii = java.nio.charset.StandardCharsets.US_ASCII;
+    java.nio.charset.Charset utf8 = java.nio.charset.StandardCharsets.UTF_8;
+    assertTrue(ConsoleStyle.canEncodeSymbols("UTF-8", null, ascii));
+    assertTrue(ConsoleStyle.canEncodeSymbols(null, "UTF-8", ascii));
+    assertTrue(ConsoleStyle.canEncodeSymbols(null, null, utf8));
+    assertFalse(ConsoleStyle.canEncodeSymbols("US-ASCII", "UTF-8", utf8));
+    assertFalse(ConsoleStyle.canEncodeSymbols("ISO-8859-1", null, utf8));
+    assertFalse(ConsoleStyle.canEncodeSymbols(null, null, ascii));
+    assertFalse(ConsoleStyle.canEncodeSymbols("no such charset", null, utf8));
+    assertFalse(ConsoleStyle.canEncodeSymbols("x-unknown-charset", null, utf8));
+  }
+
+  @Test
+  void symbols_onlyWithColors() {
+    assertFalse(new ConsoleStyle(false, true).symbols());
+    assertTrue(new ConsoleStyle(true, true).symbols());
+    assertFalse(new ConsoleStyle(true).symbols());
+  }
+
+  @Test
+  void marker_wordsWithoutSymbols() {
+    assertEquals("OK  ", this.off.marker(StartupReport.Kind.OK));
+    assertEquals("WARN", this.off.marker(StartupReport.Kind.WARN));
+    assertEquals("FAIL", this.off.marker(StartupReport.Kind.FAIL));
+    assertEquals("\u001B[32mOK  \u001B[0m", this.on.marker(StartupReport.Kind.OK));
+    ConsoleStyle symbols = new ConsoleStyle(true, true);
+    assertEquals("\u001B[33m!\u001B[0m", symbols.marker(StartupReport.Kind.WARN));
+    assertEquals(", ", this.on.separator());
+    assertEquals(" \u00B7 ", symbols.separator());
+  }
+
 }

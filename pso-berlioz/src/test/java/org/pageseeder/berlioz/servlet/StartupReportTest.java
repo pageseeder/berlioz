@@ -1,0 +1,164 @@
+/*
+ * Copyright 2026 Allette Systems (Australia)
+ * http://www.allette.com.au
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.pageseeder.berlioz.servlet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.pageseeder.berlioz.servlet.StartupReport.Section;
+
+class StartupReportTest {
+
+  private static final String P = "[BERLIOZ_INIT]";
+  private static final String GRAY_P = "\u001B[90m[BERLIOZ_INIT]\u001B[0m";
+
+  private final List<String> out = new ArrayList<>();
+
+  private StartupReport report(ConsoleLevel level, ConsoleStyle style) {
+    return new StartupReport(P, level, style, this.out::add);
+  }
+
+  private static void sample(StartupReport report) {
+    report.warn(Section.CONFIG, "berlioz.errors.detail = full: error responses include exception details");
+    report.detail(Section.CONFIG, "berlioz.xslt.cache = auto");
+    report.verbose(Section.CONFIG, "berlioz.profile = false (default)");
+    report.ok(Section.CONFIG, "[webinf]/config/config-dev.xml (14 properties)");
+  }
+
+  @Test
+  void normal_statusFirst_thenDetails_thenProblems() {
+    StartupReport report = report(ConsoleLevel.NORMAL, new ConsoleStyle(false));
+    sample(report);
+    report.flush(Section.CONFIG);
+    report.finish("Started in 1 ms", "summary");
+    assertEquals(List.of(
+        P + " OK   Config      [webinf]/config/config-dev.xml (14 properties)",
+        P + "                  berlioz.xslt.cache = auto",
+        P + " WARN Config      berlioz.errors.detail = full: error responses include exception details",
+        P + " Started in 1 ms with 1 warning"), this.out);
+  }
+
+  @Test
+  void verbose_includesVerboseDetails() {
+    StartupReport report = report(ConsoleLevel.VERBOSE, new ConsoleStyle(false));
+    sample(report);
+    report.flush(Section.CONFIG);
+    assertEquals(P + "                  berlioz.profile = false (default)", this.out.get(2));
+  }
+
+  @Test
+  void quiet_summaryThenProblems() {
+    StartupReport report = report(ConsoleLevel.QUIET, new ConsoleStyle(false));
+    report.header("Starting");
+    report.ok(Section.MODE, "dev");
+    sample(report);
+    report.fail(Section.SERVICES, "no service configuration").detail("kept at quiet").verbose("not at quiet");
+    report.flush(Section.MODE, Section.SERVICES);
+    assertEquals(List.of(), this.out);
+    report.finish("Started", "Berlioz started");
+    assertEquals(List.of(
+        P + " Berlioz started with 1 error and 1 warning",
+        P + " FAIL Services    no service configuration",
+        P + "                  kept at quiet",
+        P + " WARN Config      berlioz.errors.detail = full: error responses include exception details"), this.out);
+  }
+
+  @Test
+  void legacy_onlyLegacyLines() {
+    StartupReport report = report(ConsoleLevel.LEGACY, new ConsoleStyle(false));
+    report.legacy("Mode: OK ---");
+    report.header("Starting");
+    sample(report);
+    report.finish("Started", "summary");
+    assertEquals(List.of(P + " Mode: OK ---"), this.out);
+  }
+
+  @Test
+  void otherLevels_ignoreLegacyLines() {
+    StartupReport report = report(ConsoleLevel.NORMAL, new ConsoleStyle(false));
+    report.legacy("Mode: OK ---");
+    assertEquals(List.of(), this.out);
+  }
+
+  @Test
+  void colorsAndSymbols_onlyTheStatusIsColored() {
+    StartupReport report = report(ConsoleLevel.NORMAL, new ConsoleStyle(true, true));
+    report.header("Starting");
+    sample(report);
+    report.fail(Section.LIFECYCLE, "Listener failed to start");
+    report.finish("Started in 1 ms", "summary");
+    assertEquals(List.of(
+        GRAY_P + " Starting",
+        GRAY_P + " \u001B[32m✓\u001B[0m Config      [webinf]/config/config-dev.xml (14 properties)",
+        GRAY_P + "               berlioz.xslt.cache = auto",
+        GRAY_P + " \u001B[33m!\u001B[0m Config      berlioz.errors.detail = full: error responses include exception details",
+        GRAY_P + " \u001B[31m✗\u001B[0m Lifecycle   Listener failed to start",
+        GRAY_P + " \u001B[31mStarted in 1 ms with 1 error and 1 warning\u001B[0m"), this.out);
+  }
+
+  @Test
+  void lastLine_colorFollowsOutcome() {
+    report(ConsoleLevel.NORMAL, new ConsoleStyle(true)).finish("Started", "summary");
+    StartupReport warned = report(ConsoleLevel.NORMAL, new ConsoleStyle(true));
+    warned.warn(Section.MODE, "careful");
+    warned.finish("Started", "summary");
+    assertEquals(GRAY_P + " \u001B[32mStarted\u001B[0m", this.out.get(0));
+    assertEquals(GRAY_P + " \u001B[33mStarted with 1 warning\u001B[0m", this.out.get(2));
+  }
+
+  @Test
+  void withoutPrimary_firstProblemComesFirst() {
+    StartupReport report = report(ConsoleLevel.NORMAL, new ConsoleStyle(false));
+    report.fail(Section.LOGGING, "a.xml could not be loaded");
+    report.detail(Section.LOGGING, "logging to the console");
+    report.warn(Section.LOGGING, "b.xml ignored");
+    report.flush(Section.LOGGING);
+    assertEquals(List.of(
+        P + " FAIL Logging     a.xml could not be loaded",
+        P + "                  logging to the console",
+        P + " WARN Logging     b.xml ignored"), this.out);
+  }
+
+  @Test
+  void exception_oneLineAtNormal() {
+    StartupReport report = report(ConsoleLevel.NORMAL, new ConsoleStyle(false));
+    report.fail(Section.LIFECYCLE, "X failed to start", new IllegalStateException("outer", new java.io.IOException("inner")));
+    report.flush(Section.LIFECYCLE);
+    assertEquals(List.of(P + " FAIL Lifecycle   X failed to start: java.lang.IllegalStateException: outer;"
+        + " caused by java.io.IOException: inner"), this.out);
+  }
+
+  @Test
+  void oneLine_isSafeAndBounded() {
+    Exception a = new Exception("line\nbreak\u001b[31m with https://user:s3cret@example.org");
+    Exception b = new RuntimeException((String) null, a);
+    a.initCause(b);
+    String line = StartupReport.oneLine(b);
+    assertEquals("java.lang.RuntimeException; caused by java.lang.Exception: line break [31m with https://user:[REDACTED]@example.org", line);
+    assertFalse(line.contains("\n"));
+  }
+
+  @Test
+  void plural() {
+    assertEquals("1 listener", StartupReport.plural(1, "listener"));
+    assertEquals("0 listeners", StartupReport.plural(0, "listener"));
+    assertEquals("2 listeners", StartupReport.plural(2, "listener"));
+  }
+}

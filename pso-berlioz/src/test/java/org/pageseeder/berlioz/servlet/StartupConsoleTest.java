@@ -1,0 +1,224 @@
+/*
+ * Copyright 2026 Allette Systems (Australia)
+ * http://www.allette.com.au
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.pageseeder.berlioz.servlet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.pageseeder.berlioz.servlet.StartupConsoleFixtures.capture;
+import static org.pageseeder.berlioz.servlet.StartupConsoleFixtures.lines;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * Pins the startup and shutdown console at the <code>normal</code>, <code>quiet</code> and
+ * <code>verbose</code> levels, without colors.
+ */
+final class StartupConsoleTest {
+
+  private static final String CONSOLE = "berlioz.console";
+
+  @TempDir
+  Path root;
+
+  private String previous;
+
+  @BeforeEach
+  void setUp() {
+    this.previous = System.getProperty(CONSOLE);
+    System.clearProperty(CONSOLE);
+  }
+
+  @AfterEach
+  void tearDown() {
+    if (this.previous != null) System.setProperty(CONSOLE, this.previous);
+    else System.clearProperty(CONSOLE);
+    LoggingSetup.clear();
+  }
+
+  @Test
+  void normal_complete() throws IOException {
+    AppInitializer initializer = StartupConsoleFixtures.complete(this.root);
+
+    assertEquals(lines(
+        "Starting Berlioz <version>, Java <java>",
+        "Application base: <root>/WEB-INF",
+        "OK   Mode        dev (auto-detected from config-dev.xml)",
+        "OK   AppData     [webinf] (default)",
+        "OK   Overlays    none",
+        "WARN Overlays    legacy overlay WEB-INF/overlays/search-1.2.zip is deprecated; package it as an overlay JAR",
+        "OK   Services    [webinf]/config/services.xml",
+        "OK   Logging     no configuration file, simple uses its own configuration",
+        "OK   Config      [webinf]/config/config-dev.xml, [webinf]/config/config.xml (2 properties)",
+        "OK   Lifecycle   1 listener started",
+        "Started in <n> ms with 1 warning"),
+        capture(this.root, "INIT", initializer::init));
+
+    assertEquals(lines(
+        "Stopping Berlioz <version>",
+        "Application base: <root>/WEB-INF",
+        "FAIL Lifecycle   Listener failed to stop: java.lang.IllegalStateException: cannot stop (see logs)",
+        "Stopped in <n> ms with 1 error"),
+        capture(this.root, "STOP", initializer::destroy));
+  }
+
+  @Test
+  void normal_empty() throws IOException {
+    AppInitializer initializer = StartupConsoleFixtures.empty(this.root);
+
+    assertEquals(lines(
+        "Starting Berlioz <version>, Java <java>",
+        "Application base: <root>/WEB-INF",
+        "OK   Mode        default (no mode specified)",
+        "OK   AppData     [webinf] (default)",
+        "OK   Overlays    none",
+        "FAIL Services    no service configuration: [webinf]/config/services.xml not found and no overlay provides one",
+        "OK   Logging     no configuration file, simple uses its own configuration",
+        "FAIL Config      the specified config folder '/WEB-INF/config' does not exist",
+        "WARN Config      no config.xml, config.properties, config-default.xml or config-default.properties;"
+            + " using the defaults",
+        "OK   Lifecycle   no listeners",
+        "Started in <n> ms with 2 errors and 1 warning"),
+        capture(this.root, "INIT", initializer::init));
+
+    assertEquals(lines(
+        "Stopping Berlioz <version>",
+        "Application base: <root>/WEB-INF",
+        "OK   Lifecycle   no listeners",
+        "Stopped in <n> ms"),
+        capture(this.root, "STOP", initializer::destroy));
+  }
+
+  @Test
+  void normal_servletParameters() throws IOException {
+    AppInitializer initializer = StartupConsoleFixtures.servletParameters(this.root, Map.of());
+
+    assertEquals(lines(
+        "Starting Berlioz <version>, Java <java>, TestServer/1.0",
+        "Application base: <root>/WEB-INF",
+        "OK   Mode        staging (servlet init-parameter mode)",
+        "OK   AppData     <root>/data (servlet init-parameter appdata)",
+        "OK   Overlays    none",
+        "OK   Services    [webinf]/config/services.xml",
+        "OK   Logging     no configuration file, simple uses its own configuration",
+        "WARN Logging     invalid berlioz.logging value, expected auto or native; using auto",
+        "OK   Config      [webinf]/config/config.xml (0 properties)",
+        "OK   Lifecycle   1 listener started",
+        "FAIL Lifecycle   cannot create listener com.example.Missing: class not found",
+        "Started in <n> ms with 1 error and 1 warning"),
+        capture(this.root, "INIT", initializer::init));
+  }
+
+  @Test
+  void quiet_complete() throws IOException {
+    System.setProperty(CONSOLE, "quiet");
+    AppInitializer initializer = StartupConsoleFixtures.complete(this.root);
+
+    assertEquals(lines(
+        "Berlioz <version> started in <n> ms (mode dev) with 1 warning",
+        "WARN Overlays    legacy overlay WEB-INF/overlays/search-1.2.zip is deprecated; package it as an overlay JAR"),
+        capture(this.root, "INIT", initializer::init));
+
+    assertEquals(lines(
+        "Berlioz <version> stopped in <n> ms with 1 error",
+        "FAIL Lifecycle   Listener failed to stop: java.lang.IllegalStateException: cannot stop (see logs)"),
+        capture(this.root, "STOP", initializer::destroy));
+  }
+
+  @Test
+  void quiet_withoutProblems_isOneLine() throws IOException {
+    System.setProperty(CONSOLE, "quiet");
+    AppInitializer initializer = StartupConsoleFixtures.empty(this.root);
+    capture(this.root, "INIT", initializer::init);
+
+    assertEquals(lines("Berlioz <version> stopped in <n> ms"), capture(this.root, "STOP", initializer::destroy));
+  }
+
+  @Test
+  void verbose_servletParameters() throws IOException {
+    AppInitializer initializer = StartupConsoleFixtures.servletParameters(this.root, Map.of("console", "verbose"));
+
+    assertEquals(lines(
+        "Starting Berlioz <version>, Java <java>, TestServer/1.0",
+        "Application base: <root>/WEB-INF",
+        "OK   Mode        staging (servlet init-parameter mode)",
+        "OK   AppData     <root>/data (servlet init-parameter appdata)",
+        "                 created",
+        "OK   Overlays    none",
+        "OK   Services    [webinf]/config/services.xml",
+        "OK   Logging     no configuration file, simple uses its own configuration",
+        "                 looked at [appdata]/config/logback-staging.xml (absent)",
+        "                 looked at [webinf]/config/logback-staging.xml (absent)",
+        "                 looked at [webinf]/config/logback.xml (absent)",
+        "                 looked at [appdata]/config/log4j-staging.properties (absent)",
+        "                 looked at [webinf]/config/log4j-staging.properties (absent)",
+        "                 looked at [webinf]/config/log4j.properties (absent)",
+        "WARN Logging     invalid berlioz.logging value, expected auto or native; using auto",
+        "OK   Config      [webinf]/config/config.xml (0 properties)",
+        "                 berlioz.http.compression = true (default)",
+        "                 berlioz.http.cache-control = (empty) (default)",
+        "                 berlioz.http.server-timing = false (default)",
+        "                 berlioz.http.service-header = false (default)",
+        "                 berlioz.errors.handle = true (default)",
+        "                 berlioz.errors.generator-catch = true (default)",
+        "                 berlioz.errors.stylesheet = (empty) (default)",
+        "                 berlioz.errors.detail = minimal (default)",
+        "                 berlioz.profile = false (default)",
+        "                 berlioz.xslt.cache = manual (default)",
+        "                 berlioz.xslt.sensitivity = error (default)",
+        "                 berlioz.xml.parse-strict = false (default)",
+        "                 berlioz.control.key = (empty) (default)",
+        "                 berlioz.control.network = off (default)",
+        "                 berlioz.nonce.attribute = berlioz-nonce (default)",
+        "                 berlioz.nonce.enable = false (default)",
+        "                 berlioz.redirect.allowed-hosts = (empty) (default)",
+        "                 berlioz.redirect.trust-forwarded-headers = false (default)",
+        "OK   Lifecycle   1 listener started",
+        "                 started Listener",
+        "FAIL Lifecycle   cannot create listener com.example.Missing: class not found",
+        "Started in <n> ms with 1 error and 1 warning"),
+        capture(this.root, "INIT", initializer::init));
+  }
+
+  @Test
+  void verbose_stackTraces() throws IOException {
+    System.setProperty(CONSOLE, "verbose");
+    AppInitializer initializer = StartupConsoleFixtures.complete(this.root);
+    capture(this.root, "INIT", initializer::init);
+
+    String stop = capture(this.root, "STOP", initializer::destroy);
+    assertTrue(stop.contains("FAIL Lifecycle   Listener failed to stop: java.lang.IllegalStateException: cannot stop (see logs)\n"
+        + "                     at org.pageseeder.berlioz.servlet.StartupConsoleFixtures$Listener.stop("), stop);
+    assertTrue(stop.matches("(?s).*\n                     \\.\\.\\. \\d+ more\n.*"), stop);
+  }
+
+  @Test
+  void invalidLevel_isAWarning() throws IOException {
+    AppInitializer initializer = StartupConsoleFixtures.servletParameters(this.root, Map.of("console", "loud"));
+
+    String init = capture(this.root, "INIT", initializer::init);
+    assertTrue(init.contains("OK   Mode        staging (servlet init-parameter mode)\n"
+        + "WARN Mode        invalid berlioz.console value, expected quiet, normal, verbose or legacy; using normal\n"), init);
+    assertTrue(init.endsWith("Started in <n> ms with 1 error and 2 warnings\n"), init);
+  }
+
+}

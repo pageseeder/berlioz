@@ -15,11 +15,7 @@
  */
 package org.pageseeder.berlioz.servlet;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.PrintStream;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -137,7 +133,7 @@ class AppInitializerTest {
       Assertions.assertEquals(" native ", logging(root, servlet, context));
       Assertions.assertEquals("native", logging(root, none, context));
       Assertions.assertEquals("auto", logging(root, none, none));
-      Assertions.assertEquals("auto", AppInitializer.newInstance(root.toFile(), List.of()).getLogging());
+      Assertions.assertEquals("auto", value(AppInitializer.newInstance(root.toFile(), List.of()).getLogging()));
       // An explicit empty value does not fall through to a lower-precedence source
       Assertions.assertEquals("", logging(root, Map.of("logging", ""), context));
       System.clearProperty("berlioz.logging");
@@ -162,13 +158,11 @@ class AppInitializerTest {
           if ("getInitParameter".equals(m.getName())) return servletParams.get(args[0]);
           return ServletTestSupport.defaultValue(m.getReturnType());
         });
-    PrintStream original = System.out;
-    System.setOut(new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
-    try {
-      return AppInitializer.newInstance(config, List.of()).getLogging();
-    } finally {
-      System.setOut(original);
-    }
+    return value(AppInitializer.newInstance(config, List.of()).getLogging());
+  }
+
+  private static String value(AppInitializer.Setting setting) {
+    return setting != null ? setting.value() : null;
   }
 
   @Test
@@ -181,7 +175,7 @@ class AppInitializerTest {
       zip.closeEntry();
     }
 
-    String output = captureConsole(() -> AppInitializer.checkOverlays(root.toFile()));
+    String output = legacy(report -> AppInitializer.checkOverlays(root.toFile(), report));
 
     Assertions.assertTrue(output.contains("Overlays: found '1' legacy overlay(s) in WEB-INF/overlays"), output);
     Assertions.assertTrue(output.contains("(!) Overlays: legacy overlay 'search-1.2.zip' is deprecated"), output);
@@ -191,38 +185,19 @@ class AppInitializerTest {
 
   @Test
   void testCheckOverlays_noLegacyOverlay_printsNothing(@TempDir Path root) {
-    String output = captureConsole(() -> AppInitializer.checkOverlays(root.toFile()));
+    String output = legacy(report -> AppInitializer.checkOverlays(root.toFile(), report));
 
     Assertions.assertEquals("", output);
   }
 
-  private static String captureConsole(Runnable action) {
-    PrintStream original = System.out;
-    ByteArrayOutputStream captured = new ByteArrayOutputStream();
-    System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
-    try {
-      action.run();
-    } finally {
-      System.setOut(original);
-    }
-    return captured.toString(StandardCharsets.UTF_8);
+  private static String legacy(java.util.function.Consumer<StartupReport> action) {
+    List<String> lines = new java.util.ArrayList<>();
+    action.accept(new StartupReport("[BERLIOZ_INIT]", ConsoleLevel.LEGACY, new ConsoleStyle(false), lines::add));
+    return lines.isEmpty() ? "" : String.join("\n", lines) + "\n";
   }
 
-  private static String invokeCheckServices(InitEnvironment env)
-      throws NoSuchMethodException, IllegalAccessException {
-    Method method = AppInitializer.class.getDeclaredMethod("checkServices", InitEnvironment.class);
-    method.setAccessible(true);
-    PrintStream original = System.out;
-    ByteArrayOutputStream captured = new ByteArrayOutputStream();
-    System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
-    try {
-      method.invoke(null, env);
-    } catch (InvocationTargetException ex) {
-      throw new AssertionError(ex.getCause());
-    } finally {
-      System.setOut(original);
-    }
-    return captured.toString(StandardCharsets.UTF_8);
+  private static String invokeCheckServices(InitEnvironment env) {
+    return legacy(report -> AppInitializer.checkServices(env, report));
   }
 
   @Test
@@ -265,6 +240,36 @@ class AppInitializerTest {
     Path config = root.resolve("WEB-INF2/config/config.xml");
     Assertions.assertEquals(config.toFile().getPath(),
         AppInitializer.toLabelledPath(config.toFile(), null, webInf.toFile()));
+  }
+
+  @Test
+  void testOverlayName() throws Exception {
+    Assertions.assertEquals("berlioz-admin 0.6.2", AppInitializer.overlayName(org.pageseeder.berlioz.content.ServiceSource.classpath(
+        new URL("jar:file:/app/WEB-INF/lib/berlioz-admin-0.6.2.jar!/META-INF/berlioz/services.xml"))));
+    Assertions.assertEquals("search 1.0.0-SNAPSHOT", AppInitializer.overlayName(org.pageseeder.berlioz.content.ServiceSource.classpath(
+        new URL("jar:file:/app/WEB-INF/lib/search-1.0.0-SNAPSHOT.jar!/META-INF/berlioz/services.xml"))));
+    Assertions.assertEquals("overlay", AppInitializer.overlayName(org.pageseeder.berlioz.content.ServiceSource.classpath(
+        new URL("jar:file:/app/WEB-INF/lib/overlay.jar!/META-INF/berlioz/services.xml"))));
+    Assertions.assertEquals("/app/build/resources/main/", AppInitializer.overlayName(org.pageseeder.berlioz.content.ServiceSource.classpath(
+        new URL("file:/app/build/resources/main/META-INF/berlioz/services.xml"))));
+  }
+
+  @Test
+  void testCheckServices_reportsOverlaysAndServices(@TempDir Path webInf, @TempDir Path classpathDir) throws Exception {
+    Files.createDirectories(webInf.resolve("config"));
+    Path metaInf = Files.createDirectories(classpathDir.resolve("META-INF/berlioz"));
+    Files.writeString(metaInf.resolve("services.xml"), "<service-config version=\"1.0\"/>");
+    ClassLoader original = Thread.currentThread().getContextClassLoader();
+    try (URLClassLoader classpathLoader = new URLClassLoader(new URL[] {classpathDir.toUri().toURL()}, original)) {
+      Thread.currentThread().setContextClassLoader(classpathLoader);
+      StartupReport report = new StartupReport("[BERLIOZ_INIT]", ConsoleLevel.NORMAL, new ConsoleStyle(false), line -> {});
+      AppInitializer.checkServices(InitEnvironment.create(webInf.toFile()), report);
+      Assertions.assertEquals("provided by 1 overlay", report.entries(StartupReport.Section.SERVICES).get(0).message());
+      Assertions.assertEquals(StartupReport.Kind.OK, report.entries(StartupReport.Section.OVERLAYS).get(0).kind());
+      Assertions.assertEquals(0, report.errors() + report.warnings());
+    } finally {
+      Thread.currentThread().setContextClassLoader(original);
+    }
   }
 
 }

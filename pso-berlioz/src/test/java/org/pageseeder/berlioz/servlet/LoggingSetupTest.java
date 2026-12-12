@@ -20,11 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -60,6 +57,8 @@ final class LoggingSetupTest {
   private static final String LOGBACK_PROPERTY = "logback.configurationFile";
 
   private String console = "";
+
+  private StartupReport report;
 
   @AfterEach
   void tearDown() {
@@ -385,15 +384,12 @@ final class LoggingSetupTest {
 
   private void configureLogger(InitEnvironment env, ILoggerFactory factory, LoggingOption option,
       Map<String, String> properties) {
-    PrintStream original = System.out;
-    ByteArrayOutputStream out = new ByteArrayOutputStream();
-    System.setOut(new PrintStream(out, true, StandardCharsets.UTF_8));
-    try {
-      AppInitializer.configureLogger(env, factory, option, properties::get);
-    } finally {
-      System.setOut(original);
-    }
-    this.console = out.toString(StandardCharsets.UTF_8);
+    List<String> lines = new ArrayList<>();
+    this.report = new StartupReport("[BERLIOZ_INIT]", ConsoleLevel.LEGACY, new ConsoleStyle(false), lines::add);
+    AppInitializer.configureLogger(env, factory, option, properties::get, this.report);
+    StringBuilder out = new StringBuilder();
+    for (String line : lines) out.append(line).append(System.lineSeparator());
+    this.console = out.toString();
   }
 
   private static LoggerContext logbackContext() {
