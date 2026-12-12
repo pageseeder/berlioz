@@ -112,6 +112,23 @@ Log to the console, keeping chatty libraries quiet:
 </configuration>
 ```
 
+### Colors in development
+
+The `berlioz.color` system property is `always` when the console shows colors, for example under the berlioz-dev Gradle plugin (see [configuration](configuration.md#console-colors)). A development configuration can choose its pattern from it with Logback's nested variable substitution, without Janino or `<if>`:
+
+```xml
+<property name="PATTERN_always" value="%highlight(%-5level) %gray(%logger{30}) - %msg%n"/>
+<property name="PATTERN_never"  value="%-5level %logger{30} - %msg%n"/>
+
+<appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+  <encoder>
+    <pattern>${PATTERN_${berlioz.color:-never}}</pattern>
+  </encoder>
+</appender>
+```
+
+Only use `always` and `never` as property names: any other value of `berlioz.color` leaves the pattern undefined.
+
 ### Production
 
 Log to files, rolled over daily or when they reach 10 MB:

@@ -31,6 +31,12 @@ Berlioz loads `config.xml` first, then `config-<mode>.xml`, whose values overrid
 
 A separate application data directory can be set with `-Dberlioz.appdata=<path>`. Mode-specific configuration files in its `config` folder are used before those in `WEB-INF/config/`, which keeps environment-specific settings out of the WAR.
 
+### Console colors
+
+Berlioz colors the startup and shutdown lines it prints on the console (`[BERLIOZ_INIT]` and `[BERLIOZ_STOP]`) when the `berlioz.color` system property is `always`: warnings (`(!)`) in yellow, `OK` in green and `FAIL` in red. Any other value, or no value, means `never`, and a non-empty `NO_COLOR` environment variable turns colors off.
+
+Berlioz cannot tell whether the console shows colors, so whatever starts the server decides: the berlioz-dev Gradle plugin sets `-Dberlioz.color=always` when its console supports colors. Production servers and tests need no setting. When Berlioz applies its own console logging, because no logging configuration file loads, it colors the level and logger name as well; an application's own logging configuration can use the property too (see [logging](logging.md#colors-in-development)).
+
 ## Global settings
 
 Settings are grouped under `<berlioz>`; attributes and nested elements combine into dot-separated property names. For example, the following sets `berlioz.errors.detail` and `berlioz.control.network`:
