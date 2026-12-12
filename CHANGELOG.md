@@ -15,6 +15,10 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 - The kickstart web fragment maps the JSP extensions (`*.jsp`, `*.jspf`, `*.jspx`, `*.xsp` and their upper case) to `NotFoundServlet`. Jetty's default descriptor maps them to its JSP servlet, which answers `500` when JSP support is not configured, as with Berlioz; they now get a `404`. An application that serves JSP must map these extensions to the JSP servlet in its own `web.xml`.
 
+### Deprecated
+
+- Legacy overlays, the archives in `WEB-INF/overlays/` that Berlioz unpacks on top of the application at startup; they will no longer be unpacked in 1.0. The startup console reports each one as a warning. Package them as [overlays](docs/guide/overlays.md), ordinary JAR dependencies that Berlioz reads in place. See the [upgrade guide](docs/upgrading.md#upgrading-to-0148).
+
 ## [0.14.7] — 2026-12-06
 
 Stricter redirect validation, safe logging of untrusted values,

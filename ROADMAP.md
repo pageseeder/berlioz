@@ -20,7 +20,7 @@ This page describes where Berlioz is heading and the status of each release. Wha
 
 The 0.13 line introduced output-aware generators, direct JSON responses, and RFC 9457 Problem Details. The 0.14 line moved Berlioz to secure defaults and made it easier to package and operate: reusable overlays as ordinary JARs, runtime diagnostics, and finer administration controls.
 
-The remaining 0.14.x work is configuration validation. After that, we will assess readiness for 1.0, which completes the core runtime (raw output, content negotiation, authorization guards) and removes the APIs deprecated during 0.14.
+The next release, 0.14.8, improves the startup console. The remaining 0.14.x work is configuration validation. After that, we will assess readiness for 1.0, which completes the core runtime (raw output, content negotiation, authorization guards) and removes the APIs deprecated during 0.14.
 
 ## Release Plan
 
@@ -35,15 +35,20 @@ The remaining 0.14.x work is configuration validation. After that, we will asses
 | 0.14.5 | Security improvements, scoped reload, admin diagnostics | Released 2026-10-29 |
 | 0.14.6 | Fixes and diagnostics for admin tools | Released 2026-11-13 |
 | 0.14.7 | Redirect hardening and safe logging | Released 2026-12-06 |
-| **0.14.x** | **Configuration requirements and validation** | **Next** |
+| **0.14.8** | **Console improvements** | **Next** |
+| 0.14.x | Configuration requirements and validation | Planned |
 | 1.0 | Core runtime completion; removal of 0.14 deprecations | Planned |
 | 1.1+ | Optional integrations, additional formats, Jakarta | Exploratory |
+
+### 0.14.8: Console Improvements
+
+Color the startup and shutdown banner, and the Logback fallback console pattern, when the `berlioz.color` system property is `always`, as set by the berlioz-dev Gradle plugin for local development ([theme 20](docs/design/20-console-colors.md)).
+
+Make the startup and shutdown report consistent and easier to scan: one status line per section, warnings distinguished from errors, a final line with the outcome and problem count, and `quiet`, `normal` and `verbose` levels selected with `berlioz.console`. The Config section reports settings that differ from their defaults and warns about relaxed security settings. Overlays are listed by name; legacy overlays, unpacked from `WEB-INF/overlays/`, are deprecated and reported as warnings ([theme 21](docs/design/21-startup-console.md)).
 
 ### 0.14.x: Configuration Requirements And Validation
 
 Let applications declare the global properties they need in `WEB-INF/config/config-requirements.xml`, validate them on every load, and inspect the result through a diagnostic generator. Violations are reported by default; applications can choose to reject a configuration with errors, in which case a reload keeps the last valid configuration. See [theme 5](docs/design/05-configuration-validation.md).
-
-Color the startup and shutdown banner, and the Logback fallback console pattern, when the `berlioz.color` system property is `always`, as set by the berlioz-dev Gradle plugin for local development ([theme 20](docs/design/20-console-colors.md)).
 
 Add optional Log4j 2 mode-based XML configuration using the same location precedence as Logback, after the logging diagnostics and configuration ownership changes in 0.14.6 ([theme 19](docs/design/19-logging-configuration.md)).
 

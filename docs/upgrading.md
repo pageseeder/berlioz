@@ -22,6 +22,23 @@ These are deprecated in 0.14 and will be removed in 1.0. Each logs a warning whe
 | Log4j 1 configuration files (`log4j-<mode>.properties`, `log4j.properties`) | 0.14.6 | Native backend configuration, or mode-based Logback files |
 | Redirect rule `permanent` attribute and `RedirectPattern(URIPattern, URIPattern, boolean)` constructor | 0.14.6 | `status` attribute and constructor taking `ContentStatus` |
 | `HttpLocation.toBaseURL(HttpServletRequest)` | 0.14.7 | `HttpRequests.baseURL(HttpServletRequest)`, or a path such as `/next` for a same-origin redirect |
+| Legacy overlays (archives in `WEB-INF/overlays/` unpacked at startup) | 0.14.8 | [Overlays](guide/overlays.md): ordinary JAR dependencies |
+
+## Upgrading to 0.14.8
+
+- Legacy overlays are deprecated until their removal in 1.0. These are the `.war`, `.zip` and `.jar` archives in `WEB-INF/overlays/` that Berlioz unpacks on top of the application at startup. They keep working, and the startup console reports each one as a warning. Repackage each as an [overlay](guide/overlays.md), an ordinary JAR dependency in `WEB-INF/lib` that Berlioz reads in place without copying anything into `WEB-INF`:
+
+  | In the legacy overlay | In the overlay JAR |
+  |---|---|
+  | Service configuration | `META-INF/berlioz/services.xml`, one per JAR |
+  | Group stylesheets in `WEB-INF/xslt/` | `META-INF/berlioz/xslt/`, such as `META-INF/berlioz/xslt/html/admin.xsl` |
+  | Other stylesheets | Anywhere in the JAR, referenced with `classpath:` |
+  | Static files at the archive root | `META-INF/resources/` |
+  | `WEB-INF/classes` | The JAR's own classes |
+  | `WEB-INF/lib` | Dependencies of the JAR |
+  | Servlets, filters and listeners | `META-INF/web-fragment.xml` |
+
+  Files in the application's `WEB-INF` take precedence over an overlay's, so remove the files a legacy overlay unpacked into the application once it is replaced; otherwise they hide the overlay's newer versions.
 
 ## Upgrading to 0.14.7
 
