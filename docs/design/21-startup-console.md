@@ -1,6 +1,6 @@
 # 21. Startup Console
 
-**Status:** Proposed · **Target:** 0.14.8
+**Status:** Designed · **Target:** 0.14.8
 
 ## Motivation
 
@@ -141,10 +141,7 @@ The same startup at `quiet`, in plain output:
 - **No italics or bold for section names.** Support varies across consoles, and column alignment gives the same structure in every console, colored or not.
 - **"Overlay" means the JAR mechanism, and the old one is "legacy overlay".** This matches the overlays guide and ADR 0010. "Module" was considered and rejected: it is easily confused with Java modules (`module-info.java`) and with Gradle modules. Other terms ("plugin", "extension") suggest an API that overlays don't have.
 - **Report deviations, not a fixed list.** What differs from the defaults is what affects the application; relaxed security settings are warnings.
-
-## Open Questions
-
-- **Missing `config.xml`.** Berlioz runs on its defaults without one; should this be a warning rather than a `FAIL`?
-- **Configuration validation.** Should requirement violations from [theme 5](05-configuration-validation.md) appear as *Config* warnings and errors at startup?
-- **Service count.** *Services* checks only that a configuration exists. Should it load the registry to report the number of services, or leave that to the admin diagnostics?
-- **berlioz-dev.** Should the Gradle plugin expose the level (e.g. `berliozDev.console = "verbose"`), as it does for `berlioz.color`?
+- **A missing `config.xml` is a warning.** Berlioz runs on its defaults without one; a file that exists but cannot be loaded remains an error.
+- **Configuration validation is left to [theme 5](05-configuration-validation.md).** When it is implemented, requirement violations will be reported as *Config* warnings and errors using the kinds introduced here; nothing is reserved for them in 0.14.8.
+- **Services reports sources, not a service count.** The status line names the filesystem `services.xml` and the overlays that contribute services, which discovery already provides. Loading the registry at startup to count services is left to the admin diagnostics.
+- **berlioz-dev will expose the level.** A `berliozDev.console` setting, like the one for `berlioz.color`, is follow-up work in the berlioz-dev plugin; until then `-Dberlioz.console` works.
