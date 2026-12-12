@@ -28,6 +28,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import javax.servlet.ServletConfig;
 import javax.servlet.ServletContext;
@@ -167,6 +169,43 @@ class AppInitializerTest {
     } finally {
       System.setOut(original);
     }
+  }
+
+  @Test
+  void testCheckOverlays_legacyOverlay_isReportedAsDeprecated(@TempDir Path root) throws IOException {
+    Path overlays = Files.createDirectories(root.resolve("WEB-INF/overlays"));
+    try (ZipOutputStream zip = new ZipOutputStream(
+        Files.newOutputStream(overlays.resolve("search-1.2.zip")))) {
+      zip.putNextEntry(new ZipEntry("search.html"));
+      zip.write("<p>search</p>".getBytes(StandardCharsets.UTF_8));
+      zip.closeEntry();
+    }
+
+    String output = captureConsole(() -> AppInitializer.checkOverlays(root.toFile()));
+
+    Assertions.assertTrue(output.contains("Overlays: found '1' legacy overlay(s) in WEB-INF/overlays"), output);
+    Assertions.assertTrue(output.contains("(!) Overlays: legacy overlay 'search-1.2.zip' is deprecated"), output);
+    Assertions.assertTrue(output.contains("1 files unpacked"), output);
+    Assertions.assertTrue(Files.exists(root.resolve("search.html")));
+  }
+
+  @Test
+  void testCheckOverlays_noLegacyOverlay_printsNothing(@TempDir Path root) {
+    String output = captureConsole(() -> AppInitializer.checkOverlays(root.toFile()));
+
+    Assertions.assertEquals("", output);
+  }
+
+  private static String captureConsole(Runnable action) {
+    PrintStream original = System.out;
+    ByteArrayOutputStream captured = new ByteArrayOutputStream();
+    System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+    try {
+      action.run();
+    } finally {
+      System.setOut(original);
+    }
+    return captured.toString(StandardCharsets.UTF_8);
   }
 
   private static String invokeCheckServices(InitEnvironment env)

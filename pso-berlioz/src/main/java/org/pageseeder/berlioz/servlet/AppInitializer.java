@@ -659,13 +659,17 @@ public abstract class AppInitializer {
   // ----------------------------------------------------------------------------------------------
 
   /**
-   * Check for overlays.
+   * Unpacks the legacy overlays in <code>WEB-INF/overlays/</code>, reporting each one as deprecated.
+   *
+   * <p>Legacy overlays are deprecated since 0.14.8 and will no longer be unpacked in 1.0; overlays
+   * are ordinary JAR dependencies with a <code>META-INF/berlioz/services.xml</code>.
    *
    * @param contextPath the context path (root of the web application)
    */
   protected static void checkOverlays(File contextPath) {
     List<Overlay> overlays = Overlays.list(contextPath);
-    console(Phase.INIT, "Overlays: found '"+overlays.size()+"' overlay(s)");
+    if (overlays.isEmpty()) return;
+    console(Phase.INIT, "Overlays: found '"+overlays.size()+"' legacy overlay(s) in WEB-INF/overlays");
     Overlay previous = null;
     // Check if there is already an overlay with the same name
     for (Overlay o : overlays) {
@@ -675,6 +679,8 @@ public abstract class AppInitializer {
       previous = o;
       try {
         File f  = o.getSource();
+        console(Phase.INIT, "(!) Overlays: legacy overlay '"+f.getName()+"' is deprecated and will not be unpacked"
+            + " in Berlioz 1.0; package it as an overlay JAR");
         console(Phase.INIT, "Overlays: unpacking '"+f.getName()+"'");
         int count = o.unpack(contextPath);
         console(Phase.INIT, "Overlays: '"+f.getName()+"' - "+count+" files unpacked");
