@@ -159,7 +159,8 @@ public abstract class AppInitializer {
     LoggingOption logging = LoggingOption.parse(loggingSetting != null ? loggingSetting.value() : null, message -> {
       report.legacy(message);
       report.warn(Section.LOGGING, "invalid " + StartupReport.code("berlioz.logging")
-          + " value, expected auto or native; using " + StartupReport.code("auto"));
+          + " value, expected " + StartupReport.code("auto") + " or " + StartupReport.code("native")
+          + "; using " + StartupReport.code("auto"));
     });
     configureLogger(env, LoggerFactory.getILoggerFactory(), logging, System::getProperty, report);
     report.flush(Section.LOGGING);
@@ -310,7 +311,8 @@ public abstract class AppInitializer {
 
     /**
      * @param value  The value
-     * @param origin Where it came from, such as <code>system property berlioz.mode</code>
+     * @param origin Where it came from, such as <code>system property berlioz.mode</code>, with the name
+     *               marked by {@link StartupReport#code(Object)} for the report
      * @param legacy The line printed by the legacy console, empty for none
      */
     Setting(String value, String origin, String legacy) {
@@ -342,7 +344,7 @@ public abstract class AppInitializer {
    */
   private static @Nullable Setting parameter(@Nullable String value, String kind, String name, @Nullable String legacyPrefix) {
     if (value == null) return null;
-    return new Setting(value, kind + " " + name, legacyPrefix != null ? legacyPrefix + kind + " '" + name + "'" : "");
+    return new Setting(value, kind + " " + StartupReport.code(name), legacyPrefix != null ? legacyPrefix + kind + " '" + name + "'" : "");
   }
 
   /**
@@ -480,7 +482,7 @@ public abstract class AppInitializer {
       String config = this.context.getInitParameter("berlioz.config");
       if (config != null) {
         // The legacy console names it a servlet init-parameter
-        return new Setting(config, KIND + " berlioz.config", "Config folder: defined with servlet init-parameter 'berlioz.config'");
+        return new Setting(config, KIND + " " + StartupReport.code("berlioz.config"), "Config folder: defined with servlet init-parameter 'berlioz.config'");
       }
       return super.getConfigFolder();
     }
@@ -748,7 +750,7 @@ public abstract class AppInitializer {
       mode = autoDetect(new File(appData, configFolder), this.report);
       if (mode != null) {
         this.report.legacy("Mode: auto-detected modes configuration file.");
-        origin = "auto-detected from config-" + mode + ".xml";
+        origin = "auto-detected from " + StartupReport.code("config-" + mode + ".xml");
       } else {
         this.report.legacy("Mode: defaulting to "+InitEnvironment.DEFAULT_MODE);
         mode = InitEnvironment.DEFAULT_MODE;
@@ -1110,7 +1112,7 @@ public abstract class AppInitializer {
         if (file.exists()) {
           String label = context.label.apply(file);
           report.legacy("(!) Logging: found "+label+" but SLF4J does not use logback ("+factory.getClass().getName()+"), file ignored");
-          report.warn(Section.LOGGING, label + " ignored: SLF4J does not use logback (" + factory.getClass().getName() + ")");
+          report.warn(Section.LOGGING, label + " ignored: SLF4J does not use logback (" + StartupReport.code(factory.getClass().getName()) + ")");
         }
       }
       recordIgnored(candidates, context);
@@ -1367,7 +1369,7 @@ public abstract class AppInitializer {
       } catch (Exception ex) {
         ok = false;
         legacyException(this.report, ex);
-        this.report.fail(Section.LIFECYCLE, name + " failed to start", ex);
+        this.report.fail(Section.LIFECYCLE, StartupReport.code(name) + " failed to start", ex);
       }
     }
     if (ok) {

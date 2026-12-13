@@ -66,7 +66,8 @@ enum ConsoleLevel {
       case "legacy": return LEGACY;
       default:
         warn.accept("invalid " + StartupReport.code("berlioz.console")
-            + " value, expected quiet, normal, verbose or legacy; using " + StartupReport.code("normal"));
+            + " value, expected " + StartupReport.code("quiet") + ", " + StartupReport.code("normal") + ", "
+            + StartupReport.code("verbose") + " or " + StartupReport.code("legacy") + "; using " + StartupReport.code("normal"));
         return NORMAL;
     }
   }

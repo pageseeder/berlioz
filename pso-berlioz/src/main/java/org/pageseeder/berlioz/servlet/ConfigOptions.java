@@ -103,8 +103,8 @@ final class ConfigOptions {
     if ("true".equalsIgnoreCase(value(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, properties))) {
       relaxed.add(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS);
       report.info(Section.CONFIG, StartupReport.code("berlioz.redirect.trust-forwarded-headers") + " = "
-          + StartupReport.code("true") + ": X-Forwarded-Host and"
-          + " X-Forwarded-Proto are trusted, so every request must pass through a proxy that overwrites them");
+          + StartupReport.code("true") + ": " + StartupReport.code("X-Forwarded-Host") + " and "
+          + StartupReport.code("X-Forwarded-Proto") + " are trusted, so every request must pass through a proxy that overwrites them");
     }
     return relaxed;
   }

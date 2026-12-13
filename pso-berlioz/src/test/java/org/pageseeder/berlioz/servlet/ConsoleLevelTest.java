@@ -55,7 +55,7 @@ class ConsoleLevelTest {
       System.setProperty("berlioz.console", "quiet");
       AppInitializer.Setting setting = AppInitializer.newInstance(root.toFile(), List.of()).getConsole();
       assertEquals("quiet", setting.value());
-      assertEquals("system property berlioz.console", setting.origin());
+      assertEquals("system property berlioz.console", ConsoleStyle.plain(setting.origin()));
       assertEquals("", setting.legacy());
     } finally {
       if (previous != null) System.setProperty("berlioz.console", previous);
