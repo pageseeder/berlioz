@@ -89,19 +89,15 @@ final class ConfigOptions {
       report.warn(Section.CONFIG, "berlioz.errors.detail = " + SafeStrings.forDiagnostic(detail)
           + ": error responses include exception details");
     }
-    boolean dev = DEV.equals(mode);
-    if (!dev && !value(BerliozOption.CONTROL_KEY, properties).isEmpty()) {
-      report.warn(Section.CONFIG, "berlioz.control.key is set: requests with the key can use control parameters"
-          + " outside the dev mode");
-    }
+    // A control key is not a warning: a strong key is the intended way to authorize control in production
     String network = value(BerliozOption.CONTROL_NETWORK, properties);
-    if (!dev && ControlNetwork.parse(network) != ControlNetwork.OFF) {
+    if (!DEV.equals(mode) && ControlNetwork.parse(network) != ControlNetwork.OFF) {
       report.warn(Section.CONFIG, "berlioz.control.network = " + SafeStrings.forDiagnostic(network)
           + ": control parameters are authorized by client address outside the dev mode");
     }
     if ("true".equalsIgnoreCase(value(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, properties))) {
-      report.warn(Section.CONFIG, "berlioz.redirect.trust-forwarded-headers = true: redirects trust"
-          + " X-Forwarded-Host and X-Forwarded-Proto");
+      report.warn(Section.CONFIG, "berlioz.redirect.trust-forwarded-headers = true: X-Forwarded-Host and"
+          + " X-Forwarded-Proto are trusted, so every request must pass through a proxy that overwrites them");
     }
   }
 

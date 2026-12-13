@@ -68,7 +68,9 @@ class ConfigOptionsTest {
         "berlioz.control.network", "lan",
         "berlioz.redirect.trust-forwarded-headers", "true");
     List<String> warnings = report("production", properties, Kind.WARN);
-    assertEquals(4, warnings.size(), warnings.toString());
+    // A control key is not a warning, even outside the dev mode
+    assertEquals(3, warnings.size(), warnings.toString());
+    assertFalse(warnings.toString().contains("berlioz.control.key"), warnings.toString());
     assertTrue(warnings.get(0).startsWith("berlioz.errors.detail = full:"), warnings.toString());
     // The key is never printed
     List<String> all = new ArrayList<>(warnings);
