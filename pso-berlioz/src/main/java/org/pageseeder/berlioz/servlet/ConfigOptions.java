@@ -64,10 +64,10 @@ final class ConfigOptions {
       String raw = properties.apply(option.property());
       String defaultValue = option.defaultTo().toString();
       String value = raw != null ? raw.trim() : defaultValue;
-      String line = option.property() + " = " + display(option, value);
+      String line = StartupReport.code(option.property()) + " = " + StartupReport.code(display(option, value));
       if (option.isDeprecated()) {
         if (raw != null) {
-          report.warn(Section.CONFIG, option.property() + " is deprecated since " + option.deprecatedSince()
+          report.warn(Section.CONFIG, StartupReport.code(option.property()) + " is deprecated since " + option.deprecatedSince()
               + " and will be removed in " + option.removal());
         }
       } else if (raw == null) {
@@ -90,19 +90,20 @@ final class ConfigOptions {
     String detail = value(BerliozOption.ERROR_DETAIL, properties);
     if (!"minimal".equals(detail)) {
       relaxed.add(BerliozOption.ERROR_DETAIL);
-      report.info(Section.CONFIG, "berlioz.errors.detail = " + SafeStrings.forDiagnostic(detail)
+      report.info(Section.CONFIG, StartupReport.code("berlioz.errors.detail") + " = " + StartupReport.code(SafeStrings.forDiagnostic(detail))
           + ": error responses include exception details");
     }
     // A control key is not reported: a strong key is the intended way to authorize control in production
     String network = value(BerliozOption.CONTROL_NETWORK, properties);
     if (ControlNetwork.parse(network) != ControlNetwork.OFF) {
       relaxed.add(BerliozOption.CONTROL_NETWORK);
-      report.info(Section.CONFIG, "berlioz.control.network = " + SafeStrings.forDiagnostic(network)
+      report.info(Section.CONFIG, StartupReport.code("berlioz.control.network") + " = " + StartupReport.code(SafeStrings.forDiagnostic(network))
           + ": control parameters are authorized by client address, unsafe behind a reverse proxy");
     }
     if ("true".equalsIgnoreCase(value(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, properties))) {
       relaxed.add(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS);
-      report.info(Section.CONFIG, "berlioz.redirect.trust-forwarded-headers = true: X-Forwarded-Host and"
+      report.info(Section.CONFIG, StartupReport.code("berlioz.redirect.trust-forwarded-headers") + " = "
+          + StartupReport.code("true") + ": X-Forwarded-Host and"
           + " X-Forwarded-Proto are trusted, so every request must pass through a proxy that overwrites them");
     }
     return relaxed;

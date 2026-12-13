@@ -122,7 +122,7 @@ public abstract class AppInitializer {
     report.legacy(CONSOLE_RULE);
     report.legacy("Starting Berlioz "+GlobalSettings.getVersion()+"...");
     report.legacy("Application base: "+this.webInf.getAbsolutePath());
-    report.header(firstLine("Starting"));
+    report.banner("Starting Berlioz " + GlobalSettings.getVersion(), facts());
     report.header("Application base: "+this.webInf.getAbsolutePath());
 
     // Set the WEB-INF
@@ -158,7 +158,8 @@ public abstract class AppInitializer {
     if (loggingSetting != null) report.legacy(loggingSetting.legacy());
     LoggingOption logging = LoggingOption.parse(loggingSetting != null ? loggingSetting.value() : null, message -> {
       report.legacy(message);
-      report.warn(Section.LOGGING, "invalid berlioz.logging value, expected auto or native; using auto");
+      report.warn(Section.LOGGING, "invalid " + StartupReport.code("berlioz.logging")
+          + " value, expected auto or native; using " + StartupReport.code("auto"));
     });
     configureLogger(env, LoggerFactory.getILoggerFactory(), logging, System::getProperty, report);
     report.flush(Section.LOGGING);
@@ -194,7 +195,7 @@ public abstract class AppInitializer {
     report.legacy(CONSOLE_RULE);
     report.legacy("Stopping Berlioz "+GlobalSettings.getVersion()+"...");
     report.legacy("Application Base: "+this.webInf.getAbsolutePath());
-    report.header("Stopping Berlioz "+GlobalSettings.getVersion());
+    report.banner("Stopping Berlioz " + GlobalSettings.getVersion(), facts());
     report.header("Application base: "+this.webInf.getAbsolutePath());
     if (!this.listeners.isEmpty()) {
       report.legacy("Lifecycle: Invoking listeners");
@@ -204,13 +205,13 @@ public abstract class AppInitializer {
         try {
           if (listener.stop()) {
             stopped++;
-            report.verbose(Section.LIFECYCLE, "stopped " + name);
+            report.verbose(Section.LIFECYCLE, "stopped " + StartupReport.code(name));
           } else {
-            report.fail(Section.LIFECYCLE, name + " failed to stop");
+            report.fail(Section.LIFECYCLE, StartupReport.code(name) + " failed to stop");
           }
         } catch (Exception ex) {
           report.legacy("(!) Unable to stop Lifecycle listener: "+name);
-          report.fail(Section.LIFECYCLE, name + " failed to stop", ex);
+          report.fail(Section.LIFECYCLE, StartupReport.code(name) + " failed to stop", ex);
         }
       }
       if (stopped > 0) report.ok(Section.LIFECYCLE, StartupReport.plural(stopped, "listener") + " stopped");
@@ -244,11 +245,11 @@ public abstract class AppInitializer {
   }
 
   /**
-   * Returns the first line, with the version of Berlioz, Java and the servlet container.
+   * Returns the facts that follow the title of the first line: the versions of Java and the servlet container.
    */
-  private String firstLine(String verb) {
+  private String facts() {
     String separator = ConsoleStyle.DEFAULT.separator();
-    StringBuilder line = new StringBuilder(verb).append(" Berlioz ").append(GlobalSettings.getVersion());
+    StringBuilder line = new StringBuilder();
     line.append(separator).append("Java ").append(System.getProperty("java.version"));
     String server = getServerInfo();
     if (server != null) line.append(separator).append(SafeStrings.forDiagnostic(server));
@@ -710,14 +711,15 @@ public abstract class AppInitializer {
     // Validate mode is safe for use in file paths
     if (!mode.matches("^[a-zA-Z0-9_-]+$")) {
       this.report.legacy("(!) Mode '"+mode+"' contains invalid characters; defaulting to "+InitEnvironment.DEFAULT_MODE);
-      this.report.warn(Section.MODE, "the mode from " + origin + " contains invalid characters; using " + InitEnvironment.DEFAULT_MODE);
+      this.report.warn(Section.MODE, "the mode from " + origin + " contains invalid characters; using "
+          + StartupReport.code(InitEnvironment.DEFAULT_MODE));
       mode = InitEnvironment.DEFAULT_MODE;
       origin = "invalid mode replaced";
     }
     // Report
     this.report.legacy("Mode: '"+mode+"'");
     this.report.legacy("Mode: OK ------------------------------------------------------");
-    this.report.ok(Section.MODE, mode + " (" + origin + ")");
+    this.report.ok(Section.MODE, StartupReport.code(mode) + " (" + origin + ")");
     return mode;
   }
 
@@ -760,7 +762,8 @@ public abstract class AppInitializer {
       }
     }
     if (multiple) {
-      report.warn(Section.MODE, "several config-[mode].xml files to choose from; set berlioz.mode or keep only one");
+      report.warn(Section.MODE, "several " + StartupReport.code("config-[mode].xml") + " files to choose from; set "
+          + StartupReport.code("berlioz.mode") + " or keep only one");
     }
     return mode;
   }
@@ -786,7 +789,7 @@ public abstract class AppInitializer {
     for (Overlay o : overlays) {
       if (previous != null && previous.name().equals(o.name())) {
         report.legacy("(!) Multiple versions of the same overlay found!");
-        report.warn(Section.OVERLAYS, "several versions of the legacy overlay " + o.name());
+        report.warn(Section.OVERLAYS, "several versions of the legacy overlay " + StartupReport.code(o.name()));
       }
       previous = o;
       File f = o.getSource();
@@ -801,7 +804,7 @@ public abstract class AppInitializer {
         entry.verbose(StartupReport.plural(count, "file") + " unpacked");
       } catch (IOException ex) {
         report.legacy("(!) Unable to unpack overlay: "+ex.getMessage());
-        report.warn(Section.OVERLAYS, "cannot unpack the legacy overlay " + f.getName(), ex);
+        report.warn(Section.OVERLAYS, "cannot unpack the legacy overlay " + StartupReport.code(f.getName()), ex);
       }
     }
   }
@@ -891,7 +894,7 @@ public abstract class AppInitializer {
       return;
     }
     List<String> names = new ArrayList<>(overlays.size());
-    for (ServiceSource overlay : overlays) names.add(overlayName(overlay));
+    for (ServiceSource overlay : overlays) names.add(StartupReport.code(overlayName(overlay)));
     StartupReport.Entry entry = report.ok(Section.OVERLAYS, String.join(", ", names));
     for (ServiceSource overlay : overlays) entry.verbose(overlay.toString());
   }
@@ -932,7 +935,8 @@ public abstract class AppInitializer {
         report.legacy("Logging: berlioz.logging=native, logging is left to the native configuration of "
             + recorder.backend().label());
         report.legacy("Logging: DONE -------------------------------------------------");
-        report.ok(Section.LOGGING, "native configuration of " + recorder.backend().label() + " (berlioz.logging=native)");
+        report.ok(Section.LOGGING, "native configuration of " + recorder.backend().label()
+            + " (" + StartupReport.code("berlioz.logging=native") + ")");
         return;
       }
       configureFromFiles(env, factory, new LoggingContext(recorder, report, file -> toLabelledPath(file, env.appData(), env.webInf())),
@@ -1076,8 +1080,8 @@ public abstract class AppInitializer {
         String used = loaded != null ? context.label.apply(loaded) + " was used" : "Berlioz applied its console default";
         report.legacy("(!) Logging: '" + nativeProperty + "' is set, but " + used
             + "; set berlioz.logging=native to leave configuration to the backend");
-        report.warn(Section.LOGGING, nativeProperty + " is set, but " + used
-            + "; set berlioz.logging=native to leave configuration to the backend");
+        report.warn(Section.LOGGING, StartupReport.code(nativeProperty) + " is set, but " + used
+            + "; set " + StartupReport.code("berlioz.logging=native") + " to leave configuration to the backend");
       }
       return result.isConfigured();
     } catch (LinkageError error) {
@@ -1201,8 +1205,9 @@ public abstract class AppInitializer {
     if (modeConfigFile == null && defaultConfigFile == null) {
       report.legacy("(!) Could not find config.xml, config.properties, config-"+mode+".xml or config-"+mode+".properties");
       report.legacy("Config: FAIL --------------------------------------------------");
-      report.warn(Section.CONFIG, "no config.xml, config.properties, config-"+mode+".xml or config-"+mode
-          +".properties; using the defaults");
+      report.warn(Section.CONFIG, "no " + StartupReport.code("config.xml") + ", " + StartupReport.code("config.properties")
+          + ", " + StartupReport.code("config-" + mode + ".xml") + " or " + StartupReport.code("config-" + mode + ".properties")
+          + "; using the defaults");
       return;
     }
     File appData = GlobalSettings.getAppData();
@@ -1274,10 +1279,10 @@ public abstract class AppInitializer {
       this.report.legacy("Lifecycle: (!) Unable to instantiate lifecycle listener:");
       Throwable cause = ex.getCause();
       this.report.legacy("  "+(cause != null ? cause.getMessage() : ex.getMessage()));
-      this.report.fail(Section.LIFECYCLE, "cannot create listener " + listenerClass, cause != null ? cause : ex);
+      this.report.fail(Section.LIFECYCLE, "cannot create listener " + StartupReport.code(listenerClass), cause != null ? cause : ex);
     }
     if (problem != null) {
-      this.report.fail(Section.LIFECYCLE, "cannot create listener " + listenerClass + ": " + problem);
+      this.report.fail(Section.LIFECYCLE, "cannot create listener " + StartupReport.code(listenerClass) + ": " + problem);
     }
     // Start
     if (listener != null) {
@@ -1305,12 +1310,12 @@ public abstract class AppInitializer {
         ok = ok && listener.start();
         this.report.legacy("Lifecycle: started "+name);
         if (!wasOk) {
-          this.report.fail(Section.LIFECYCLE, name + " not started because a previous listener failed");
+          this.report.fail(Section.LIFECYCLE, StartupReport.code(name) + " not started because a previous listener failed");
         } else if (ok) {
           started++;
-          this.report.verbose(Section.LIFECYCLE, "started " + name);
+          this.report.verbose(Section.LIFECYCLE, "started " + StartupReport.code(name));
         } else {
-          this.report.fail(Section.LIFECYCLE, name + " failed to start");
+          this.report.fail(Section.LIFECYCLE, StartupReport.code(name) + " failed to start");
         }
       } catch (Exception ex) {
         ok = false;

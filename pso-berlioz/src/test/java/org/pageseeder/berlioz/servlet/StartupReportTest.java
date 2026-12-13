@@ -186,4 +186,29 @@ class StartupReportTest {
     assertEquals("0 listeners", StartupReport.plural(0, "listener"));
     assertEquals("2 listeners", StartupReport.plural(2, "listener"));
   }
+  @Test
+  void banner_titleStandsOut_factsDoNot() {
+    report(ConsoleLevel.NORMAL, new ConsoleStyle(true, true)).banner("Starting Berlioz 1.0", " \u00B7 Java 17");
+    report(ConsoleLevel.NORMAL, new ConsoleStyle(false)).banner("Starting Berlioz 1.0", ", Java 17");
+    report(ConsoleLevel.QUIET, new ConsoleStyle(false)).banner("Starting Berlioz 1.0", ", Java 17");
+    assertEquals(List.of(
+        GRAY_P + " \u001B[1;38;5;205mStarting Berlioz 1.0\u001B[0m \u00B7 Java 17",
+        P + " Starting Berlioz 1.0, Java 17"), this.out);
+  }
+
+  @Test
+  void values_areLavenderInStatusAndDetails_plainOtherwise() {
+    StartupReport colored = report(ConsoleLevel.NORMAL, new ConsoleStyle(true, true));
+    colored.ok(Section.MODE, StartupReport.code("dev") + " (berlioz.mode)").detail(StartupReport.code("x") + " = 1");
+    colored.flush(Section.MODE);
+    StartupReport plain = report(ConsoleLevel.NORMAL, new ConsoleStyle(false));
+    StartupReport.Entry entry = plain.ok(Section.MODE, StartupReport.code("dev") + " (berlioz.mode)");
+    plain.flush(Section.MODE);
+    assertEquals(List.of(
+        GRAY_P + " \u001B[92m\u2713 Mode\u001B[0m        \u001B[38;5;147mdev\u001B[0m (berlioz.mode)",
+        GRAY_P + "               \u001B[38;5;147mx\u001B[0m = 1",
+        P + " OK   Mode        dev (berlioz.mode)"), this.out);
+    assertEquals("dev (berlioz.mode)", entry.message());
+  }
+
 }

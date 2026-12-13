@@ -144,8 +144,11 @@ final class StartupReport {
       return this.kind;
     }
 
+    /**
+     * @return the message, without the markers of its values
+     */
     String message() {
-      return this.message;
+      return ConsoleStyle.plain(this.message);
     }
   }
 
@@ -227,7 +230,20 @@ final class StartupReport {
    */
   void header(String message) {
     if (this.level == ConsoleLevel.NORMAL || this.level == ConsoleLevel.VERBOSE) {
-      this.out.accept(this.style.prefix(this.prefix) + ' ' + message);
+      this.out.accept(this.style.prefix(this.prefix) + ' ' + this.style.values(message));
+    }
+  }
+
+  /**
+   * Prints the first line, at <code>normal</code> and <code>verbose</code>: the title stands
+   * out in the banner color, the facts that follow do not.
+   *
+   * @param title The title, such as <code>Starting Berlioz 0.14.8</code>
+   * @param facts What follows the title, such as the versions of Java and the servlet container
+   */
+  void banner(String title, String facts) {
+    if (this.level == ConsoleLevel.NORMAL || this.level == ConsoleLevel.VERBOSE) {
+      this.out.accept(this.style.prefix(this.prefix) + ' ' + this.style.banner(title) + facts);
     }
   }
 
@@ -361,7 +377,7 @@ final class StartupReport {
     flush(Section.values());
     if (this.level == ConsoleLevel.LEGACY) return;
     boolean quiet = this.level == ConsoleLevel.QUIET;
-    String text = (quiet ? summary : last) + problemCount();
+    String text = ConsoleStyle.plain(quiet ? summary : last) + problemCount();
     this.out.accept(this.style.prefix(this.prefix) + ' ' + this.style.outcome(text, this.errors, this.warnings));
     if (quiet) this.problems.forEach(this.out);
   }
@@ -373,6 +389,19 @@ final class StartupReport {
     if (this.errors > 0 && this.warnings > 0) count.append(" and ");
     if (this.warnings > 0) count.append(plural(this.warnings, "warning"));
     return count.toString();
+  }
+
+  /**
+   * Marks a value in a message, such as a mode, a property name or its value, so that it is
+   * shown in a distinct color when colors are on.
+   *
+   * <p>Absolute and labelled paths are not marked, to keep long lines readable.
+   *
+   * @param value the value
+   * @return the value between markers, removed when the line is printed
+   */
+  static String code(Object value) {
+    return ConsoleStyle.VALUE_START + String.valueOf(value) + ConsoleStyle.VALUE_END;
   }
 
   /**
@@ -413,7 +442,7 @@ final class StartupReport {
   private Entry add(Section section, Entry entry) {
     this.pending.computeIfAbsent(section, s -> new ArrayList<>()).add(entry);
     if (this.logging && entry.error != null) {
-      LoggerFactory.getLogger(AppInitializer.class).error("{}: {}", section.label(), entry.message, entry.error);
+      LoggerFactory.getLogger(AppInitializer.class).error("{}: {}", section.label(), entry.message(), entry.error);
     }
     return entry;
   }
@@ -464,7 +493,7 @@ final class StartupReport {
   private void status(Section section, Entry entry, List<String> lines) {
     StringBuilder line = new StringBuilder();
     line.append(this.style.prefix(this.prefix)).append(' ').append(this.style.status(entry.kind, section.label()));
-    line.append(pad(section.label())).append(entry.message);
+    line.append(pad(section.label())).append(this.style.values(entry.message));
     if (entry.error != null) {
       line.append(": ").append(oneLine(entry.error));
       if (this.logging) line.append(" (see logs)");
@@ -482,7 +511,7 @@ final class StartupReport {
 
   private void detail(Entry entry, List<String> lines) {
     if (entry.kind == Kind.VERBOSE && this.level != ConsoleLevel.VERBOSE) return;
-    lines.add(indent() + entry.message);
+    lines.add(indent() + this.style.values(entry.message));
   }
 
   private String indent() {

@@ -74,7 +74,7 @@ final class StartupConsoleTest {
         capture(this.root, "INIT", initializer::init));
 
     assertEquals(lines(
-        "Stopping Berlioz <version>",
+        "Stopping Berlioz <version>, Java <java>",
         "Application base: <root>/WEB-INF",
         "FAIL Lifecycle   Listener failed to stop: java.lang.IllegalStateException: cannot stop (see logs)",
         "Stopped in <n> ms with 1 error"),
@@ -101,7 +101,7 @@ final class StartupConsoleTest {
         capture(this.root, "INIT", initializer::init));
 
     assertEquals(lines(
-        "Stopping Berlioz <version>",
+        "Stopping Berlioz <version>, Java <java>",
         "Application base: <root>/WEB-INF",
         "OK   Lifecycle   no listeners",
         "Stopped in <n> ms"),

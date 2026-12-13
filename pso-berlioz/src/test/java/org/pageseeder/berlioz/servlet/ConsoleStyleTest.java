@@ -103,4 +103,26 @@ class ConsoleStyleTest {
     assertEquals(" \u00B7 ", symbols.separator());
   }
 
+  @Test
+  void banner_isBoldPink() {
+    assertEquals("Starting Berlioz 1.0", this.off.banner("Starting Berlioz 1.0"));
+    assertEquals("\u001B[1;38;5;205mStarting Berlioz 1.0\u001B[0m", this.on.banner("Starting Berlioz 1.0"));
+  }
+
+  @Test
+  void values_areLavender_orPlainWithoutColors() {
+    String message = StartupReport.code("berlioz.mode") + " = " + StartupReport.code("dev") + " (config)";
+    assertEquals("berlioz.mode = dev (config)", this.off.values(message));
+    assertEquals("berlioz.mode = dev (config)", ConsoleStyle.plain(message));
+    assertEquals("\u001B[38;5;147mberlioz.mode\u001B[0m = \u001B[38;5;147mdev\u001B[0m (config)", this.on.values(message));
+    assertEquals("no value", this.on.values("no value"));
+  }
+
+  @Test
+  void values_unbalancedMarkers_neverLeaveColorOn() {
+    assertEquals("\u001B[38;5;147mopen\u001B[0m", this.on.values("\u0001open"));
+    assertEquals("\u001B[38;5;147mtwice\u001B[0m", this.on.values("\u0001\u0001twice"));
+    assertEquals("closed", this.on.values("closed\u0002"));
+  }
+
 }

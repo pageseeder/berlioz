@@ -32,6 +32,10 @@ import org.jspecify.annotations.Nullable;
  * colors off.
  *
  * <p>Green is the bright variant, easier to read on dark backgrounds than the standard one.
+ * The banner (<code>Starting Berlioz</code>, <code>Stopping Berlioz</code>) is bold pink, and
+ * values marked with {@link StartupReport#code(Object)} are lavender; both use the 256-color
+ * palette, so that they do not depend on how the terminal theme maps magenta. These pastel
+ * shades are meant for dark backgrounds and have less contrast on light ones.
  *
  * <p>When colors are on and standard output can encode them, status markers are the symbols
  * <code>✓</code>, <code>!</code>, <code>✗</code> and <code>i</code> instead of <code>OK</code>,
@@ -46,12 +50,24 @@ final class ConsoleStyle {
    */
   static final String COLOR_PROPERTY = "berlioz.color";
 
+  /**
+   * Starts a value in a message; control characters cannot come from sanitized input.
+   */
+  static final char VALUE_START = '\u0001';
+
+  /**
+   * Ends a value in a message.
+   */
+  static final char VALUE_END = '\u0002';
+
   private static final String RESET = "\u001B[0m";
   private static final String GRAY = "\u001B[90m";
   private static final String RED = "\u001B[31m";
   private static final String GREEN = "\u001B[92m";
   private static final String YELLOW = "\u001B[33m";
   private static final String CYAN = "\u001B[96m";
+  private static final String PINK = "\u001B[1;38;5;205m";
+  private static final String LAVENDER = "\u001B[38;5;147m";
 
   private static final String SYMBOLS = "\u2713\u2717\u00B7";
 
@@ -159,6 +175,59 @@ final class ConsoleStyle {
    */
   String prefix(String prefix) {
     return this.enabled ? GRAY + prefix + RESET : prefix;
+  }
+
+  /**
+   * Returns the title of the banner, bold pink when colors are on.
+   *
+   * @param title The title, such as <code>Starting Berlioz 0.14.8</code>
+   * @return the title, with ANSI escape codes if enabled
+   */
+  String banner(String title) {
+    return color(PINK, title);
+  }
+
+  /**
+   * Returns the message with its marked values in lavender when colors are on, or without
+   * the markers otherwise.
+   *
+   * <p>A value left open is closed at the end of the message, so that the color never
+   * runs into the next line.
+   *
+   * @param message The message, with values marked by {@link StartupReport#code(Object)}
+   * @return the message, with ANSI escape codes if enabled
+   */
+  String values(String message) {
+    if (!this.enabled) return plain(message);
+    StringBuilder out = new StringBuilder(message.length() + 16);
+    boolean open = false;
+    for (int i = 0; i < message.length(); i++) {
+      char c = message.charAt(i);
+      if (c == VALUE_START || c == VALUE_END) {
+        if (open != (c == VALUE_START)) out.append(open ? RESET : LAVENDER);
+        open = c == VALUE_START;
+      } else {
+        out.append(c);
+      }
+    }
+    if (open) out.append(RESET);
+    return out.toString();
+  }
+
+  /**
+   * Returns the message without the markers of its values.
+   *
+   * @param message The message, with values marked by {@link StartupReport#code(Object)}
+   * @return the message without markers
+   */
+  static String plain(String message) {
+    if (message.indexOf(VALUE_START) < 0 && message.indexOf(VALUE_END) < 0) return message;
+    StringBuilder out = new StringBuilder(message.length());
+    for (int i = 0; i < message.length(); i++) {
+      char c = message.charAt(i);
+      if (c != VALUE_START && c != VALUE_END) out.append(c);
+    }
+    return out.toString();
   }
 
   /**
