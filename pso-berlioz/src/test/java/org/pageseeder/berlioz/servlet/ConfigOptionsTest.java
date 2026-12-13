@@ -30,18 +30,18 @@ import org.pageseeder.berlioz.servlet.StartupReport.Section;
 
 class ConfigOptionsTest {
 
-  private static List<String> report(String mode, Map<String, String> properties, Kind kind) {
+  private static List<String> report(Map<String, String> properties, Kind kind) {
     StartupReport report = new StartupReport("[BERLIOZ_INIT]", ConsoleLevel.NORMAL, new ConsoleStyle(false), line -> {});
-    ConfigOptions.report(report, mode, properties::get);
+    ConfigOptions.report(report, properties::get);
     return report.entries(Section.CONFIG).stream().filter(e -> e.kind() == kind)
         .map(StartupReport.Entry::message).collect(Collectors.toList());
   }
 
   @Test
   void defaults_noDetailNoWarning() {
-    assertEquals(List.of(), report("production", Map.of(), Kind.DETAIL));
-    assertEquals(List.of(), report("production", Map.of(), Kind.WARN));
-    List<String> verbose = report("production", Map.of(), Kind.VERBOSE);
+    assertEquals(List.of(), report(Map.of(), Kind.DETAIL));
+    assertEquals(List.of(), report(Map.of(), Kind.WARN));
+    List<String> verbose = report(Map.of(), Kind.VERBOSE);
     assertTrue(verbose.contains("berlioz.xslt.cache = manual (default)"), verbose.toString());
     // Deprecated options are not listed when they are not set
     assertFalse(verbose.stream().anyMatch(line -> line.startsWith("berlioz.xml.header.version")), verbose.toString());
@@ -50,38 +50,37 @@ class ConfigOptionsTest {
   @Test
   void deviations_areDetails() {
     Map<String, String> properties = Map.of("berlioz.xslt.cache", "auto", "berlioz.profile", "FALSE");
-    assertEquals(List.of("berlioz.xslt.cache = auto"), report("dev", properties, Kind.DETAIL));
-    assertTrue(report("dev", properties, Kind.VERBOSE).contains("berlioz.profile = FALSE (config)"));
+    assertEquals(List.of("berlioz.xslt.cache = auto"), report(properties, Kind.DETAIL));
+    assertTrue(report(properties, Kind.VERBOSE).contains("berlioz.profile = FALSE (config)"));
   }
 
   @Test
   void deprecatedOptionSet_isAWarning() {
-    List<String> warnings = report("dev", Map.of("berlioz.xml.header.version", "1.0"), Kind.WARN);
+    List<String> warnings = report(Map.of("berlioz.xml.header.version", "1.0"), Kind.WARN);
     assertEquals(List.of("berlioz.xml.header.version is deprecated since 0.14.0 and will be removed in 1.0"), warnings);
   }
 
   @Test
-  void relaxedSecurity_isAWarning() {
+  void relaxedSecurity_isInformation() {
     Map<String, String> properties = Map.of(
         "berlioz.errors.detail", "full",
         "berlioz.control.key", "s3cret",
         "berlioz.control.network", "lan",
         "berlioz.redirect.trust-forwarded-headers", "true");
-    List<String> warnings = report("production", properties, Kind.WARN);
-    // A control key is not a warning, even outside the dev mode
-    assertEquals(3, warnings.size(), warnings.toString());
-    assertFalse(warnings.toString().contains("berlioz.control.key"), warnings.toString());
-    assertTrue(warnings.get(0).startsWith("berlioz.errors.detail = full:"), warnings.toString());
+    assertEquals(List.of(), report(properties, Kind.WARN));
+    List<String> info = report(properties, Kind.INFO);
+    // A control key is not reported: it is the intended way to authorize control in production
+    assertEquals(3, info.size(), info.toString());
+    assertFalse(info.toString().contains("berlioz.control.key"), info.toString());
+    assertTrue(info.get(0).startsWith("berlioz.errors.detail = full:"), info.toString());
+    assertTrue(info.get(1).startsWith("berlioz.control.network = lan:"), info.toString());
+    // Options reported as information are not repeated as details
+    List<String> details = report(properties, Kind.DETAIL);
+    assertEquals(List.of("berlioz.control.key = (set)"), details);
     // The key is never printed
-    List<String> all = new ArrayList<>(warnings);
-    all.addAll(report("production", properties, Kind.DETAIL));
+    List<String> all = new ArrayList<>(info);
+    all.addAll(details);
     assertTrue(all.contains("berlioz.control.key = (set)"), all.toString());
     assertFalse(all.toString().contains("s3cret"), all.toString());
-  }
-
-  @Test
-  void controlSettings_inDevMode_areNotWarnings() {
-    Map<String, String> properties = Map.of("berlioz.control.key", "dev", "berlioz.control.network", "loopback");
-    assertEquals(List.of(), report("dev", properties, Kind.WARN));
   }
 }

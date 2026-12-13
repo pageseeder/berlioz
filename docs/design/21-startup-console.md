@@ -28,6 +28,7 @@ Replace `console(Phase, String)` with a small package-private helper that record
 | `ok(section, summary)` | The section succeeded; the summary carries its key facts |
 | `warn(section, message)` | Berlioz continues, but something should be looked at |
 | `fail(section, message)` | The section failed; the application will not work as configured |
+| `info(section, message)` | A deliberate choice to be aware of, such as a relaxed security default; shown at every level, not counted as a problem |
 | `detail(section, message)` | Supporting fact, shown at `normal` and `verbose` |
 | `verbose(section, message)` | Diagnostic fact, shown at `verbose` only |
 
@@ -43,8 +44,8 @@ The sections are fixed and appear in startup order: *Mode*, *AppData*, *Overlays
 ```
 
 - The section name is padded to a fixed-width column, which replaces the `----` trailers and makes the output readable without colors.
-- Status markers are fixed-width: `OK  `, `WARN`, `FAIL` in plain output; `✓`, `!`, `✗` when symbols are enabled (see below).
-- In color mode, only the status is colored (green, yellow, red); the prefix stays gray (theme 20), the section name and message stay in the default color. No bold or italic: italics, like faint text, are ignored by several consoles.
+- Status markers are fixed-width: `OK  `, `WARN`, `FAIL`, `INFO` in plain output; `✓`, `!`, `✗`, `i` when symbols are enabled (see below).
+- In color mode, the status and the section name are colored (bright green, yellow, red, bright cyan), so that normal lines stand out as much as problems; the prefix stays gray (theme 20) and the message stays in the default color. No bold or italic: italics, like faint text, are ignored by several consoles.
 
 ### First and last lines
 
@@ -64,12 +65,12 @@ A new option selects the amount of output:
 
 | Level | Shows |
 |---|---|
-| `quiet` | One summary line (version, mode, duration, problem count), then every warning and error |
+| `quiet` | One summary line (version, mode, duration, problem count), then every warning, error and `INFO` line |
 | `normal` (default) | The first line, the application base, one status line per section with its key facts, warnings, errors and the last line |
 | `verbose` | Everything in `normal`, plus every file looked at, where each setting came from, every option value, legacy overlay file counts and stack traces |
 | `legacy` (deprecated) | The 0.14.7 format, unchanged; removed in 1.0 |
 
-Errors and warnings are shown at every level. There is no silent level: a missing `services.xml` must never be invisible, and output can be discarded by redirecting standard output.
+Errors, warnings and `INFO` lines are shown at every level. There is no silent level: a missing `services.xml` must never be invisible, and output can be discarded by redirecting standard output.
 
 The option is read like `berlioz.mode` and `berlioz.logging`, before the first line is printed: servlet init-param `console`, context-param `berlioz.console`, system property `berlioz.console`, then environment variable `BERLIOZ_CONSOLE`. A missing or unknown value means `normal`; an unknown value is reported as a warning. It is not a `config.xml` option, because that file is loaded last.
 
@@ -84,10 +85,15 @@ At `normal`, *Overlays* lists each overlay by name and version on its status lin
 
 ### What the Config section reports
 
-At `normal`, *Config* reports the file used and the number of properties, then only the built-in options whose value differs from their default. Options that relax a security default are warnings, for example:
+At `normal`, *Config* reports the file used and the number of properties, then only the built-in options whose value differs from their default. Options that relax a security default are reported as `INFO`, in every mode, for example:
 
 - `berlioz.errors.detail` other than `minimal`
-- a non-empty `berlioz.control.key` or a `berlioz.control.network` other than `off` outside the `dev` mode
+- a `berlioz.control.network` other than `off`
+- `berlioz.redirect.trust-forwarded-headers=true`, which is safe only if every request passes through a proxy that overwrites the forwarded headers
+
+They are not repeated in the list of options that differ from their default. They are deliberate choices, typically for local development, so they are not counted as warnings, but they remain visible at every level: Berlioz does not guess from the mode name which environments are trusted. A `berlioz.control.key` is not reported: a strong key is the intended way to authorize control in production.
+
+Deprecated option values are not logged while the report is printed, since the report already lists them; they are logged when the configuration is reloaded.
 
 At `verbose`, every built-in option is listed with its value and origin. Deprecated options are reported as warnings when they are set, not printed when they are not.
 
@@ -97,7 +103,7 @@ At `normal`, an exception is one line: its type and message, then the message of
 
 ### Unicode symbols
 
-`✓` (U+2713), `✗` (U+2717) and `!` are used instead of `OK`, `FAIL` and `WARN` only when both are true:
+`✓` (U+2713), `✗` (U+2717), `!` and `i` are used instead of `OK`, `FAIL`, `WARN` and `INFO` only when both are true:
 
 - colors are on (`berlioz.color=always`, theme 20), so whatever started the JVM has decided that the console is interactive, and
 - the standard output charset can encode them (from `stdout.encoding`, `sun.stdout.encoding`, or the default charset on Java 11).
@@ -118,16 +124,16 @@ Otherwise the output stays ASCII. No new option controls this.
 [BERLIOZ_INIT] ✓ Logging     [webinf]/config/logback-dev.xml
 [BERLIOZ_INIT] ✓ Config      [webinf]/config/config-dev.xml (14 properties)
 [BERLIOZ_INIT]               berlioz.xslt.cache = auto
-[BERLIOZ_INIT] ! Config      berlioz.errors.detail = full: error responses include stack traces
+[BERLIOZ_INIT] i Config      berlioz.errors.detail = full: error responses include stack traces
 [BERLIOZ_INIT] ✓ Lifecycle   1 listener started
-[BERLIOZ_INIT] Started in 412 ms with 1 warning
+[BERLIOZ_INIT] Started in 412 ms
 ```
 
 The same startup at `quiet`, in plain output:
 
 ```
-[BERLIOZ_INIT] Berlioz 0.14.8 started in 412 ms (mode dev) with 1 warning
-[BERLIOZ_INIT] WARN Config      berlioz.errors.detail = full: error responses include stack traces
+[BERLIOZ_INIT] Berlioz 0.14.8 started in 412 ms (mode dev)
+[BERLIOZ_INIT] INFO Config      berlioz.errors.detail = full: error responses include stack traces
 ```
 
 ## Decisions
@@ -140,7 +146,7 @@ The same startup at `quiet`, in plain output:
 - **Symbols follow colors.** The starter that decides colors already knows the console is interactive; a separate switch would be a knob without a need. Words remain in plain output so `grep FAIL` keeps working and nothing relies on color alone. Emoji (`✅`, `❌`, `⚠️`) are not used: they are double-width and render inconsistently.
 - **No italics or bold for section names.** Support varies across consoles, and column alignment gives the same structure in every console, colored or not.
 - **"Overlay" means the JAR mechanism, and the old one is "legacy overlay".** This matches the overlays guide and ADR 0010. "Module" was considered and rejected: it is easily confused with Java modules (`module-info.java`) and with Gradle modules. Other terms ("plugin", "extension") suggest an API that overlays don't have.
-- **Report deviations, not a fixed list.** What differs from the defaults is what affects the application; relaxed security settings are warnings.
+- **Report deviations, not a fixed list.** What differs from the defaults is what affects the application; relaxed security settings are reported as `INFO` in every mode, not as warnings.
 - **A missing `config.xml` is a warning.** Berlioz runs on its defaults without one; a file that exists but cannot be loaded remains an error.
 - **Configuration validation is left to [theme 5](05-configuration-validation.md).** When it is implemented, requirement violations will be reported as *Config* warnings and errors using the kinds introduced here; nothing is reserved for them in 0.14.8.
 - **Services reports sources, not a service count.** The status line names the filesystem `services.xml` and the overlays that contribute services, which discovery already provides. Loading the registry at startup to count services is left to the admin diagnostics.

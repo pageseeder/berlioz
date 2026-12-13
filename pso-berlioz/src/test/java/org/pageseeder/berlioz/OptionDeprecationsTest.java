@@ -14,33 +14,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class OptionDeprecationsTest {
 
-  private static final String CONTROL_NETWORK_PROPERTY = BerliozOption.CONTROL_NETWORK.property();
-
   @Test
-  void testCheckAll_controlNetworkLoopback_warnsOnce() {
+  void testCheckAll_deprecatedValue_warnsOnce() {
     String output = captureStderr(() ->
-        OptionDeprecations.checkAll(Map.of(CONTROL_NETWORK_PROPERTY, "loopback")));
-    assertEquals(1, countOccurrences(output, CONTROL_NETWORK_PROPERTY));
+        OptionDeprecations.checkAll(Map.of("berlioz.xml.header.version", "0.9")));
+    assertEquals(1, countOccurrences(output, "berlioz.xml.header.version=0.9"));
   }
 
   @Test
-  void testCheckAll_controlNetworkLan_warnsOnce() {
+  void testCheckAll_controlNetworkLoopback_noWarning() {
+    // A deliberate development setting, not a deprecated one: the startup console reports it
     String output = captureStderr(() ->
-        OptionDeprecations.checkAll(Map.of(CONTROL_NETWORK_PROPERTY, "lan")));
-    assertEquals(1, countOccurrences(output, CONTROL_NETWORK_PROPERTY));
-  }
-
-  @Test
-  void testCheckAll_controlNetworkOff_noWarning() {
-    String output = captureStderr(() ->
-        OptionDeprecations.checkAll(Map.of(CONTROL_NETWORK_PROPERTY, "off")));
-    assertFalse(output.contains(CONTROL_NETWORK_PROPERTY));
-  }
-
-  @Test
-  void testCheckAll_controlNetworkNotConfigured_noWarning() {
-    String output = captureStderr(() -> OptionDeprecations.checkAll(Map.of()));
-    assertFalse(output.contains(CONTROL_NETWORK_PROPERTY));
+        OptionDeprecations.checkAll(Map.of(BerliozOption.CONTROL_NETWORK.property(), "loopback")));
+    assertFalse(output.contains(BerliozOption.CONTROL_NETWORK.property()));
   }
 
   private static int countOccurrences(String haystack, String needle) {

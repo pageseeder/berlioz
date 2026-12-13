@@ -94,9 +94,11 @@ class ConsoleStyleTest {
     assertEquals("OK   Mode", this.off.status(StartupReport.Kind.OK, "Mode"));
     assertEquals("WARN Mode", this.off.status(StartupReport.Kind.WARN, "Mode"));
     assertEquals("FAIL Mode", this.off.status(StartupReport.Kind.FAIL, "Mode"));
+    assertEquals("INFO Mode", this.off.status(StartupReport.Kind.INFO, "Mode"));
     assertEquals("\u001B[92mOK   Mode\u001B[0m", this.on.status(StartupReport.Kind.OK, "Mode"));
     ConsoleStyle symbols = new ConsoleStyle(true, true);
     assertEquals("\u001B[33m! Mode\u001B[0m", symbols.status(StartupReport.Kind.WARN, "Mode"));
+    assertEquals("\u001B[96mi Mode\u001B[0m", symbols.status(StartupReport.Kind.INFO, "Mode"));
     assertEquals(", ", this.on.separator());
     assertEquals(" \u00B7 ", symbols.separator());
   }

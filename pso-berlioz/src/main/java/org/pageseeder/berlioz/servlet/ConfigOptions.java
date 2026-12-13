@@ -15,7 +15,9 @@
  */
 package org.pageseeder.berlioz.servlet;
 
+import java.util.EnumSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
@@ -29,14 +31,14 @@ import org.pageseeder.berlioz.util.SafeStrings;
  * Reports the built-in options in the Config section of the startup console.
  *
  * <p>Options that differ from their default are details; every option, with its value and where
- * it came from, is listed at <code>verbose</code>. Options that relax a security default and
- * deprecated options that are set are warnings.
+ * it came from, is listed at <code>verbose</code>. Deprecated options that are set are warnings.
+ * Options that relax a security default are information, whatever the mode: they are
+ * deliberate choices, such as for local development, but should remain visible. They are not
+ * repeated as details, since the information already gives their value.
  *
  * @since 0.14.8
  */
 final class ConfigOptions {
-
-  private static final String DEV = "dev";
 
   private ConfigOptions() {
   }
@@ -45,20 +47,19 @@ final class ConfigOptions {
    * Reports the options of the loaded global settings.
    *
    * @param report Where to report the options
-   * @param mode   The Berlioz mode
    */
-  static void report(StartupReport report, String mode) {
-    report(report, mode, GlobalSettings::get);
+  static void report(StartupReport report) {
+    report(report, GlobalSettings::get);
   }
 
   /**
    * Reports the options.
    *
    * @param report     Where to report the options
-   * @param mode       The Berlioz mode
    * @param properties The value of each property, <code>null</code> when it is not set
    */
-  static void report(StartupReport report, String mode, Function<String, @Nullable String> properties) {
+  static void report(StartupReport report, Function<String, @Nullable String> properties) {
+    Set<BerliozOption> relaxed = reportRelaxedSecurity(report, properties);
     for (BerliozOption option : BerliozOption.values()) {
       String raw = properties.apply(option.property());
       String defaultValue = option.defaultTo().toString();
@@ -73,32 +74,38 @@ final class ConfigOptions {
         report.verbose(Section.CONFIG, line + " (default)");
       } else if (value.equalsIgnoreCase(defaultValue)) {
         report.verbose(Section.CONFIG, line + " (config)");
-      } else {
+      } else if (!relaxed.contains(option)) {
         report.detail(Section.CONFIG, line);
       }
     }
-    reportRelaxedSecurity(report, mode, properties);
   }
 
   /**
-   * Warns about each option that relaxes a security default.
+   * Reports each option that relaxes a security default as information.
+   *
+   * @return the options reported
    */
-  private static void reportRelaxedSecurity(StartupReport report, String mode, Function<String, @Nullable String> properties) {
+  private static Set<BerliozOption> reportRelaxedSecurity(StartupReport report, Function<String, @Nullable String> properties) {
+    Set<BerliozOption> relaxed = EnumSet.noneOf(BerliozOption.class);
     String detail = value(BerliozOption.ERROR_DETAIL, properties);
     if (!"minimal".equals(detail)) {
-      report.warn(Section.CONFIG, "berlioz.errors.detail = " + SafeStrings.forDiagnostic(detail)
+      relaxed.add(BerliozOption.ERROR_DETAIL);
+      report.info(Section.CONFIG, "berlioz.errors.detail = " + SafeStrings.forDiagnostic(detail)
           + ": error responses include exception details");
     }
-    // A control key is not a warning: a strong key is the intended way to authorize control in production
+    // A control key is not reported: a strong key is the intended way to authorize control in production
     String network = value(BerliozOption.CONTROL_NETWORK, properties);
-    if (!DEV.equals(mode) && ControlNetwork.parse(network) != ControlNetwork.OFF) {
-      report.warn(Section.CONFIG, "berlioz.control.network = " + SafeStrings.forDiagnostic(network)
-          + ": control parameters are authorized by client address outside the dev mode");
+    if (ControlNetwork.parse(network) != ControlNetwork.OFF) {
+      relaxed.add(BerliozOption.CONTROL_NETWORK);
+      report.info(Section.CONFIG, "berlioz.control.network = " + SafeStrings.forDiagnostic(network)
+          + ": control parameters are authorized by client address, unsafe behind a reverse proxy");
     }
     if ("true".equalsIgnoreCase(value(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS, properties))) {
-      report.warn(Section.CONFIG, "berlioz.redirect.trust-forwarded-headers = true: X-Forwarded-Host and"
+      relaxed.add(BerliozOption.REDIRECT_TRUST_FORWARDED_HEADERS);
+      report.info(Section.CONFIG, "berlioz.redirect.trust-forwarded-headers = true: X-Forwarded-Host and"
           + " X-Forwarded-Proto are trusted, so every request must pass through a proxy that overwrites them");
     }
+    return relaxed;
   }
 
   private static String value(BerliozOption option, Function<String, @Nullable String> properties) {

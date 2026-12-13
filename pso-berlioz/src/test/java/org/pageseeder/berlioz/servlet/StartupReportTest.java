@@ -56,6 +56,31 @@ class StartupReportTest {
   }
 
   @Test
+  void info_isAStatusLine_notCountedAsAProblem() {
+    StartupReport report = report(ConsoleLevel.NORMAL, new ConsoleStyle(false));
+    report.info(Section.CONFIG, "berlioz.control.network = loopback: control parameters are authorized by client address");
+    report.ok(Section.CONFIG, "[webinf]/config/config-local.xml (3 properties)");
+    report.flush(Section.CONFIG);
+    report.finish("Started in 1 ms", "summary");
+    assertEquals(0, report.warnings());
+    assertEquals(List.of(
+        P + " OK   Config      [webinf]/config/config-local.xml (3 properties)",
+        P + " INFO Config      berlioz.control.network = loopback: control parameters are authorized by client address",
+        P + " Started in 1 ms"), this.out);
+  }
+
+  @Test
+  void quiet_keepsInfo() {
+    StartupReport report = report(ConsoleLevel.QUIET, new ConsoleStyle(false));
+    report.ok(Section.CONFIG, "[webinf]/config/config-local.xml (3 properties)");
+    report.info(Section.CONFIG, "berlioz.errors.detail = full: error responses include exception details");
+    report.finish("Started", "Berlioz started");
+    assertEquals(List.of(
+        P + " Berlioz started",
+        P + " INFO Config      berlioz.errors.detail = full: error responses include exception details"), this.out);
+  }
+
+  @Test
   void verbose_includesVerboseDetails() {
     StartupReport report = report(ConsoleLevel.VERBOSE, new ConsoleStyle(false));
     sample(report);

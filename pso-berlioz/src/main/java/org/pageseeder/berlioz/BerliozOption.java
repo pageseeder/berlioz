@@ -618,7 +618,8 @@ public enum BerliozOption {
    * request, including external attackers' requests. {@code loopback} and {@code lan} are
    * dev-convenience settings, not production security settings, and must never be enabled on a
    * deployment where a same-host or otherwise untrusted-boundary reverse proxy is in front.
-   * Selecting {@code loopback} or {@code lan} logs a warning once at configuration load time.
+   * Selecting {@code loopback} or {@code lan} is reported in the <i>Config</i> section of the
+   * startup console.
    *
    * <p><b>Forwarding headers safety net:</b> as a mistake-catcher for exactly the case above
    * (a {@code loopback}/{@code lan} config left on by accident in staging/production), {@code

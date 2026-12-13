@@ -702,14 +702,15 @@ public final class GlobalSettings {
     // Resolve ${variable} and ${variable:default} tokens against system properties and env vars
     resolveVariables(properties);
     // Reset after loading
-    SETTINGS.set(properties);
+    boolean reload = SETTINGS.getAndSet(properties) != null;
     NODES.set(new ConcurrentHashMap<>());
     if (!failed) {
       DIAGNOSTICS.set(ConfigLoadDiagnostics.ready(Instant.now()));
     }
 
-    // Warn once per load for deprecated options explicitly set to a deprecated value
-    if (loaded) {
+    // Warn once per reload for options explicitly set to a deprecated value; at startup, the
+    // startup console reports them
+    if (loaded && reload) {
       OptionDeprecations.checkAll(properties);
     }
 

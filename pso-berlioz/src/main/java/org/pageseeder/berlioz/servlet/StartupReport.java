@@ -55,6 +55,12 @@ final class StartupReport {
     /** The section failed; the application will not work as configured. */
     FAIL,
 
+    /**
+     * A deliberate choice to be aware of, such as a setting that relaxes a security default;
+     * shown at every level, but not counted as a problem.
+     */
+    INFO,
+
     /** A supporting fact, shown at <code>normal</code> and <code>verbose</code>. */
     DETAIL,
 
@@ -285,6 +291,18 @@ final class StartupReport {
   }
 
   /**
+   * Reports a deliberate choice to be aware of, such as a setting that relaxes a security
+   * default. It is shown at every level, like a warning, but is not counted as one.
+   *
+   * @param section the section
+   * @param message the information
+   * @return the entry, to add details
+   */
+  Entry info(Section section, String message) {
+    return add(section, new Entry(Kind.INFO, message, null));
+  }
+
+  /**
    * Reports a supporting fact of the section, shown at <code>normal</code> and <code>verbose</code>.
    *
    * @param section the section
@@ -317,7 +335,7 @@ final class StartupReport {
   /**
    * Prints the sections, in the order given, and forgets them.
    *
-   * <p>At <code>quiet</code>, warnings and errors are kept until {@link #finish(String, String)}.
+   * <p>At <code>quiet</code>, warnings, errors and information are kept until {@link #finish(String, String)}.
    *
    * @param sections the sections that are complete
    */
@@ -334,7 +352,7 @@ final class StartupReport {
   /**
    * Prints the last line, with the outcome and the number of problems.
    *
-   * <p>At <code>quiet</code>, prints the summary line, then every warning and error.
+   * <p>At <code>quiet</code>, prints the summary line, then every warning, error and information.
    *
    * @param last    The last line at <code>normal</code> and <code>verbose</code>, such as <code>Started in 12 ms</code>
    * @param summary The summary line at <code>quiet</code>
@@ -402,7 +420,7 @@ final class StartupReport {
 
   /**
    * Renders a section: its status line first (the first OK line, or else the first problem),
-   * the details of the section, then its other warnings and errors.
+   * the details of the section, then its other warnings, errors and information.
    */
   private List<String> render(Section section, List<Entry> entries) {
     boolean quiet = this.level == ConsoleLevel.QUIET;
@@ -415,7 +433,7 @@ final class StartupReport {
     }
     if (primary == null) {
       for (Entry entry : entries) {
-        if (entry.kind == Kind.WARN || entry.kind == Kind.FAIL) {
+        if (isStatus(entry)) {
           primary = entry;
           break;
         }
@@ -431,9 +449,16 @@ final class StartupReport {
       }
     }
     for (Entry entry : entries) {
-      if (entry != primary && (entry.kind == Kind.WARN || entry.kind == Kind.FAIL)) status(section, entry, lines);
+      if (entry != primary && isStatus(entry)) status(section, entry, lines);
     }
     return lines;
+  }
+
+  /**
+   * @return whether the entry is printed as a status line after the details: a warning, an error or information
+   */
+  private static boolean isStatus(Entry entry) {
+    return entry.kind == Kind.WARN || entry.kind == Kind.FAIL || entry.kind == Kind.INFO;
   }
 
   private void status(Section section, Entry entry, List<String> lines) {

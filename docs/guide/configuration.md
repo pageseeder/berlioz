@@ -45,23 +45,23 @@ When it starts and stops, Berlioz prints a report on standard output, before log
 [BERLIOZ_INIT] OK   Logging     [webinf]/config/logback-dev.xml
 [BERLIOZ_INIT] OK   Config      [webinf]/config/config-dev.xml (14 properties)
 [BERLIOZ_INIT]                  berlioz.xslt.cache = auto
-[BERLIOZ_INIT] WARN Config      berlioz.errors.detail = full: error responses include exception details
+[BERLIOZ_INIT] INFO Config      berlioz.errors.detail = full: error responses include exception details
 [BERLIOZ_INIT] OK   Lifecycle   1 listener started
-[BERLIOZ_INIT] Started in 412 ms with 1 warning
+[BERLIOZ_INIT] Started in 412 ms
 ```
 
-`WARN` means that Berlioz continues but something should be looked at, such as a deprecated option or a setting that relaxes a security default. `FAIL` means that the application will not work as configured, such as a missing service configuration. The *Config* section lists the built-in options that differ from their default.
+`WARN` means that Berlioz continues but something should be looked at, such as a deprecated option. `INFO` reports a deliberate choice to be aware of, such as a setting that relaxes a security default for local development; it is reported in every mode but is not counted as a warning. `FAIL` means that the application will not work as configured, such as a missing service configuration. The *Config* section lists the built-in options that differ from their default.
 
 The amount of output is set with `berlioz.console`:
 
 | Value | Shows |
 |---|---|
-| `quiet` | One summary line, then every warning and error |
-| `normal` (default) | One status line per section with its key facts, warnings and errors |
+| `quiet` | One summary line, then every warning, error and `INFO` line |
+| `normal` (default) | One status line per section with its key facts, warnings, errors and `INFO` lines |
 | `verbose` | Also every file looked at, every built-in option with its origin, and stack traces |
 | `legacy` | The 0.14.7 text, unchanged. Deprecated, removed in 1.0 |
 
-Warnings and errors are shown at every level. The first source that defines the option is used:
+Warnings, errors and `INFO` lines are shown at every level. The first source that defines the option is used:
 
 1. Servlet init parameter `console`;
 2. Context parameter `berlioz.console`;
@@ -72,7 +72,7 @@ An unknown value prints a warning and `normal` is used. The option is not read f
 
 ### Console colors
 
-Berlioz colors the startup and shutdown report when the `berlioz.color` system property is `always`: the status is green (`OK`), yellow (`WARN`) or red (`FAIL`), and so is the last line, depending on the outcome. When standard output can encode them, the statuses are the symbols `✓`, `!` and `✗`, and the facts on the first line are separated by `·`. Any other value, or no value, means `never`, and a non-empty `NO_COLOR` environment variable turns colors off.
+Berlioz colors the startup and shutdown report when the `berlioz.color` system property is `always`: the status and section name are green (`OK`), yellow (`WARN`), red (`FAIL`) or bright cyan (`INFO`), and the last line is green, yellow or red, depending on the outcome. When standard output can encode them, the statuses are the symbols `✓`, `!`, `✗` and `i`, and the facts on the first line are separated by `·`. Any other value, or no value, means `never`, and a non-empty `NO_COLOR` environment variable turns colors off.
 
 Berlioz cannot tell whether the console shows colors, so whatever starts the server decides: the berlioz-dev Gradle plugin sets `-Dberlioz.color=always` when its console supports colors. Production servers and tests need no setting. When Berlioz applies its own console logging, because no logging configuration file loads, it colors the level and logger name as well; an application's own logging configuration can use the property too (see [logging](logging.md#colors-in-development)).
 

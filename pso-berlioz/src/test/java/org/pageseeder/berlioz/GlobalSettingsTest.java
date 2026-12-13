@@ -15,7 +15,12 @@
  */
 package org.pageseeder.berlioz;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -248,6 +253,29 @@ final class GlobalSettingsTest {
     // Reload again; back to default
     GlobalSettings.load();
     Assertions.assertEquals("jdbc:postgresql://localhost/default", GlobalSettings.get("database.url"));
+  }
+
+  @Test
+  void testLoad_DeprecatedValueLoggedOnReloadOnly(@TempDir File webinf) throws IOException {
+    File config = new File(webinf, "config");
+    Assertions.assertTrue(config.mkdirs());
+    Files.writeString(new File(config, "config.properties").toPath(), "berlioz.xml.header.version=0.9\n");
+    GlobalSettings.setup(InitEnvironment.create(webinf).mode("default"));
+    // The startup console reports deprecated options on the first load
+    Assertions.assertFalse(captureStderr(GlobalSettings::load).contains("berlioz.xml.header.version"));
+    Assertions.assertTrue(captureStderr(GlobalSettings::load).contains("berlioz.xml.header.version"));
+  }
+
+  private static String captureStderr(Runnable action) {
+    PrintStream original = System.err;
+    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+    System.setErr(new PrintStream(buffer, true, StandardCharsets.UTF_8));
+    try {
+      action.run();
+    } finally {
+      System.setErr(original);
+    }
+    return buffer.toString(StandardCharsets.UTF_8);
   }
 
   @Test

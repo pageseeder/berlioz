@@ -1227,7 +1227,7 @@ public abstract class AppInitializer {
       report.legacy("Config: XML Header Version = "+GlobalSettings.get(BerliozOption.XML_HEADER_VERSION));
       report.legacy("Config: OK ----------------------------------------------------");
       report.ok(Section.CONFIG, String.join(", ", files) + " (" + count + (count == 1 ? " property)" : " properties)"));
-      ConfigOptions.report(report, mode);
+      ConfigOptions.report(report);
     } else {
       report.legacy("(!) Unable to load global settings ");
       report.legacy("Config: FAIL --------------------------------------------------");
