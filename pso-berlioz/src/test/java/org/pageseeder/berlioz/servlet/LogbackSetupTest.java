@@ -150,6 +150,28 @@ final class LogbackSetupTest {
     assertTrue(this.console.contains("(!) Logging: config/logback-dev.xml loaded with errors, the logging configuration may be incomplete or not applied"));
   }
 
+  @Test
+  void testProblemsAndFailures_areSafeToPrint() throws IOException {
+    File broken = write("logback-dev.xml", "<configuration>"
+        + "<appender name='X' class='com.example.No&#9;Such https://user:s3cret@example.org'/>"
+        + "<root level='WARN'><appender-ref ref='X'/></root></configuration>");
+    File malformed = write("logback.xml", "<configuration><unclosed&#9;");
+
+    LogbackSetup.Result result = configure(broken, malformed);
+
+    for (LogbackSetup.Attempt attempt : result.attempts()) {
+      for (String text : attempt.problems()) assertSafe(text);
+      if (attempt.failure() != null) assertSafe(attempt.failure());
+    }
+    assertTrue(result.attempts().get(0).problems().stream().anyMatch(p -> p.contains("com.example.No Such")),
+        result.attempts().get(0).problems().toString());
+  }
+
+  private static void assertSafe(String text) {
+    assertTrue(text.chars().noneMatch(Character::isISOControl), text);
+    assertFalse(text.contains("s3cret"), text);
+  }
+
   private LogbackSetup.Result configure(File... candidates) {
     return LogbackSetup.configure(this.context, Arrays.asList(candidates), file -> "config/" + file.getName(), this.console::add);
   }

@@ -154,6 +154,19 @@ final class StartupConsoleTest {
   }
 
   @Test
+  void invalidConfigFolder_isNotPrintedRaw_andDefaultIsUsed() throws IOException {
+    AppInitializer initializer = StartupConsoleFixtures.servletParameters(this.root,
+        Map.of("config", "x\u001b[31m\nforged"));
+
+    String console = capture(this.root, "INIT", initializer::init);
+
+    assertTrue(console.contains("FAIL Config      config folder name 'x [31m forged' is invalid;"
+        + " only alphanumerics and underscores are allowed; using config"), console);
+    assertTrue(console.contains("OK   Services    [webinf]/config/services.xml"), console);
+    assertTrue(console.chars().noneMatch(c -> c == 0x1b), console);
+  }
+
+  @Test
   void verbose_servletParameters() throws IOException {
     AppInitializer initializer = StartupConsoleFixtures.servletParameters(this.root, Map.of("console", "verbose"));
 

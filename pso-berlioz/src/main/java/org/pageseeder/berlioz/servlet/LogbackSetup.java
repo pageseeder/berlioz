@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
+import org.pageseeder.berlioz.util.SafeStrings;
 import org.slf4j.ILoggerFactory;
 
 import ch.qos.logback.classic.Level;
@@ -248,7 +249,7 @@ final class LogbackSetup {
     int highest = Status.INFO;
     for (Status status : context.getStatusManager().getCopyOfStatusList()) {
       if (status.getLevel() >= Status.WARN && !previous.contains(status)) {
-        problems.add(toString(status));
+        problems.add(SafeStrings.forDiagnostic(toString(status)));
         highest = Math.max(highest, status.getLevel());
       }
     }
@@ -260,12 +261,13 @@ final class LogbackSetup {
     } else {
       outcome = Outcome.LOADED;
     }
-    report(context, name, outcome, problems, failure, console);
-    return new Attempt(file, outcome, problems, failure != null ? describe(failure) : null);
+    String description = failure != null ? SafeStrings.forDiagnostic(describe(failure)) : null;
+    report(name, outcome, problems, description, context, console);
+    return new Attempt(file, outcome, problems, description);
   }
 
-  private static void report(LoggerContext context, String name, Outcome outcome, List<String> problems,
-      @Nullable JoranException failure, Consumer<String> console) {
+  private static void report(String name, Outcome outcome, List<String> problems, @Nullable String failure,
+      LoggerContext context, Consumer<String> console) {
     if (outcome == Outcome.FAILED) {
       console.accept(CONSOLE_PREFIX + name + " could not be loaded: " + failure);
     } else if (outcome == Outcome.LOADED_WITH_ERRORS) {

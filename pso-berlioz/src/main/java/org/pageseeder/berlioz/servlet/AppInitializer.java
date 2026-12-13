@@ -597,12 +597,18 @@ public abstract class AppInitializer {
     Setting setting = getConfigFolder();
     String configFolder = setting != null ? setting.value() : InitEnvironment.DEFAULT_CONFIG_DIRECTORY;
     if (setting != null) this.report.legacy(setting.legacy());
+    // Reject names with unsafe characters to prevent path traversal, and use the default instead
+    if (!configFolder.matches("^\\w+$")) {
+      String message = "Config folder name '" + SafeStrings.forDiagnostic(configFolder)
+          + "' is invalid; only alphanumerics and underscores are allowed.";
+      this.report.legacy("(!) Unable to setup application config folder");
+      this.report.legacy("(!) " + message);
+      this.report.fail(Section.CONFIG, "config folder name '" + SafeStrings.forDiagnostic(configFolder)
+          + "' is invalid; only alphanumerics and underscores are allowed; using "
+          + StartupReport.code(InitEnvironment.DEFAULT_CONFIG_DIRECTORY));
+      return InitEnvironment.DEFAULT_CONFIG_DIRECTORY;
+    }
     try {
-      // Reject names with unsafe characters to prevent path traversal
-      if (!configFolder.matches("^\\w+$")) {
-        throw new IOException("Config folder name '"+configFolder+"' is invalid; only alphanumerics and underscores are allowed.");
-      }
-
       File config = new File(webinf, configFolder);
 
       // Verify the resolved path stays within WEB-INF
@@ -625,8 +631,8 @@ public abstract class AppInitializer {
 
     } catch (IOException ex) {
       this.report.legacy("(!) Unable to setup application config folder");
-      this.report.legacy("(!) "+ex.getMessage());
-      this.report.fail(Section.CONFIG, withoutPeriod(String.valueOf(ex.getMessage())));
+      this.report.legacy("(!) "+SafeStrings.forDiagnostic(String.valueOf(ex.getMessage())));
+      this.report.fail(Section.CONFIG, reason(ex));
     }
 
     // Set and return application data folder that was set
@@ -661,18 +667,19 @@ public abstract class AppInitializer {
       } else if (!appData.isDirectory()) throw new IOException("The specified appdata folder "+appData+" is not a directory.");
 
       // Report
-      this.report.legacy("AppData: '"+appData.getAbsolutePath()+"'");
+      String path = SafeStrings.forDiagnostic(appData.getAbsolutePath());
+      this.report.legacy("AppData: '"+path+"'");
       this.report.legacy("AppData: OK ---------------------------------------------------");
-      StartupReport.Entry entry = this.report.ok(Section.APPDATA, appData.getAbsolutePath() + " (" + setting.origin() + ")");
+      StartupReport.Entry entry = this.report.ok(Section.APPDATA, path + " (" + setting.origin() + ")");
       if (created) entry.verbose("created");
       return appData;
 
     } catch (IOException ex) {
       this.report.legacy("(!) Unable to setup application data folder");
-      this.report.legacy("(!) "+ex.getMessage());
+      this.report.legacy("(!) "+SafeStrings.forDiagnostic(String.valueOf(ex.getMessage())));
       this.report.legacy("AppData: FAIL --------------------------------------------------");
       this.report.fail(Section.APPDATA, "cannot use the application data folder from " + setting.origin()
-          + ", using [webinf]: " + withoutPeriod(String.valueOf(ex.getMessage())));
+          + ", using [webinf]: " + reason(ex));
       return null;
     }
   }
@@ -710,7 +717,7 @@ public abstract class AppInitializer {
     }
     // Validate mode is safe for use in file paths
     if (!mode.matches("^[a-zA-Z0-9_-]+$")) {
-      this.report.legacy("(!) Mode '"+mode+"' contains invalid characters; defaulting to "+InitEnvironment.DEFAULT_MODE);
+      this.report.legacy("(!) Mode '"+SafeStrings.forDiagnostic(mode)+"' contains invalid characters; defaulting to "+InitEnvironment.DEFAULT_MODE);
       this.report.warn(Section.MODE, "the mode from " + origin + " contains invalid characters; using "
           + StartupReport.code(InitEnvironment.DEFAULT_MODE));
       mode = InitEnvironment.DEFAULT_MODE;
@@ -803,7 +810,7 @@ public abstract class AppInitializer {
         report.legacy("Overlays: '"+f.getName()+"' - "+count+" files unpacked");
         entry.verbose(StartupReport.plural(count, "file") + " unpacked");
       } catch (IOException ex) {
-        report.legacy("(!) Unable to unpack overlay: "+ex.getMessage());
+        report.legacy("(!) Unable to unpack overlay: "+SafeStrings.forDiagnostic(String.valueOf(ex.getMessage())));
         report.warn(Section.OVERLAYS, "cannot unpack the legacy overlay " + StartupReport.code(f.getName()), ex);
       }
     }
@@ -1086,7 +1093,7 @@ public abstract class AppInitializer {
       return result.isConfigured();
     } catch (LinkageError error) {
       report.legacy("(!) Logging: unsupported logback version, logging configuration files ignored");
-      report.legacy(error.toString());
+      report.legacy(SafeStrings.forDiagnostic(error.toString()));
       report.warn(Section.LOGGING, "unsupported logback version, logging configuration files ignored", error);
       recordIgnored(candidates, context);
       return false;
@@ -1265,20 +1272,20 @@ public abstract class AppInitializer {
       problem = "class does not implement LifecycleListener";
     } catch (IllegalAccessException ex) {
       this.report.legacy("Lifecycle: (!) Unable to access lifecycle listener:");
-      this.report.legacy("  "+ex.getMessage());
+      this.report.legacy("  "+SafeStrings.forDiagnostic(String.valueOf(ex.getMessage())));
       problem = "constructor not accessible";
     } catch (InstantiationException ex) {
       this.report.legacy("Lifecycle: (!) Unable to instantiate lifecycle listener:");
-      this.report.legacy("  "+ex.getMessage());
+      this.report.legacy("  "+SafeStrings.forDiagnostic(String.valueOf(ex.getMessage())));
       problem = "class cannot be instantiated";
     } catch (NoSuchMethodException ex) {
       this.report.legacy("Lifecycle: (!) Unable to find no-arg constructor for lifecycle listener:");
-      this.report.legacy("  "+ex.getMessage());
+      this.report.legacy("  "+SafeStrings.forDiagnostic(String.valueOf(ex.getMessage())));
       problem = "no constructor without arguments";
     } catch (InvocationTargetException ex) {
       this.report.legacy("Lifecycle: (!) Unable to instantiate lifecycle listener:");
       Throwable cause = ex.getCause();
-      this.report.legacy("  "+(cause != null ? cause.getMessage() : ex.getMessage()));
+      this.report.legacy("  "+SafeStrings.forDiagnostic(String.valueOf(cause != null ? cause.getMessage() : ex.getMessage())));
       this.report.fail(Section.LIFECYCLE, "cannot create listener " + StartupReport.code(listenerClass), cause != null ? cause : ex);
     }
     if (problem != null) {
@@ -1372,7 +1379,12 @@ public abstract class AppInitializer {
   /**
    * Returns a message of the legacy console in the style of the new one: lower case, without a final period.
    */
-  private static String withoutPeriod(String message) {
+  /**
+   * Returns the message of an exception as the reason of a report line: safe to print, without a
+   * final period and starting in lowercase.
+   */
+  private static String reason(Exception ex) {
+    String message = SafeStrings.forDiagnostic(String.valueOf(ex.getMessage()));
     String text = message.endsWith(".") ? message.substring(0, message.length() - 1) : message;
     return text.isEmpty() ? text : Character.toLowerCase(text.charAt(0)) + text.substring(1);
   }
@@ -1383,13 +1395,13 @@ public abstract class AppInitializer {
   }
 
   private static void legacyException(StartupReport report, Exception ex) {
-    report.legacy(ex.toString());
+    report.legacy(SafeStrings.forDiagnostic(ex.toString()));
     for (StackTraceElement el : ex.getStackTrace()) {
       report.legacy("    at " + el);
     }
     Throwable cause = ex.getCause();
     if (cause != null) {
-      report.legacy("Caused by: " + cause);
+      report.legacy("Caused by: " + SafeStrings.forDiagnostic(cause.toString()));
     }
   }
 
