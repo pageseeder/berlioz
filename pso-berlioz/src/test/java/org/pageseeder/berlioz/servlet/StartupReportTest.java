@@ -151,12 +151,12 @@ class StartupReportTest {
   @Test
   void withoutPrimary_firstProblemComesFirst() {
     StartupReport report = report(ConsoleLevel.NORMAL, new ConsoleStyle(false));
-    report.fail(Section.LOGGING, "a.xml could not be loaded");
+    report.fail(Section.LOGGING, "cannot load a.xml");
     report.detail(Section.LOGGING, "logging to the console");
     report.warn(Section.LOGGING, "b.xml ignored");
     report.flush(Section.LOGGING);
     assertEquals(List.of(
-        P + " FAIL Logging     a.xml could not be loaded",
+        P + " FAIL Logging     cannot load a.xml",
         P + "                  logging to the console",
         P + " WARN Logging     b.xml ignored"), this.out);
   }

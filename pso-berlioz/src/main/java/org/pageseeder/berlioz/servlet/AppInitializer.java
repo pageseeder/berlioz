@@ -599,55 +599,69 @@ public abstract class AppInitializer {
     if (setting != null) this.report.legacy(setting.legacy());
     // Reject names with unsafe characters to prevent path traversal, and use the default instead
     if (!configFolder.matches("^\\w+$")) {
-      return rejectConfigFolder("Config folder name '" + SafeStrings.forDiagnostic(configFolder)
-          + "' is invalid; only alphanumerics and underscores are allowed");
+      String name = SafeStrings.forDiagnostic(configFolder);
+      return rejectConfigFolder("Config folder name '" + name + "' is invalid; only alphanumerics and underscores are allowed",
+          "invalid config folder name " + StartupReport.code(name) + ", expected letters, digits and underscores");
     }
+    File config = new File(webinf, configFolder);
+    String label = "[webinf]/" + configFolder;
+    boolean inside;
     try {
-      File config = new File(webinf, configFolder);
-
-      // Verify the resolved path stays within WEB-INF, such as through a symbolic link
-      if (!config.getCanonicalPath().startsWith(webinf.getCanonicalPath() + File.separator)) {
-        String message = "Config folder '" + configFolder + "' resolves outside the WEB-INF directory";
-        // There is no other folder to use instead of the default one
-        if (!InitEnvironment.DEFAULT_CONFIG_DIRECTORY.equals(configFolder)) return rejectConfigFolder(message);
-        throw new IOException(message + ".");
-      }
-
-      // Check directory
-      if (!config.exists()) {
-        throw new IOException("The specified config folder '/WEB-INF/"+configFolder+"' does not exist.");
-      } else if (!config.isDirectory()) {
-        throw new IOException("The specified config folder '/WEB-INF/"+configFolder+"' is not a directory.");
-      }
-
-      // Report
-      this.report.legacy("Config folder: Using '"+configFolder+"'");
-      if (setting != null) {
-        this.report.detail(Section.CONFIG, "config folder [webinf]/" + configFolder + " (" + setting.origin() + ")");
-      }
-
+      inside = config.getCanonicalPath().startsWith(webinf.getCanonicalPath() + File.separator);
     } catch (IOException ex) {
-      this.report.legacy("(!) Unable to setup application config folder");
-      this.report.legacy("(!) "+SafeStrings.forDiagnostic(String.valueOf(ex.getMessage())));
-      this.report.fail(Section.CONFIG, reason(ex));
+      return configFolderProblem(configFolder, SafeStrings.forDiagnostic(String.valueOf(ex.getMessage())),
+          "cannot resolve the config folder " + label + ": " + reason(ex));
     }
-
-    // Set and return application data folder that was set
+    // Verify the resolved path stays within WEB-INF, such as through a symbolic link
+    if (!inside) {
+      String legacy = "Config folder '" + configFolder + "' resolves outside the WEB-INF directory";
+      String message = "config folder " + label + " resolves outside WEB-INF";
+      // There is no other folder to use instead of the default one
+      if (!InitEnvironment.DEFAULT_CONFIG_DIRECTORY.equals(configFolder)) return rejectConfigFolder(legacy, message);
+      return configFolderProblem(configFolder, legacy + ".", message);
+    }
+    if (!config.exists()) {
+      return configFolderProblem(configFolder, "The specified config folder '/WEB-INF/" + configFolder + "' does not exist.",
+          "config folder " + label + " does not exist");
+    }
+    if (!config.isDirectory()) {
+      return configFolderProblem(configFolder, "The specified config folder '/WEB-INF/" + configFolder + "' is not a directory.",
+          "config folder " + label + " is not a directory");
+    }
+    this.report.legacy("Config folder: Using '"+configFolder+"'");
+    if (setting != null) {
+      this.report.detail(Section.CONFIG, "config folder " + label + " (" + setting.origin() + ")");
+    }
     return configFolder;
+  }
+
+  /**
+   * Reports that the config folder cannot be used and returns it all the same, as there is no other to use.
+   *
+   * @param folder  The config folder
+   * @param legacy  The line of the legacy console, safe to print
+   * @param message The report line, safe to print
+   * @return the config folder
+   */
+  private String configFolderProblem(String folder, String legacy, String message) {
+    this.report.legacy("(!) Unable to setup application config folder");
+    this.report.legacy("(!) " + legacy);
+    this.report.fail(Section.CONFIG, message);
+    return folder;
   }
 
   /**
    * Reports that the config folder cannot be used and returns the default one instead.
    *
-   * @param message Why the config folder cannot be used, safe to print, without a final period
+   * @param legacy  Why the config folder cannot be used on the legacy console, safe to print, without a final period
+   * @param message Why the config folder cannot be used, safe to print
    * @return the default config folder
    */
-  private String rejectConfigFolder(String message) {
+  private String rejectConfigFolder(String legacy, String message) {
     String folder = InitEnvironment.DEFAULT_CONFIG_DIRECTORY;
     this.report.legacy("(!) Unable to setup application config folder");
-    this.report.legacy("(!) " + message + "; using '" + folder + "'");
-    this.report.fail(Section.CONFIG, Character.toLowerCase(message.charAt(0)) + message.substring(1)
-        + "; using " + StartupReport.code(folder));
+    this.report.legacy("(!) " + legacy + "; using '" + folder + "'");
+    this.report.fail(Section.CONFIG, message + "; using " + StartupReport.code(folder));
     return folder;
   }
 
@@ -669,6 +683,7 @@ public abstract class AppInitializer {
     this.report.legacy(setting.legacy());
     try {
       File appData = new File(setting.value()).getCanonicalFile();
+      String path = SafeStrings.forDiagnostic(appData.getAbsolutePath());
       boolean created = false;
 
       // Check (and create) directory
@@ -676,10 +691,11 @@ public abstract class AppInitializer {
         Files.createDirectories(appData.toPath());
         this.report.legacy("AppData: created specified appdata folder");
         created = true;
-      } else if (!appData.isDirectory()) throw new IOException("The specified appdata folder "+appData+" is not a directory.");
+      } else if (!appData.isDirectory()) {
+        return appDataProblem(setting, "The specified appdata folder " + path + " is not a directory.", path + " is not a directory");
+      }
 
       // Report
-      String path = SafeStrings.forDiagnostic(appData.getAbsolutePath());
       this.report.legacy("AppData: '"+path+"'");
       this.report.legacy("AppData: OK ---------------------------------------------------");
       StartupReport.Entry entry = this.report.ok(Section.APPDATA, path + " (" + setting.origin() + ")");
@@ -687,13 +703,25 @@ public abstract class AppInitializer {
       return appData;
 
     } catch (IOException ex) {
-      this.report.legacy("(!) Unable to setup application data folder");
-      this.report.legacy("(!) "+SafeStrings.forDiagnostic(String.valueOf(ex.getMessage())));
-      this.report.legacy("AppData: FAIL --------------------------------------------------");
-      this.report.fail(Section.APPDATA, "cannot use the application data folder from " + setting.origin()
-          + ", using [webinf]: " + reason(ex));
-      return null;
+      return appDataProblem(setting, SafeStrings.forDiagnostic(String.valueOf(ex.getMessage())), reason(ex));
     }
+  }
+
+  /**
+   * Reports that the application data folder cannot be used, so that <code>/WEB-INF</code> is used instead.
+   *
+   * @param setting The setting of the application data folder
+   * @param legacy  The line of the legacy console, safe to print
+   * @param reason  Why the folder cannot be used, safe to print
+   * @return always <code>null</code>
+   */
+  private @Nullable File appDataProblem(Setting setting, String legacy, String reason) {
+    this.report.legacy("(!) Unable to setup application data folder");
+    this.report.legacy("(!) " + legacy);
+    this.report.legacy("AppData: FAIL --------------------------------------------------");
+    this.report.fail(Section.APPDATA, "cannot use the application data folder from " + setting.origin()
+        + ": " + reason + "; using [webinf]");
+    return null;
   }
 
   // Berlioz mode
@@ -724,7 +752,7 @@ public abstract class AppInitializer {
       } else {
         this.report.legacy("Mode: defaulting to "+InitEnvironment.DEFAULT_MODE);
         mode = InitEnvironment.DEFAULT_MODE;
-        origin = "no mode specified";
+        origin = "default";
       }
     }
     // Validate mode is safe for use in file paths
@@ -733,7 +761,7 @@ public abstract class AppInitializer {
       this.report.warn(Section.MODE, "the mode from " + origin + " contains invalid characters; using "
           + StartupReport.code(InitEnvironment.DEFAULT_MODE));
       mode = InitEnvironment.DEFAULT_MODE;
-      origin = "invalid mode replaced";
+      origin = "default";
     }
     // Report
     this.report.legacy("Mode: '"+mode+"'");
@@ -879,7 +907,7 @@ public abstract class AppInitializer {
       report.legacy("(!) Service configuration discovery failed; see server logs");
       legacyException(report, ex);
       report.legacy("Services: FAIL ------------------------------------------------");
-      report.fail(Section.SERVICES, "service configuration discovery failed", ex);
+      report.fail(Section.SERVICES, "cannot discover the service configuration", ex);
       return;
     }
 
@@ -1106,7 +1134,7 @@ public abstract class AppInitializer {
     } catch (LinkageError error) {
       report.legacy("(!) Logging: unsupported logback version, logging configuration files ignored");
       report.legacy(SafeStrings.forDiagnostic(error.toString()));
-      report.warn(Section.LOGGING, "unsupported logback version, logging configuration files ignored", error);
+      report.warn(Section.LOGGING, "unsupported logback version; logging configuration files ignored", error);
       recordIgnored(candidates, context);
       return false;
     }
@@ -1126,7 +1154,7 @@ public abstract class AppInitializer {
     File loaded = result.loaded();
     if (result.consoleDefault()) {
       context.recorder.consoleDefault();
-      report.detail(Section.LOGGING, "no logback file could be loaded, logging to the console at INFO level");
+      report.detail(Section.LOGGING, "no logback file loaded; using console logging at INFO level");
     } else if (loaded != null) {
       context.recorder.configured(LOGBACK, loaded);
     }
@@ -1136,7 +1164,7 @@ public abstract class AppInitializer {
   private static StartupReport.@Nullable Entry reportAttempt(LogbackSetup.Attempt attempt, String label, StartupReport report) {
     switch (attempt.outcome()) {
       case FAILED:
-        return report.fail(Section.LOGGING, label + " could not be loaded: " + attempt.failure());
+        return report.fail(Section.LOGGING, "cannot load " + label + ": " + attempt.failure());
       case LOADED_WITH_ERRORS:
         return report.warn(Section.LOGGING, label + " loaded with errors; the logging configuration may be incomplete or not applied");
       case LOADED:
@@ -1185,13 +1213,13 @@ public abstract class AppInitializer {
       report.legacy("(!) Logging: attempt to load Log4j configuration failed!");
       report.legacy("(!) Logging: Log4j could not be found on classpath!");
       context.candidate(LOG4J, configuration, "failed", List.of(), "Log4j could not be found on the classpath");
-      report.fail(Section.LOGGING, name + " could not be loaded: Log4j is not on the classpath");
+      report.fail(Section.LOGGING, "cannot load " + name + ": Log4j is not on the classpath");
     } catch (Exception ex) {
       report.legacy("(!) Logging: attempt to load Log4j configuration failed!");
       legacyException(report, ex);
       Throwable cause = ex instanceof InvocationTargetException && ex.getCause() != null ? ex.getCause() : ex;
       context.candidate(LOG4J, configuration, "failed", List.of(), cause.toString());
-      report.fail(Section.LOGGING, name + " could not be loaded", cause);
+      report.fail(Section.LOGGING, "cannot load " + name, cause);
     }
     return false;
   }
@@ -1255,7 +1283,7 @@ public abstract class AppInitializer {
     } else {
       report.legacy("(!) Unable to load global settings ");
       report.legacy("Config: FAIL --------------------------------------------------");
-      report.fail(Section.CONFIG, "unable to load " + String.join(", ", files));
+      report.fail(Section.CONFIG, "cannot load " + String.join(", ", files));
     }
   }
 

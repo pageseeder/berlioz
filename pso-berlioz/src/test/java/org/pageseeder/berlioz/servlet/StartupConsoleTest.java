@@ -88,12 +88,12 @@ final class StartupConsoleTest {
     assertEquals(lines(
         "Starting Berlioz <version>, Java <java>",
         "Application base: <root>/WEB-INF",
-        "OK   Mode        default (no mode specified)",
+        "OK   Mode        default (default)",
         "OK   AppData     [webinf] (default)",
         "OK   Overlays    none",
         "FAIL Services    no service configuration: [webinf]/config/services.xml not found and no overlay provides one",
         "OK   Logging     no configuration file, simple uses its own configuration",
-        "FAIL Config      the specified config folder '/WEB-INF/config' does not exist",
+        "FAIL Config      config folder [webinf]/config does not exist",
         "WARN Config      no config.xml, config.properties, config-default.xml or config-default.properties;"
             + " using the defaults",
         "OK   Lifecycle   no listeners",
@@ -160,8 +160,8 @@ final class StartupConsoleTest {
 
     String console = capture(this.root, "INIT", initializer::init);
 
-    assertTrue(console.contains("FAIL Config      config folder name 'x [31m forged' is invalid;"
-        + " only alphanumerics and underscores are allowed; using config"), console);
+    assertTrue(console.contains("FAIL Config      invalid config folder name x [31m forged,"
+        + " expected letters, digits and underscores; using config"), console);
     assertTrue(console.contains("OK   Services    [webinf]/config/services.xml"), console);
     assertTrue(console.chars().noneMatch(c -> c == 0x1b), console);
   }
@@ -179,9 +179,20 @@ final class StartupConsoleTest {
 
     String console = capture(this.root, "INIT", initializer::init);
 
-    assertTrue(console.contains("FAIL Config      config folder 'linked' resolves outside the WEB-INF directory;"
+    assertTrue(console.contains("FAIL Config      config folder [webinf]/linked resolves outside WEB-INF;"
         + " using config"), console);
     assertTrue(console.contains("OK   Services    [webinf]/config/services.xml"), console);
+  }
+
+  @Test
+  void appDataNotADirectory_webInfIsUsed() throws IOException {
+    Path file = java.nio.file.Files.writeString(this.root.resolve("data.txt"), "");
+    AppInitializer initializer = StartupConsoleFixtures.servletParameters(this.root, Map.of("appdata", file.toString()));
+
+    String console = capture(this.root, "INIT", initializer::init);
+
+    assertTrue(console.contains("FAIL AppData     cannot use the application data folder from servlet init-parameter appdata:"
+        + " <root>/data.txt is not a directory; using [webinf]"), console);
   }
 
   @Test
