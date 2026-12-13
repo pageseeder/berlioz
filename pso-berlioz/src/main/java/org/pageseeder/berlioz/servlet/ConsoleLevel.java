@@ -15,6 +15,7 @@
  */
 package org.pageseeder.berlioz.servlet;
 
+import java.util.Locale;
 import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
@@ -59,16 +60,22 @@ enum ConsoleLevel {
    */
   static ConsoleLevel parse(@Nullable String value, Consumer<String> warn) {
     if (value == null) return NORMAL;
-    switch (value.trim()) {
-      case "quiet": return QUIET;
-      case "normal": return NORMAL;
-      case "verbose": return VERBOSE;
-      case "legacy": return LEGACY;
-      default:
-        warn.accept("invalid " + StartupReport.code("berlioz.console")
-            + " value, expected " + StartupReport.code("quiet") + ", " + StartupReport.code("normal") + ", "
-            + StartupReport.code("verbose") + " or " + StartupReport.code("legacy") + "; using " + StartupReport.code("normal"));
-        return NORMAL;
+    String trimmed = value.trim();
+    for (ConsoleLevel level : values()) {
+      if (level.value().equals(trimmed)) return level;
     }
+    warn.accept("invalid " + StartupReport.code("berlioz.console")
+        + " value, expected " + QUIET.code() + ", " + NORMAL.code() + ", "
+        + VERBOSE.code() + " or " + LEGACY.code() + "; using " + NORMAL.code());
+    return NORMAL;
+  }
+
+  /** @return the value of the option for this level, such as <code>normal</code> */
+  String value() {
+    return name().toLowerCase(Locale.ROOT);
+  }
+
+  private String code() {
+    return StartupReport.code(value());
   }
 }
