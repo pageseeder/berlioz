@@ -33,6 +33,6 @@ berliozDev {
   httpPort = 8998
   httpsPort = 8445
   mode = "local"
+  console = "normal"
   appdata = layout.projectDirectory.dir("local/appdata")
-  jvmArgs.add("-Dberlioz.color=always")
 }
