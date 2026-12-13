@@ -247,6 +247,8 @@
   <!-- Replaces the mappings of the container's JSP servlet: Jetty's        -->
   <!-- default descriptor maps the JSP extensions to it, which answers 500  -->
   <!-- without JSP support. The default servlet would serve their source.   -->
+  <!-- Mapped by JspNotFoundListener; declare a servlet named NotFound in   -->
+  <!-- web.xml to answer these extensions with another servlet.             -->
   <!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -  -->
   <servlet>
     <servlet-name>NotFound</servlet-name>
@@ -286,18 +288,21 @@
     <url-pattern>*.auto</url-pattern>
   </servlet-mapping>
 
-  <!-- Not found servlet: JSP extensions, as in Jetty's default descriptor -->
-  <servlet-mapping>
-    <servlet-name>NotFound</servlet-name>
-    <url-pattern>*.jsp</url-pattern>
-    <url-pattern>*.jspf</url-pattern>
-    <url-pattern>*.jspx</url-pattern>
-    <url-pattern>*.xsp</url-pattern>
-    <url-pattern>*.JSP</url-pattern>
-    <url-pattern>*.JSPF</url-pattern>
-    <url-pattern>*.JSPX</url-pattern>
-    <url-pattern>*.XSP</url-pattern>
-  </servlet-mapping>
+  <!-- Not found servlet: mapped by JspNotFoundListener (below) to the JSP extensions -->
+
+  <!-- Listeners ========================================================== -->
+
+  <!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -  -->
+  <!-- Maps the JSP extensions of Jetty's default descriptor to NotFound,   -->
+  <!-- each only if the application has not mapped it already.             -->
+  <!--                                                                      -->
+  <!-- Set the context parameter                                            -->
+  <!--   org.pageseeder.berlioz.kickstart.jsp-not-found                     -->
+  <!-- to 'false' to map none of them.                                      -->
+  <!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -  -->
+  <listener>
+    <listener-class>org.pageseeder.berlioz.kickstart.JspNotFoundListener</listener-class>
+  </listener>
 
   <!-- Error Handling ===================================================== -->
 

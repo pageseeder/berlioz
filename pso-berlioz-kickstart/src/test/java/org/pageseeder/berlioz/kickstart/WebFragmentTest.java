@@ -36,11 +36,20 @@ class WebFragmentTest {
   }
 
   @Test
-  void jspExtensionsAreNotFound() throws Exception {
-    // The extensions that Jetty's default descriptor (webdefault-ee8.xml) maps to its JSP servlet
-    List<String> expected = List.of("*.jsp", "*.jspf", "*.jspx", "*.xsp", "*.JSP", "*.JSPF", "*.JSPX", "*.XSP");
-    assertEquals(expected, urlPatterns("NotFound"));
-    assertEquals("org.pageseeder.berlioz.servlet.NotFoundServlet", servletClass("NotFound"));
+  void jspExtensionsAreMappedByListener() throws Exception {
+    // A fragment mapping would clash with an application mapping the same extension in its web.xml
+    assertEquals(List.of(), urlPatterns(JspNotFoundListener.SERVLET_NAME));
+    assertEquals("org.pageseeder.berlioz.servlet.NotFoundServlet", servletClass(JspNotFoundListener.SERVLET_NAME));
+    assertTrue(listenerClasses().contains(JspNotFoundListener.class.getName()));
+  }
+
+  private static List<String> listenerClasses() throws Exception {
+    List<String> classes = new ArrayList<>();
+    NodeList listeners = fragment().getElementsByTagNameNS("*", "listener");
+    for (int i = 0; i < listeners.getLength(); i++) {
+      classes.add(text((Element) listeners.item(i), "listener-class"));
+    }
+    return classes;
   }
 
   private static List<String> urlPatterns(String servletName) throws Exception {
