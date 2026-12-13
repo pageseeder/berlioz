@@ -167,6 +167,24 @@ final class StartupConsoleTest {
   }
 
   @Test
+  void configFolderOutsideWebInf_defaultIsUsed() throws IOException {
+    AppInitializer initializer = StartupConsoleFixtures.servletParameters(this.root, Map.of("config", "linked"));
+    Path outside = java.nio.file.Files.createDirectories(this.root.resolve("outside"));
+    java.nio.file.Files.writeString(outside.resolve("services.xml"), "<service-config version=\"1.0\"/>");
+    try {
+      java.nio.file.Files.createSymbolicLink(this.root.resolve("WEB-INF/linked"), outside);
+    } catch (UnsupportedOperationException | IOException ex) {
+      org.junit.jupiter.api.Assumptions.abort("Symbolic links are not supported: " + ex);
+    }
+
+    String console = capture(this.root, "INIT", initializer::init);
+
+    assertTrue(console.contains("FAIL Config      config folder 'linked' resolves outside the WEB-INF directory;"
+        + " using config"), console);
+    assertTrue(console.contains("OK   Services    [webinf]/config/services.xml"), console);
+  }
+
+  @Test
   void verbose_servletParameters() throws IOException {
     AppInitializer initializer = StartupConsoleFixtures.servletParameters(this.root, Map.of("console", "verbose"));
 

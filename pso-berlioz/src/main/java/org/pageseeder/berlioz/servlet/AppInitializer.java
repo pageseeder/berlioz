@@ -599,21 +599,18 @@ public abstract class AppInitializer {
     if (setting != null) this.report.legacy(setting.legacy());
     // Reject names with unsafe characters to prevent path traversal, and use the default instead
     if (!configFolder.matches("^\\w+$")) {
-      String message = "Config folder name '" + SafeStrings.forDiagnostic(configFolder)
-          + "' is invalid; only alphanumerics and underscores are allowed.";
-      this.report.legacy("(!) Unable to setup application config folder");
-      this.report.legacy("(!) " + message);
-      this.report.fail(Section.CONFIG, "config folder name '" + SafeStrings.forDiagnostic(configFolder)
-          + "' is invalid; only alphanumerics and underscores are allowed; using "
-          + StartupReport.code(InitEnvironment.DEFAULT_CONFIG_DIRECTORY));
-      return InitEnvironment.DEFAULT_CONFIG_DIRECTORY;
+      return rejectConfigFolder("Config folder name '" + SafeStrings.forDiagnostic(configFolder)
+          + "' is invalid; only alphanumerics and underscores are allowed");
     }
     try {
       File config = new File(webinf, configFolder);
 
-      // Verify the resolved path stays within WEB-INF
+      // Verify the resolved path stays within WEB-INF, such as through a symbolic link
       if (!config.getCanonicalPath().startsWith(webinf.getCanonicalPath() + File.separator)) {
-        throw new IOException("Config folder '"+configFolder+"' resolves outside the WEB-INF directory.");
+        String message = "Config folder '" + configFolder + "' resolves outside the WEB-INF directory";
+        // There is no other folder to use instead of the default one
+        if (!InitEnvironment.DEFAULT_CONFIG_DIRECTORY.equals(configFolder)) return rejectConfigFolder(message);
+        throw new IOException(message + ".");
       }
 
       // Check directory
@@ -637,6 +634,21 @@ public abstract class AppInitializer {
 
     // Set and return application data folder that was set
     return configFolder;
+  }
+
+  /**
+   * Reports that the config folder cannot be used and returns the default one instead.
+   *
+   * @param message Why the config folder cannot be used, safe to print, without a final period
+   * @return the default config folder
+   */
+  private String rejectConfigFolder(String message) {
+    String folder = InitEnvironment.DEFAULT_CONFIG_DIRECTORY;
+    this.report.legacy("(!) Unable to setup application config folder");
+    this.report.legacy("(!) " + message + "; using '" + folder + "'");
+    this.report.fail(Section.CONFIG, Character.toLowerCase(message.charAt(0)) + message.substring(1)
+        + "; using " + StartupReport.code(folder));
+    return folder;
   }
 
   // Application data folder
