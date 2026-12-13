@@ -18,7 +18,7 @@ package org.pageseeder.berlioz.servlet;
 import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.BerliozOption;
@@ -38,6 +38,9 @@ import org.pageseeder.berlioz.util.SafeStrings;
  * repeated as details, since the information already gives their value.
  *
  * @since 0.14.8
+ * @version 0.18.8
+ *
+ * @author Christophe Lauret
  */
 final class ConfigOptions {
 
@@ -59,7 +62,7 @@ final class ConfigOptions {
    * @param report     Where to report the options
    * @param properties The value of each property, <code>null</code> when it is not set
    */
-  static void report(StartupReport report, Function<String, @Nullable String> properties) {
+  static void report(StartupReport report, UnaryOperator<@Nullable String> properties) {
     Set<BerliozOption> relaxed = reportRelaxedSecurity(report, properties);
     for (BerliozOption option : BerliozOption.values()) {
       String raw = properties.apply(option.property());
@@ -86,7 +89,7 @@ final class ConfigOptions {
    *
    * @return the options reported
    */
-  private static Set<BerliozOption> reportRelaxedSecurity(StartupReport report, Function<String, @Nullable String> properties) {
+  private static Set<BerliozOption> reportRelaxedSecurity(StartupReport report, UnaryOperator<@Nullable String> properties) {
     Set<BerliozOption> relaxed = EnumSet.noneOf(BerliozOption.class);
     // Parsed as error responses parse it, so that an unknown value, which means minimal, is not reported
     String detail = properties.apply(BerliozOption.ERROR_DETAIL.property());
@@ -111,7 +114,7 @@ final class ConfigOptions {
     return relaxed;
   }
 
-  private static String value(BerliozOption option, Function<String, @Nullable String> properties) {
+  private static String value(BerliozOption option, UnaryOperator<@Nullable String> properties) {
     String raw = properties.apply(option.property());
     return raw != null ? raw.trim().toLowerCase(Locale.ROOT) : option.defaultTo().toString();
   }
