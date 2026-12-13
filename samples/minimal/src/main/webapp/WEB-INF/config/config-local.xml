@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <global>
   <berlioz>
-    <errors handle="true" problem="true" detail="full"/>
+    <errors handle="true" detail="full"/>
     <xslt cache="auto"/>
     <!-- Allow control parameters and *.src from this machine only -->
     <control network="loopback"/>
