@@ -12,6 +12,8 @@ import java.util.Base64;
  *
  * <p>The base 64 value does not use padding.
  *
+ * @author Christophe Lauret
+ *
  * @version 0.12.6
  * @since 0.12.6
  */

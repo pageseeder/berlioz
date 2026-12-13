@@ -35,6 +35,9 @@ import java.util.Map;
  * @deprecated Since 0.14.0. The legacy XML format is deprecated. Applications can opt back in
  *             with {@code berlioz.errors.problem=false} during the 0.14.x migration window.
  *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.6
  * @since 0.14.0
  */
 @Deprecated(since = "0.14.0")

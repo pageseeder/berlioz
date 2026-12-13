@@ -24,7 +24,8 @@ import java.io.Writer;
 import java.net.URI;
 import java.util.Locale;
 
-/**
+/** *
+ * @author Christophe Lauret
  *
  * @version 0.13.0
  * @since 0.12.0

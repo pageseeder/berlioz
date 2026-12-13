@@ -22,6 +22,14 @@ import javax.servlet.ServletException;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 
+/**
+ * A mock filter chain that does not forward the request.
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.13.1
+ * @since 0.10.0
+ */
 public class MockFilterChain implements FilterChain {
 
   @Override

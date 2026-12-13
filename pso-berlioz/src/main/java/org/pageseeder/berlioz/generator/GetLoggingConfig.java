@@ -92,6 +92,8 @@ import org.pageseeder.berlioz.servlet.ConfigurationSnapshot;
  * <p>ETags and response content share an immutable request snapshot.
  *
  * @author Christophe Lauret
+ *
+ * @version 0.14.6
  * @since 0.14.6
  */
 public final class GetLoggingConfig implements Generator, Cacheable {

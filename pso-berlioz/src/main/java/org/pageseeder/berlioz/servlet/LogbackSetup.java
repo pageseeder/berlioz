@@ -48,6 +48,8 @@ import ch.qos.logback.core.status.Status;
  * <p>Only logback APIs whose signatures are the same from logback 1.3 onward are used.
  *
  * @author Christophe Lauret
+ *
+ * @version 0.14.8
  * @since 0.14.6
  */
 final class LogbackSetup {

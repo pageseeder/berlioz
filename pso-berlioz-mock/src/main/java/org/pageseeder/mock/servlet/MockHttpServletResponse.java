@@ -39,6 +39,10 @@ import javax.servlet.http.HttpServletResponse;
 /**
  * An HTTP servlet response implementation to
  *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.0
+ * @since 0.11.1
  */
 public class MockHttpServletResponse implements HttpServletResponse {
 

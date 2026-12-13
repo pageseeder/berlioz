@@ -21,6 +21,14 @@ import java.io.IOException;
 import javax.servlet.ServletOutputStream;
 import javax.servlet.WriteListener;
 
+/**
+ * A mock servlet output stream that writes to a byte array.
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.13.0
+ * @since 0.10.0
+ */
 public class MockServletOutputstream extends ServletOutputStream {
 
   private final ByteArrayOutputStream out;

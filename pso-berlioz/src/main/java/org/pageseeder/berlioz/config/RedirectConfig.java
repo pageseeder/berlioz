@@ -50,6 +50,8 @@ import java.util.*;
  * {@code status}, {@code permanent="yes"} gives 301, and {@code status} takes precedence when both
  * are specified. A warning is logged when a file uses it.
  *
+ * @author Christophe Lauret
+ *
  * @version 0.14.6
  * @since 0.12.4
  */

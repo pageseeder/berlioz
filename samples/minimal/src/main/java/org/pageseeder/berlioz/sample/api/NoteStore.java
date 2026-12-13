@@ -15,6 +15,11 @@ import org.pageseeder.berlioz.content.Request;
  * API a visible side effect: a POST request changes something that a later GET request can return.
  * The data is stored under Berlioz appdata when available, which the dev server configuration of
  * this sample sets to {@code local/appdata}.</p>
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.7
+ * @since 0.13.5
  */
 final class NoteStore {
 

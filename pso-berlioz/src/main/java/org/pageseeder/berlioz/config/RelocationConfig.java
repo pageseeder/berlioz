@@ -41,6 +41,8 @@ import java.util.*;
  * </relocation-mapping>
  * }</pre>
  *
+ * @author Christophe Lauret
+ *
  * @version 0.14.6
  * @since 0.12.4
  */

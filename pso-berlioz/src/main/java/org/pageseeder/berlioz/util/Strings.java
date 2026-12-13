@@ -5,6 +5,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Utility methods for strings
  *
+ * @author Christophe Lauret
+ *
  * @version 0.13.0
  * @since 0.13.0
  */

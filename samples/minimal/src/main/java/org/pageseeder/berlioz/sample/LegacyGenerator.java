@@ -13,6 +13,11 @@ import java.io.IOException;
  * {@link ContentGenerator}. New code should normally use {@link HelloGenerator}'s
  * {@code Generator}/{@code OutputWriter} style, but many existing Berlioz applications still have
  * generators that write XML directly through {@link XMLWriter}.</p>
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.7
+ * @since 0.13.5
  */
 public final class LegacyGenerator implements ContentGenerator {
 

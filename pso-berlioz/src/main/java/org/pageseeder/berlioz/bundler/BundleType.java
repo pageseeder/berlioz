@@ -20,6 +20,8 @@ package org.pageseeder.berlioz.bundler;
  *
  * <p>The bundler only supports two types.
  *
+ * @author Christophe Lauret
+ *
  * @version 0.13.0
  * @since 0.9.32
  */

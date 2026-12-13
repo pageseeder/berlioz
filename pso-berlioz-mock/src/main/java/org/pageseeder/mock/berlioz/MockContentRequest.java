@@ -33,6 +33,14 @@ import org.pageseeder.berlioz.servlet.HttpRequestWrapper;
 import org.pageseeder.berlioz.util.ISO8601;
 import org.pageseeder.mock.servlet.MockHttpServletRequest;
 
+/**
+ * A mock {@link ContentRequest} backed by a {@link MockHttpServletRequest}, for testing content generators.
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.2
+ * @since 0.11.1
+ */
 public class MockContentRequest implements ContentRequest{
 
   private final MockHttpServletRequest http;

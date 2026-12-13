@@ -30,6 +30,8 @@ import java.util.Objects;
  *
  * <p>The initialization environment cannot change Berlioz is running.
  *
+ * @author Christophe Lauret
+ *
  * @version 0.11.4
  * @since 0.11.4
  */

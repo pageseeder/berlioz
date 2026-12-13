@@ -9,6 +9,11 @@ import org.pageseeder.berlioz.error.ProblemDetails;
  * <p>Keeping problem definitions in one place gives API responses stable problem types and titles.
  * Generators can then add occurrence-specific details, such as an exception extension, without
  * duplicating the canonical error metadata.</p>
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.7
+ * @since 0.13.5
  */
 public final class ProblemRegistry {
 

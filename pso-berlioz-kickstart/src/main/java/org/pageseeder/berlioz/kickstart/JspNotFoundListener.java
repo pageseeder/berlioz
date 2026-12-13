@@ -40,6 +40,7 @@ import javax.servlet.ServletRegistration;
  *
  * @author Christophe Lauret
  *
+ * @version 0.14.8
  * @since 0.14.8
  */
 public final class JspNotFoundListener implements ServletContextListener {

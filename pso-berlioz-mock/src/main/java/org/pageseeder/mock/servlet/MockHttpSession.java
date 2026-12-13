@@ -27,6 +27,14 @@ import javax.servlet.ServletContext;
 import javax.servlet.http.HttpSession;
 import javax.servlet.http.HttpSessionContext;
 
+/**
+ * A mock HTTP session that keeps its attributes in memory.
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.13.1
+ * @since 0.11.1
+ */
 public class MockHttpSession implements HttpSession {
 
   private long creationTime = System.currentTimeMillis();

@@ -32,6 +32,8 @@ import org.pageseeder.berlioz.servlet.ErrorHandlerServlet;
  * <p>ETags and response content share an immutable request snapshot.
  *
  * @author Christophe Lauret
+ *
+ * @version 0.14.3
  * @since 0.14.3
  */
 public final class GetErrorHandlerConfig implements Generator, Cacheable {

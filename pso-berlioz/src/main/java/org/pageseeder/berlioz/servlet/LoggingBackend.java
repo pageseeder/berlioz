@@ -24,6 +24,8 @@ import org.jspecify.annotations.Nullable;
  * <p>Only the class name is compared, so no class of the backend is loaded.
  *
  * @author Christophe Lauret
+ *
+ * @version 0.14.6
  * @since 0.14.6
  */
 enum LoggingBackend {

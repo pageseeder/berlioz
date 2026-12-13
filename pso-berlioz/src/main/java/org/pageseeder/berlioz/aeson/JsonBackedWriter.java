@@ -21,6 +21,11 @@ import org.pageseeder.berlioz.json.JsonWriter;
 
 /**
  * Adapter from the Aeson writer contract to the canonical Berlioz JSON writer.
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.13.1
+ * @since 0.13.0
  */
 @SuppressWarnings("deprecation")
 final class JsonBackedWriter implements JSONWriter {

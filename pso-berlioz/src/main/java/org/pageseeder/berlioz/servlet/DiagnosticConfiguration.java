@@ -32,7 +32,14 @@ import org.pageseeder.berlioz.xslt.StylesheetLocation;
 import org.pageseeder.berlioz.xslt.StylesheetSourceKind;
 import org.pageseeder.berlioz.xslt.XsltProcessorInfo;
 
-/** Internal helpers for allowlisted configuration diagnostics. */
+/**
+ * Internal helpers for allowlisted configuration diagnostics.
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.5
+ * @since 0.14.3
+ */
 final class DiagnosticConfiguration {
   private DiagnosticConfiguration() { }
 

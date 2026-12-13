@@ -10,6 +10,11 @@ import org.pageseeder.berlioz.output.OutputWriter;
 
 /**
  * A sample generator that generates errors on purpose for testing error handling.
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.7
+ * @since 0.13.5
  */
 public final class ErrorGenerator implements Generator {
 

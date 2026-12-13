@@ -19,6 +19,11 @@ import org.pageseeder.berlioz.sample.support.ProblemRegistry;
  *
  * <p>Try it with:
  * {@code curl -X POST 'http://localhost:8999/api/note.json?text=Hello'}.</p>
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.7
+ * @since 0.13.5
  */
 public final class UpdateNote implements JsonGenerator {
 

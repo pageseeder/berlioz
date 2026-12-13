@@ -37,10 +37,10 @@ import org.pageseeder.berlioz.util.SafeStrings;
  * deliberate choices, such as for local development, but should remain visible. They are not
  * repeated as details, since the information already gives their value.
  *
- * @since 0.14.8
- * @version 0.18.8
- *
  * @author Christophe Lauret
+ *
+ * @version 0.14.8
+ * @since 0.14.8
  */
 final class ConfigOptions {
 

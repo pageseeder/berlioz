@@ -41,6 +41,9 @@ import org.jspecify.annotations.Nullable;
  * <code>✓</code>, <code>!</code>, <code>✗</code> and <code>i</code> instead of <code>OK</code>,
  * <code>WARN</code>, <code>FAIL</code> and <code>INFO</code>.
  *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.8
  * @since 0.14.8
  */
 final class ConsoleStyle {

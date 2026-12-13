@@ -32,7 +32,8 @@ import java.util.Map;
  * usage and the message to emit when that value is found in the loaded configuration.
  *
  * @author Christophe Lauret
- * @version 0.14.0
+ *
+ * @version 0.14.8
  * @since 0.14.0
  */
 final class OptionDeprecations {

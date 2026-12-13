@@ -43,6 +43,8 @@ import java.util.Objects;
  *
  * @param <T> The type of object config the handler should create.
  *
+ * @author Christophe Lauret
+ *
  * @version 0.13.0
  * @since 0.12.4
  */

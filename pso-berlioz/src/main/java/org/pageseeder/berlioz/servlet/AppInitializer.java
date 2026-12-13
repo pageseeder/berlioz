@@ -51,6 +51,8 @@ import org.slf4j.LoggerFactory;
 /**
  * This class initializes a Berlioz application.
  *
+ * @author Christophe Lauret
+ *
  * @version 0.14.8
  * @since 0.11.0
  */

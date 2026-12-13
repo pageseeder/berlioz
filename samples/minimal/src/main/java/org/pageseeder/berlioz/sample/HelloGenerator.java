@@ -12,6 +12,11 @@ import org.pageseeder.berlioz.output.OutputWriter;
  * Berlioz code should prefer without introducing application-specific infrastructure. Unlike
  * {@link LegacyGenerator}, it writes through {@link OutputWriter}, so Berlioz can adapt the same
  * logical output to the configured XML/JSON response path.</p>
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.7
+ * @since 0.13.5
  */
 public final class HelloGenerator implements Generator {
 

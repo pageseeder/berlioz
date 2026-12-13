@@ -29,6 +29,8 @@ import java.io.Serializable;
  *
  * <p>When a bundle definition is instantiated for a specific service, the tokens are resolved and fixed.
  *
+ * @author Christophe Lauret
+ *
  * @version 0.13.0
  * @since 0.9.32
  */

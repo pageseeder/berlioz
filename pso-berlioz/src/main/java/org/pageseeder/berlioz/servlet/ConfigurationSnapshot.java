@@ -46,6 +46,8 @@ import java.util.stream.Collectors;
  * <p>A field without a value is omitted rather than mapped to <code>null</code>.
  *
  * @author Christophe Lauret
+ *
+ * @version 0.14.6
  * @since 0.14.3
  */
 public final class ConfigurationSnapshot {

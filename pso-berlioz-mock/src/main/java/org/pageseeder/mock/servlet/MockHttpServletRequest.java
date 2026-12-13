@@ -57,6 +57,10 @@ import javax.servlet.ReadListener;
  * <p>This class provides default settings and setters to modify any aspect of
  * the request for testing.
  *
+ * @author Christophe Lauret
+ *
+ * @version 0.13.1
+ * @since 0.11.1
  */
 public class MockHttpServletRequest implements HttpServletRequest {
 

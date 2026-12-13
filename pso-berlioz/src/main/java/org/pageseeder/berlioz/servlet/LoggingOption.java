@@ -23,6 +23,8 @@ import org.jspecify.annotations.Nullable;
  * Who configures logging, set with <code>berlioz.logging</code> before logging is initialized.
  *
  * @author Christophe Lauret
+ *
+ * @version 0.14.6
  * @since 0.14.6
  */
 enum LoggingOption {

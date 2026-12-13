@@ -23,6 +23,14 @@ import java.util.Map;
 import javax.servlet.ServletConfig;
 import javax.servlet.ServletContext;
 
+/**
+ * A mock servlet configuration.
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.13.0
+ * @since 0.11.1
+ */
 public class MockServletConfig implements ServletConfig {
 
   private String servletName;

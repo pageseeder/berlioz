@@ -16,6 +16,11 @@ import org.pageseeder.berlioz.sample.support.ProblemRegistry;
  *
  * <p>The note store deliberately returns an empty string when no note has been saved yet. That
  * gives the API a stable, easy-to-test first response while keeping the sample storage layer tiny.</p>
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.7
+ * @since 0.13.5
  */
 public final class GetNote implements Generator {
 

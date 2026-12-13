@@ -42,6 +42,9 @@ import org.slf4j.LoggerFactory;
  * reported once logging is configured are logged instead, such as deprecated options and
  * settings that relax a security default; everything else is ignored.
  *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.8
  * @since 0.14.8
  */
 final class StartupReport {

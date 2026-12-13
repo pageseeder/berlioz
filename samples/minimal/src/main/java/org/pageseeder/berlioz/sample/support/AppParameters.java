@@ -9,6 +9,11 @@ import org.pageseeder.berlioz.content.ParameterSpec;
  * semantics, but they are also helpful in small samples because they keep validation policy away
  * from endpoint behavior. When validation fails, Berlioz converts the parameter error into a
  * client error response.</p>
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.7
+ * @since 0.13.5
  */
 public final class AppParameters {
 

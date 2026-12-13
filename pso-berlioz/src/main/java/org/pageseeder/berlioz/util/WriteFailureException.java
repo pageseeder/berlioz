@@ -7,6 +7,9 @@ import java.io.IOException;
  * underlying data stream never actually throws any IOException.
  *
  * @author Christophe Lauret
+ *
+ * @version 0.13.1
+ * @since 0.12.1
  */
 public class WriteFailureException extends RuntimeException {
 

@@ -30,7 +30,7 @@ import org.pageseeder.berlioz.xslt.XsltErrorSensitivity;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.5
+ * @version 0.14.8
  * @since 0.8.4
  */
 @SuppressWarnings("java:S1192") // Deprecation versions are per-option metadata, equal by coincidence

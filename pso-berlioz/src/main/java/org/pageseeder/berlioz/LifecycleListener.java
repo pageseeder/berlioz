@@ -31,7 +31,7 @@ package org.pageseeder.berlioz;
  *
  * @author Christophe Lauret
  *
- * @version 0.9.1
+ * @version 0.14.8
  * @since 0.9
  */
 @Beta
