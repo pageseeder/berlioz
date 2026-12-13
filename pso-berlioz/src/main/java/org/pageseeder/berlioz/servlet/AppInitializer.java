@@ -23,6 +23,7 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -187,7 +188,8 @@ public abstract class AppInitializer {
   /**
    * Stop the Berlioz application.
    *
-   * <p>The lifecycle listeners are stopped with {@link LifecycleListener#stop()}.
+   * <p>The lifecycle listeners are stopped with {@link LifecycleListener#stop()}, in the reverse
+   * order they were started, so that a listener stops before those it may depend on.
    */
   public final void destroy() {
     this.report = newReport(Phase.STOP);
@@ -201,7 +203,9 @@ public abstract class AppInitializer {
     if (!this.listeners.isEmpty()) {
       report.legacy("Lifecycle: Invoking listeners");
       int stopped = 0;
-      for (LifecycleListener listener : this.listeners) {
+      List<LifecycleListener> reversed = new ArrayList<>(this.listeners);
+      Collections.reverse(reversed);
+      for (LifecycleListener listener : reversed) {
         String name = listener.getClass().getSimpleName();
         try {
           if (listener.stop()) {
@@ -1340,7 +1344,7 @@ public abstract class AppInitializer {
   }
 
   /**
-   * Starts the lifecycle listeners, until one fails.
+   * Starts every lifecycle listener in order, even when one fails.
    */
   private void startListeners() {
     if (this.listeners.isEmpty()) {
@@ -1351,19 +1355,17 @@ public abstract class AppInitializer {
     }
     boolean ok = true;
     int started = 0;
+    // Every listener is started: a failure is reported, but does not prevent the others from starting
     for (LifecycleListener listener : this.listeners) {
       String name = listener.getClass().getSimpleName();
       try {
-        // Once a listener has failed, the next ones are not started
-        boolean wasOk = ok;
-        ok = ok && listener.start();
+        boolean success = listener.start();
         this.report.legacy("Lifecycle: started "+name);
-        if (!wasOk) {
-          this.report.fail(Section.LIFECYCLE, StartupReport.code(name) + " not started because a previous listener failed");
-        } else if (ok) {
+        if (success) {
           started++;
           this.report.verbose(Section.LIFECYCLE, "started " + StartupReport.code(name));
         } else {
+          ok = false;
           this.report.fail(Section.LIFECYCLE, StartupReport.code(name) + " failed to start");
         }
       } catch (Exception ex) {

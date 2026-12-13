@@ -28,6 +28,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.pageseeder.berlioz.LifecycleListener;
 
 /**
  * Pins the startup and shutdown console at the <code>normal</code>, <code>quiet</code> and
@@ -193,6 +194,43 @@ final class StartupConsoleTest {
 
     assertTrue(console.contains("FAIL AppData     cannot use the application data folder from servlet init-parameter appdata:"
         + " <root>/data.txt is not a directory; using [webinf]"), console);
+  }
+
+  @Test
+  void everyListenerIsStarted_andStoppedInReverseOrder() throws IOException {
+    java.nio.file.Files.createDirectories(this.root.resolve("WEB-INF"));
+    Second.calls.clear();
+    AppInitializer initializer = AppInitializer.newInstance(this.root.toFile(),
+        new java.util.ArrayList<>(java.util.List.of(new Failing(), new Second(), new Third())));
+
+    String init = capture(this.root, "INIT", initializer::init);
+    String stop = capture(this.root, "STOP", initializer::destroy);
+
+    assertTrue(init.contains(lines(
+        "OK   Lifecycle   2 listeners started",
+        "FAIL Lifecycle   Failing failed to start")), init);
+    assertTrue(init.contains("Started in <n> ms with 3 errors and 1 warning"), init);
+    assertTrue(stop.contains("OK   Lifecycle   3 listeners stopped"), stop);
+    assertEquals(java.util.List.of("start Second", "start Third", "stop Third", "stop Second"), Second.calls);
+  }
+
+  /** A listener that fails to start. */
+  public static final class Failing implements LifecycleListener {
+    @Override public boolean start() { return false; }
+    @Override public boolean stop() { return true; }
+  }
+
+  /** A listener that starts, and records the calls of both listeners that start. */
+  public static final class Second implements LifecycleListener {
+    static final java.util.List<String> calls = new java.util.ArrayList<>();
+    @Override public boolean start() { calls.add("start Second"); return true; }
+    @Override public boolean stop() { calls.add("stop Second"); return true; }
+  }
+
+  /** A listener that starts. */
+  public static final class Third implements LifecycleListener {
+    @Override public boolean start() { Second.calls.add("start Third"); return true; }
+    @Override public boolean stop() { Second.calls.add("stop Third"); return true; }
   }
 
   @Test

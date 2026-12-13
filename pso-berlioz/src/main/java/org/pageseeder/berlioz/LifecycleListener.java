@@ -24,6 +24,11 @@ package org.pageseeder.berlioz;
  * <p>Implementations must provide an <code>public</code> empty constructor for the init servlet
  * to invoke through reflection.
  *
+ * <p>Listeners are started in the order they are registered, and every listener is started even
+ * when another fails to start. They are stopped in the reverse order, so that a listener that
+ * depends on another one registered before it stops first. A listener that depends on another
+ * must check that what it needs is available when it starts, and return <code>false</code> if not.
+ *
  * @author Christophe Lauret
  *
  * @version 0.9.1
