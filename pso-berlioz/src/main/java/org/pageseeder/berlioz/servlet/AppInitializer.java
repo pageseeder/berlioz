@@ -147,8 +147,9 @@ public abstract class AppInitializer {
     this.report.legacy("Done!");
     this.report.legacy(CONSOLE_RULE);
     long elapsed = this.report.elapsed();
-    this.report.finish("Started in " + elapsed + " ms",
-        name() + " started in " + elapsed + " ms (mode " + mode + ")");
+    String started = successfully(this.report, "started");
+    this.report.finish(capitalize(started) + " in " + elapsed + " ms",
+        name() + ' ' + started + " in " + elapsed + " ms (mode " + mode + ")");
   }
 
   /**
@@ -261,8 +262,20 @@ public abstract class AppInitializer {
     this.report.legacy("Bye now!");
     this.report.legacy(CONSOLE_RULE);
     long elapsed = this.report.elapsed();
-    this.report.finish("Stopped in " + elapsed + " ms",
-        name() + " stopped in " + elapsed + " ms");
+    String stopped = successfully(this.report, "stopped");
+    this.report.finish(capitalize(stopped) + " in " + elapsed + " ms",
+        name() + ' ' + stopped + " in " + elapsed + " ms");
+  }
+
+  /**
+   * @return the verb followed by <code>successfully</code> when the report has no errors or warnings
+   */
+  private static String successfully(StartupReport report, String verb) {
+    return report.errors() == 0 && report.warnings() == 0 ? verb + " successfully" : verb;
+  }
+
+  private static String capitalize(String text) {
+    return Character.toUpperCase(text.charAt(0)) + text.substring(1);
   }
 
   /**

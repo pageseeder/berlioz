@@ -393,11 +393,16 @@ final class StartupReport {
    * @param summary The summary line at <code>quiet</code>
    */
   void finish(String last, String summary) {
+    finish(last, summary, false);
+  }
+
+  private void finish(String last, String summary, boolean aborted) {
     flush(Section.values());
     if (this.level == ConsoleLevel.LEGACY) return;
     boolean quiet = this.level == ConsoleLevel.QUIET;
-    String text = ConsoleStyle.plain(quiet ? summary : last) + problemCount();
-    this.out.accept(this.style.prefix(this.prefix) + ' ' + this.style.outcome(text, this.errors, this.warnings));
+    String text = ConsoleStyle.plain(quiet ? summary : last);
+    String line = this.style.outcome(text, this.errors, this.warnings, aborted);
+    this.out.accept(this.style.prefix(this.prefix) + ' ' + line);
     if (quiet) this.problems.forEach(this.out);
   }
 
@@ -414,17 +419,9 @@ final class StartupReport {
   void abort(String last, String summary, Throwable error) {
     this.errors++;
     String cause = ": " + oneLine(error);
-    finish(last + cause, summary + cause);
+    finish(last + cause, summary + cause, true);
   }
 
-  private String problemCount() {
-    if (this.errors == 0 && this.warnings == 0) return "";
-    StringBuilder count = new StringBuilder(" with ");
-    if (this.errors > 0) count.append(plural(this.errors, "error"));
-    if (this.errors > 0 && this.warnings > 0) count.append(" and ");
-    if (this.warnings > 0) count.append(plural(this.warnings, "warning"));
-    return count.toString();
-  }
 
   /**
    * Marks a value in a message, such as a mode, a property name or its value, so that it is

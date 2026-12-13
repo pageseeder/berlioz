@@ -32,7 +32,9 @@ import org.jspecify.annotations.Nullable;
  * colors off.
  *
  * <p>Green is the bright variant, easier to read on dark backgrounds than the standard one.
- * The banner (<code>Starting Berlioz</code>, <code>Stopping Berlioz</code>) is bold pink, and
+ * The banner (<code>Starting Berlioz</code>, <code>Stopping Berlioz</code>) and the last line
+ * (<code>Started</code>, <code>Stopped</code>) are bold pink, the number of errors and warnings
+ * on the last line are red and yellow, and
  * values marked with {@link StartupReport#code(Object)} are lavender; both use the 256-color
  * palette, so that they do not depend on how the terminal theme maps magenta. <code>INFO</code>
  * statuses are sky blue from the same palette, as the bright cyan of some themes is hard to
@@ -264,17 +266,31 @@ final class ConsoleStyle {
   }
 
   /**
-   * Returns the text in the color of the outcome: green with no problem, yellow with warnings
-   * only, red with errors.
+   * Returns the last line of the report: the text in bold pink, like the title, followed by
+   * the number of errors in red and of warnings in yellow when colors are on.
    *
-   * @param text     The text
+   * <p>When the phase was stopped by an exception, the whole line is red.
+   *
+   * @param text     The text, such as <code>Started in 12 ms</code>
    * @param errors   The number of errors
    * @param warnings The number of warnings
-   * @return the text, with ANSI escape codes if enabled
+   * @param aborted  Whether the phase was stopped by an exception
+   * @return the text, such as <code>Started in 12 ms with 1 error and 2 warnings</code>, with ANSI escape codes if enabled
    */
-  String outcome(String text, int errors, int warnings) {
-    if (errors > 0) return color(RED, text);
-    return color(warnings > 0 ? YELLOW : GREEN, text);
+  String outcome(String text, int errors, int warnings, boolean aborted) {
+    if (aborted) return color(RED, text + problems(errors, warnings, false));
+    return color(PINK, text) + problems(errors, warnings, this.enabled);
+  }
+
+  private String problems(int errors, int warnings, boolean colored) {
+    if (errors == 0 && warnings == 0) return "";
+    StringBuilder count = new StringBuilder(" with ");
+    String error = StartupReport.plural(errors, "error");
+    String warning = StartupReport.plural(warnings, "warning");
+    if (errors > 0) count.append(colored ? RED + error + RESET : error);
+    if (errors > 0 && warnings > 0) count.append(" and ");
+    if (warnings > 0) count.append(colored ? YELLOW + warning + RESET : warning);
+    return count.toString();
   }
 
   /**

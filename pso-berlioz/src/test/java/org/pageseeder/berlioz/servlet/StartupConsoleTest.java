@@ -108,7 +108,7 @@ final class StartupConsoleTest {
         "Stopping Berlioz <version>, Java <java>",
         "Application base: <root>/WEB-INF",
         "OK   Lifecycle   no listeners",
-        "Stopped in <n> ms"),
+        "Stopped successfully in <n> ms"),
         capture(this.root, "STOP", initializer::destroy));
   }
 
@@ -154,7 +154,7 @@ final class StartupConsoleTest {
     AppInitializer initializer = StartupConsoleFixtures.empty(this.root);
     capture(this.root, "INIT", initializer::init);
 
-    assertEquals(lines("Berlioz <version> stopped in <n> ms"), capture(this.root, "STOP", initializer::destroy));
+    assertEquals(lines("Berlioz <version> stopped successfully in <n> ms"), capture(this.root, "STOP", initializer::destroy));
   }
 
   @Test

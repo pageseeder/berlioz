@@ -47,7 +47,7 @@ When it starts and stops, Berlioz prints a report on standard output, before log
 [BERLIOZ_INIT]                  berlioz.xslt.cache = auto
 [BERLIOZ_INIT] INFO Config      berlioz.errors.detail = full: error responses include exception details
 [BERLIOZ_INIT] OK   Lifecycle   1 listener started
-[BERLIOZ_INIT] Started in 412 ms
+[BERLIOZ_INIT] Started successfully in 412 ms
 ```
 
 `WARN` means that Berlioz continues but something should be looked at, such as a deprecated option. `INFO` reports a deliberate choice to be aware of, such as a setting that relaxes a security default for local development; it is reported in every mode but is not counted as a warning. `FAIL` means that the application will not work as configured, such as a missing service configuration. The *Config* section lists the built-in options that differ from their default.
@@ -72,7 +72,7 @@ An unknown value prints a warning and `normal` is used. The option is not read f
 
 ### Console colors
 
-Berlioz colors the startup and shutdown report when the `berlioz.color` system property is `always`: the status and section name are green (`OK`), bright yellow (`WARN`), red (`FAIL`) or sky blue (`INFO`), and the last line is green, yellow or red, depending on the outcome. The `Starting Berlioz` and `Stopping Berlioz` title of the first line is bold pink, and modes, property names and their accepted values, bare file names, class and header names, and listener and overlay names are lavender, including the property name in where a setting came from, such as `(system property berlioz.mode)`; paths are not colored. These colors and the sky blue of `INFO` come from the 256-color palette and suit dark backgrounds best. When standard output can encode them, the statuses are the symbols `✓`, `!`, `✗` and `»`, and the facts on the first line are separated by `·`. Any other value, or no value, means `never`, and a non-empty `NO_COLOR` environment variable turns colors off.
+Berlioz colors the startup and shutdown report when the `berlioz.color` system property is `always`: the status and section name are green (`OK`), bright yellow (`WARN`), red (`FAIL`) or sky blue (`INFO`), and on the last line, the number of errors is red and the number of warnings yellow. The `Starting Berlioz` and `Stopping Berlioz` title of the first line and the `Started` or `Stopped` text of the last line are bold pink; the last line is red when an exception stopped the startup. Modes, property names and their accepted values, bare file names, class and header names, and listener and overlay names are lavender, including the property name in where a setting came from, such as `(system property berlioz.mode)`; paths are not colored. These colors and the sky blue of `INFO` come from the 256-color palette and suit dark backgrounds best. When standard output can encode them, the statuses are the symbols `✓`, `!`, `✗` and `»`, and the facts on the first line are separated by `·`. Any other value, or no value, means `never`, and a non-empty `NO_COLOR` environment variable turns colors off.
 
 Berlioz cannot tell whether the console shows colors, so whatever starts the server decides: the berlioz-dev Gradle plugin sets `-Dberlioz.color=always` when its console supports colors. Production servers and tests need no setting. When Berlioz applies its own console logging, because no logging configuration file loads, it colors the level and logger name as well; an application's own logging configuration can use the property too (see [logging](logging.md#colors-in-development)).
 

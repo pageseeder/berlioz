@@ -128,7 +128,7 @@ final class StartupConsoleFixtures {
       out.append(text.replace(root.toRealPath().toString(), "<root>").replace(root.toString(), "<root>")
           .replace(GlobalSettings.getVersion(), "<version>")
           .replace("Java " + System.getProperty("java.version"), "Java <java>")
-          .replaceAll("ed in \\d+ ms", "ed in <n> ms")).append('\n');
+          .replaceAll("(ed|successfully) in \\d+ ms", "$1 in <n> ms")).append('\n');
     }
     return out.toString();
   }

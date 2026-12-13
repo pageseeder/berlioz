@@ -205,17 +205,26 @@ class StartupReportTest {
         GRAY_P + "               berlioz.xslt.cache = auto",
         GRAY_P + " \u001B[93m! Config\u001B[0m      berlioz.errors.detail = full: error responses include exception details",
         GRAY_P + " \u001B[31m✗ Lifecycle\u001B[0m   Listener failed to start",
-        GRAY_P + " \u001B[31mStarted in 1 ms with 1 error and 1 warning\u001B[0m"), this.out);
+        GRAY_P + " \u001B[1;38;5;205mStarted in 1 ms\u001B[0m with \u001B[31m1 error\u001B[0m and \u001B[93m1 warning\u001B[0m"), this.out);
   }
 
   @Test
-  void lastLine_colorFollowsOutcome() {
-    report(ConsoleLevel.NORMAL, new ConsoleStyle(true)).finish("Started", "summary");
-    StartupReport warned = report(ConsoleLevel.NORMAL, new ConsoleStyle(true));
+  void lastLine_isPink_problemsAreColored() {
+    report(ConsoleLevel.NORMAL, new ConsoleStyle(true, true)).finish("Started", "summary");
+    StartupReport warned = report(ConsoleLevel.NORMAL, new ConsoleStyle(true, true));
     warned.warn(Section.MODE, "careful");
+    warned.warn(Section.CONFIG, "careful");
     warned.finish("Started", "summary");
-    assertEquals(GRAY_P + " \u001B[92mStarted\u001B[0m", this.out.get(0));
-    assertEquals(GRAY_P + " \u001B[93mStarted with 1 warning\u001B[0m", this.out.get(2));
+    assertEquals(GRAY_P + " \u001B[1;38;5;205mStarted\u001B[0m", this.out.get(0));
+    assertEquals(GRAY_P + " \u001B[1;38;5;205mStarted\u001B[0m with \u001B[93m2 warnings\u001B[0m", this.out.get(3));
+  }
+
+  @Test
+  void lastLine_aborted_isRed() {
+    StartupReport report = report(ConsoleLevel.NORMAL, new ConsoleStyle(true, true));
+    report.abort("Failed to start after 1 ms", "summary", new IllegalStateException("broken"));
+    assertEquals(GRAY_P + " \u001B[31mFailed to start after 1 ms: java.lang.IllegalStateException: broken with 1 error\u001B[0m",
+        this.out.get(this.out.size() - 1));
   }
 
   @Test

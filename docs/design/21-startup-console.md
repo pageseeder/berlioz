@@ -57,7 +57,7 @@ The first line names the version and the runtime; the last line gives the outcom
 [BERLIOZ_INIT] Started in 412 ms with 1 warning
 ```
 
-The facts on the first line are separated by `·` when symbols are enabled (see below), and by a comma otherwise, so that plain output stays ASCII. The last line is green with no problems, yellow with warnings only, red with any error. Shutdown follows the same pattern, ending with `Stopped in 8 ms` and its problem count.
+The facts on the first line are separated by `·` when symbols are enabled (see below), and by a comma otherwise, so that plain output stays ASCII. The text of the last line is bold pink, like the title, so that the first and last lines frame the report. It has no status marker: the section lines above it give the details, and the words give the outcome. With no problems, the verb is followed by `successfully`, such as `Started successfully in 412 ms`; otherwise the number of errors (red) and warnings (yellow) follows, such as `Started in 412 ms with 1 error and 2 warnings`, with `with` and `and` in the default color. When an exception stops the startup, the whole line is red. Shutdown follows the same pattern, ending with `Stopped successfully in 8 ms` or `Stopped in 8 ms` and its problem count.
 
 ### What each level shows
 
@@ -126,13 +126,13 @@ Otherwise the output stays ASCII. No new option controls this.
 [BERLIOZ_INIT]               berlioz.xslt.cache = auto
 [BERLIOZ_INIT] » Config      berlioz.errors.detail = full: error responses include stack traces
 [BERLIOZ_INIT] ✓ Lifecycle   1 listener started
-[BERLIOZ_INIT] Started in 412 ms
+[BERLIOZ_INIT] Started successfully in 412 ms
 ```
 
 The same startup at `quiet`, in plain output:
 
 ```
-[BERLIOZ_INIT] Berlioz 0.14.8 started in 412 ms (mode dev)
+[BERLIOZ_INIT] Berlioz 0.14.8 started successfully in 412 ms (mode dev)
 [BERLIOZ_INIT] INFO Config      berlioz.errors.detail = full: error responses include stack traces
 ```
 
