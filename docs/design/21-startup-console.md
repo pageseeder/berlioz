@@ -68,7 +68,7 @@ A new option selects the amount of output:
 | `quiet` | One summary line (version, mode, duration, problem count), then every warning, error and `INFO` line |
 | `normal` (default) | The first line, the application base, one status line per section with its key facts, warnings, errors and the last line |
 | `verbose` | Everything in `normal`, plus every file looked at, where each setting came from, every option value, legacy overlay file counts and stack traces |
-| `legacy` (deprecated) | The 0.14.7 format, unchanged; removed in 1.0 |
+| `legacy` (deprecated) | The 0.14.7 format, unchanged; warnings, errors and information reported once logging is configured are logged instead; removed in 1.0 |
 
 Errors, warnings and `INFO` lines are shown at every level. There is no silent level: a missing `services.xml` must never be invisible, and output can be discarded by redirecting standard output.
 
@@ -99,7 +99,7 @@ At `verbose`, every built-in option is listed with its value and origin. Depreca
 
 ### Exceptions
 
-At `normal`, an exception is one line: its type and message, then the message of each cause. Stack frames are shown at `verbose`. Once logging is configured (*Lifecycle* onwards and at shutdown), the full exception is also logged through SLF4J, so the console line can point to the logs truthfully.
+At `normal`, an exception is one line: its type and message, then the message of each cause. Stack frames are shown at `verbose`. Once logging is configured (*Lifecycle* onwards and at shutdown), the full exception is also logged through SLF4J, so the console line can point to the logs truthfully. An unexpected exception that stops the startup is not caught by any section: the lines not yet printed are printed, then a last line names the exception, which is rethrown.
 
 ### Unicode symbols
 

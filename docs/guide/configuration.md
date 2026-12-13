@@ -59,9 +59,9 @@ The amount of output is set with `berlioz.console`:
 | `quiet` | One summary line, then every warning, error and `INFO` line |
 | `normal` (default) | One status line per section with its key facts, warnings, errors and `INFO` lines |
 | `verbose` | Also every file looked at, every built-in option with its origin, and stack traces |
-| `legacy` | The 0.14.7 text, unchanged. Deprecated, removed in 1.0 |
+| `legacy` | The 0.14.7 text, unchanged; warnings, errors and `INFO` lines reported once logging is configured, such as those of *Config*, are logged instead. Deprecated, removed in 1.0 |
 
-Warnings, errors and `INFO` lines are shown at every level. The first source that defines the option is used:
+Warnings, errors and `INFO` lines are shown at every level. If an unexpected exception stops the startup, the lines not yet printed are printed, followed by a last line naming the exception. The first source that defines the option is used:
 
 1. Servlet init parameter `console`;
 2. Context parameter `berlioz.console`;
