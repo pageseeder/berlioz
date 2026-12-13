@@ -67,7 +67,7 @@
   <!--                                                                      -->
   <!--  cache-control      The default 'Cache-Control' HTTP header, it may  -->
   <!--                     overridden by individual services                -->
-  <!--                     [max-age=3600, must-revalidate]                  -->
+  <!--                     [berlioz.http.cache-control: private, no-cache]  -->
   <!--                                                                      -->
   <!--                                                                      -->
   <!--  Control parameters (berlioz-reload, berlioz-profile) are            -->
@@ -110,7 +110,7 @@
   <!--                                                                      -->
   <!--  cache-control      The default 'Cache-Control' HTTP header, it may  -->
   <!--                     overridden by individual services                -->
-  <!--                     [max-age=3600, must-revalidate]                  -->
+  <!--                     [berlioz.http.cache-control: private, no-cache]  -->
   <!--                                                                      -->
   <!--                                                                      -->
   <!--  Control parameters (berlioz-reload, berlioz-profile) are            -->
@@ -156,7 +156,7 @@
   <!--                                                                      -->
   <!--  cache-control      The default 'Cache-Control' HTTP header, it may  -->
   <!--                     overridden by individual services                -->
-  <!--                     [max-age=3600, must-revalidate]                  -->
+  <!--                     [berlioz.http.cache-control: private, no-cache]  -->
   <!--                                                                      -->
   <!--                                                                      -->
   <!--  Control parameters (berlioz-reload, berlioz-profile) are            -->
@@ -202,7 +202,7 @@
   <!--                                                                      -->
   <!--  cache-control      The default 'Cache-Control' HTTP header, it may  -->
   <!--                     overridden by individual services                -->
-  <!--                     [max-age=3600, must-revalidate]                  -->
+  <!--                     [berlioz.http.cache-control: private, no-cache]  -->
   <!--                                                                      -->
   <!--                                                                      -->
   <!--  Control parameters (berlioz-reload, berlioz-profile) are            -->
