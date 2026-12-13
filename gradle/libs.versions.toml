@@ -1,5 +1,5 @@
 [versions]
-berlioz-dev = "0.6.0"
+berlioz-dev = "0.7.0"
 cyclonedx = "3.6.1"
 saxon = "12.10"
 sonarqube = "7.6.0.18749"
