@@ -49,11 +49,21 @@ For a cacheable response, Berlioz sends `ETag`, `Expires` and `Cache-Control`. T
 3. The global `berlioz.http.cache-control` setting.
 4. `private, no-cache`.
 
-A response that is not cacheable is sent with `Cache-Control: no-cache`, and error responses with `no-store`.
-The default for a cacheable response allows a private cache to store it, but requires revalidation
-before reuse. A shared cache must not store it. Set `cache-control="public, max-age=…"` on a
-service only when its output is safe to share. Use `no-store` when even private storage is unwanted.
 An explicitly empty global setting or servlet init parameter also uses `private, no-cache`.
+
+The default lets a private cache, such as the browser, store the response but requires it to
+revalidate before reuse; a shared cache, such as a CDN or reverse proxy, must not store it. The
+ETag does not depend on the user and Berlioz does not send `Vary: Cookie`, so a shared cache that
+revalidated a stored response could otherwise receive a `304` for one user and serve the page it
+stored for another. Set `cache-control="public, max-age=…"` on a service only when its output is
+the same for everyone, and use `no-store` when even the browser must not store it.
+
+A response that is not cacheable, because a generator is not `Cacheable` or returns no ETag, is
+sent with `Cache-Control: private, no-cache` and `Expires: 0`, whatever the settings above; error
+responses are sent with `no-store`.
+
+The `BerliozSource` servlet of the kickstart fragment (`*.src`) sets its own `cache-control` init
+parameter, `private, max-age=0, must-revalidate`, so it is not affected by the global setting.
 
 ### Service
 

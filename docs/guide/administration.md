@@ -124,7 +124,7 @@ For example:
 ```xml
 <berlioz-config>
   <servlet name="html" mappings="*.html" media-type="text/html" charset="UTF-8"
-           cache-control="no-cache" compression="true" requires-control="false"
+           cache-control="private, no-cache" compression="true" requires-control="false"
            xslt-cache="manual">
     <stylesheet allocation="group" source="filesystem" path="xslt/html/{GROUP}.xsl">
       <selection name="default" source="filesystem" path="xslt/html/default.xsl"/>
