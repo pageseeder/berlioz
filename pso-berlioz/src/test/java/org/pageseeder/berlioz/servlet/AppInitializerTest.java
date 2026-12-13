@@ -104,7 +104,7 @@ class AppInitializerTest {
   }
 
   @Test
-  void testCheckServices_discoveryFailureIsReportedDistinctly(@TempDir Path webInf) throws Exception {
+  void testCheckServices_discoveryFailureIsReportedDistinctly(@TempDir Path webInf) {
     ClassLoader original = Thread.currentThread().getContextClassLoader();
     try {
       Thread.currentThread().setContextClassLoader(new ClassLoader(original) {
@@ -133,7 +133,7 @@ class AppInitializerTest {
       Assertions.assertEquals(" native ", logging(root, servlet, context));
       Assertions.assertEquals("native", logging(root, none, context));
       Assertions.assertEquals("auto", logging(root, none, none));
-      Assertions.assertEquals("auto", value(AppInitializer.newInstance(root.toFile(), List.of()).getLogging()));
+      Assertions.assertEquals("auto", value(AppInitializer.newInstance(root.toFile(), List.of()).setting(AppInitializer.Option.LOGGING)));
       // An explicit empty value does not fall through to a lower-precedence source
       Assertions.assertEquals("", logging(root, Map.of("logging", ""), context));
       System.clearProperty("berlioz.logging");
@@ -158,7 +158,7 @@ class AppInitializerTest {
           if ("getInitParameter".equals(m.getName())) return servletParams.get(args[0]);
           return ServletTestSupport.defaultValue(m.getReturnType());
         });
-    return value(AppInitializer.newInstance(config, List.of()).getLogging());
+    return value(AppInitializer.newInstance(config, List.of()).setting(AppInitializer.Option.LOGGING));
   }
 
   private static String value(AppInitializer.Setting setting) {

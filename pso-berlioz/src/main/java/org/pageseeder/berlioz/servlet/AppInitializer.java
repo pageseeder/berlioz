@@ -28,8 +28,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import javax.servlet.ServletConfig;
@@ -65,9 +63,19 @@ public abstract class AppInitializer {
   private static final String LOG4J = "log4j";
 
   /**
-   * The name and version of a JAR file, such as <code>berlioz-admin-0.6.2</code>.
+   * The start of the label of a path in the <code>WEB-INF</code> folder.
    */
-  private static final Pattern VERSIONED_JAR = Pattern.compile("(.+?)-(\\d[\\w.+-]*)");
+  private static final String WEBINF_LABEL = "[webinf]/";
+
+  /**
+   * The start of the label of a path in the application data folder.
+   */
+  private static final String APPDATA_LABEL = "[appdata]/";
+
+  /**
+   * The start of the name of a mode configuration file, such as <code>config-dev.xml</code>.
+   */
+  private static final String MODE_CONFIG_PREFIX = "config-";
 
   /**
    * The list of lifecycle listeners notified when Berlioz starts and stops.
@@ -123,23 +131,22 @@ public abstract class AppInitializer {
   @SuppressWarnings("java:S1181") // Rethrown: only caught to print the report, which would be lost otherwise
   public final void init() {
     this.report = newReport(Phase.INIT);
-    StartupReport report = this.report;
     String mode;
     try {
-      mode = initialize(report);
+      mode = initialize(this.report);
     } catch (RuntimeException | Error ex) {
-      long elapsed = report.elapsed();
-      report.abort("Failed to start after " + elapsed + " ms",
-          "Berlioz " + GlobalSettings.getVersion() + " failed to start after " + elapsed + " ms", ex);
+      long elapsed = this.report.elapsed();
+      this.report.abort("Failed to start after " + elapsed + " ms",
+          name() + " failed to start after " + elapsed + " ms", ex);
       throw ex;
     }
 
     // All done
-    report.legacy("Done!");
-    report.legacy(CONSOLE_RULE);
-    long elapsed = report.elapsed();
-    report.finish("Started in " + elapsed + " ms",
-        "Berlioz " + GlobalSettings.getVersion() + " started in " + elapsed + " ms (mode " + mode + ")");
+    this.report.legacy("Done!");
+    this.report.legacy(CONSOLE_RULE);
+    long elapsed = this.report.elapsed();
+    this.report.finish("Started in " + elapsed + " ms",
+        name() + " started in " + elapsed + " ms (mode " + mode + ")");
   }
 
   /**
@@ -149,10 +156,12 @@ public abstract class AppInitializer {
    */
   private String initialize(StartupReport report) {
     report.legacy(CONSOLE_RULE);
-    report.legacy("Starting Berlioz "+GlobalSettings.getVersion()+"...");
-    report.legacy("Application base: "+this.webInf.getAbsolutePath());
-    report.banner("Starting Berlioz " + GlobalSettings.getVersion(), facts());
-    report.header("Application base: "+this.webInf.getAbsolutePath());
+    String title = "Starting " + name();
+    String base = "Application base: " + this.webInf.getAbsolutePath();
+    report.legacy(title + "...");
+    report.legacy(base);
+    report.banner(title, facts());
+    report.header(base);
 
     // Set the WEB-INF
     InitEnvironment env = InitEnvironment.create(this.webInf);
@@ -183,11 +192,11 @@ public abstract class AppInitializer {
     report.flush(Section.OVERLAYS, Section.SERVICES);
 
     // Configuring the logger
-    Setting loggingSetting = getLogging();
+    Setting loggingSetting = setting(Option.LOGGING);
     if (loggingSetting != null) report.legacy(loggingSetting.legacy());
     LoggingOption logging = LoggingOption.parse(loggingSetting != null ? loggingSetting.value() : null, message -> {
       report.legacy(message);
-      report.warn(Section.LOGGING, "invalid " + StartupReport.code("berlioz.logging")
+      report.warn(Section.LOGGING, "invalid " + StartupReport.code(Option.LOGGING.property)
           + " value, expected " + StartupReport.code("auto") + " or " + StartupReport.code("native")
           + "; using " + StartupReport.code("auto"));
     });
@@ -215,15 +224,14 @@ public abstract class AppInitializer {
    */
   public final void destroy() {
     this.report = newReport(Phase.STOP);
-    StartupReport report = this.report;
-    report.loggingReady();
-    report.legacy(CONSOLE_RULE);
-    report.legacy("Stopping Berlioz "+GlobalSettings.getVersion()+"...");
-    report.legacy("Application Base: "+this.webInf.getAbsolutePath());
-    report.banner("Stopping Berlioz " + GlobalSettings.getVersion(), facts());
-    report.header("Application base: "+this.webInf.getAbsolutePath());
+    this.report.loggingReady();
+    this.report.legacy(CONSOLE_RULE);
+    this.report.legacy("Stopping " + name() + "...");
+    this.report.legacy("Application Base: "+this.webInf.getAbsolutePath());
+    this.report.banner("Stopping " + name(), facts());
+    this.report.header("Application base: " + this.webInf.getAbsolutePath());
     if (!this.listeners.isEmpty()) {
-      report.legacy("Lifecycle: Invoking listeners");
+      this.report.legacy("Lifecycle: Invoking listeners");
       int stopped = 0;
       List<LifecycleListener> reversed = new ArrayList<>(this.listeners);
       Collections.reverse(reversed);
@@ -232,27 +240,27 @@ public abstract class AppInitializer {
         try {
           if (listener.stop()) {
             stopped++;
-            report.verbose(Section.LIFECYCLE, "stopped " + StartupReport.code(name));
+            this.report.verbose(Section.LIFECYCLE, "stopped " + StartupReport.code(name));
           } else {
-            report.fail(Section.LIFECYCLE, StartupReport.code(name) + " failed to stop");
+            this.report.fail(Section.LIFECYCLE, StartupReport.code(name) + " failed to stop");
           }
         } catch (Exception ex) {
-          report.legacy("(!) Unable to stop Lifecycle listener: "+name);
-          report.fail(Section.LIFECYCLE, StartupReport.code(name) + " failed to stop", ex);
+          this.report.legacy("(!) Unable to stop Lifecycle listener: "+name);
+          this.report.fail(Section.LIFECYCLE, StartupReport.code(name) + " failed to stop", ex);
         }
       }
-      if (stopped > 0) report.ok(Section.LIFECYCLE, StartupReport.plural(stopped, "listener") + " stopped");
+      if (stopped > 0) this.report.ok(Section.LIFECYCLE, StartupReport.plural(stopped, "listener") + " stopped");
       this.listeners.clear();
     } else {
-      report.legacy("Lifecycle: OK (No listener)");
-      report.ok(Section.LIFECYCLE, "no listeners");
+      this.report.legacy("Lifecycle: OK (No listener)");
+      this.report.ok(Section.LIFECYCLE, "no listeners");
     }
 
-    report.legacy("Bye now!");
-    report.legacy(CONSOLE_RULE);
-    long elapsed = report.elapsed();
-    report.finish("Stopped in " + elapsed + " ms",
-        "Berlioz " + GlobalSettings.getVersion() + " stopped in " + elapsed + " ms");
+    this.report.legacy("Bye now!");
+    this.report.legacy(CONSOLE_RULE);
+    long elapsed = this.report.elapsed();
+    this.report.finish("Stopped in " + elapsed + " ms",
+        name() + " stopped in " + elapsed + " ms");
   }
 
   /**
@@ -261,14 +269,21 @@ public abstract class AppInitializer {
    * <p>An invalid level is reported as a warning in the Mode section.
    */
   private StartupReport newReport(Phase phase) {
-    Setting setting = getConsole();
+    Setting setting = setting(Option.CONSOLE);
     List<String> invalid = new ArrayList<>(1);
     ConsoleLevel level = ConsoleLevel.parse(setting != null ? setting.value() : null, invalid::add);
-    StartupReport report = new StartupReport("[BERLIOZ_" + phase + "]", level, ConsoleStyle.DEFAULT, AppInitializer::println);
+    StartupReport created = new StartupReport("[BERLIOZ_" + phase + "]", level, ConsoleStyle.DEFAULT, AppInitializer::println);
     if (phase == Phase.INIT) {
-      for (String message : invalid) report.warn(Section.MODE, message);
+      for (String message : invalid) created.warn(Section.MODE, message);
     }
-    return report;
+    return created;
+  }
+
+  /**
+   * Returns the name and version of Berlioz, such as <code>Berlioz 0.14.8</code>.
+   */
+  private static String name() {
+    return "Berlioz " + GlobalSettings.getVersion();
   }
 
   /**
@@ -287,29 +302,12 @@ public abstract class AppInitializer {
   // --------------------------------------------------------------------------
 
   /**
-   * @return the path to the application data folder if specified in the configuration.
+   * Returns the value of an initialization option and where it came from.
+   *
+   * @param option The option
+   * @return the setting if the option is specified in the configuration.
    */
-  abstract @Nullable Setting getAppDataPath();
-
-  /**
-   * @return the name of the folder within WEB-INF that contains the configuration, if specified.
-   */
-  abstract @Nullable Setting getConfigFolder();
-
-  /**
-   * @return the mode if specified in the configuration.
-   */
-  abstract @Nullable Setting getMode();
-
-  /**
-   * @return the value of the <code>berlioz.logging</code> option if specified in the configuration.
-   */
-  abstract @Nullable Setting getLogging();
-
-  /**
-   * @return the value of the <code>berlioz.console</code> option if specified in the configuration.
-   */
-  abstract @Nullable Setting getConsole();
+  abstract @Nullable Setting setting(Option option);
 
   /**
    * @return the name and version of the servlet container, if known.
@@ -325,6 +323,46 @@ public abstract class AppInitializer {
    * Adds a lifecycle listener defined in the configuration
    */
   abstract void addLifecycleListener();
+
+  /**
+   * An initialization option, with the names it is set with in each place.
+   */
+  enum Option {
+
+    /** The name of the folder within WEB-INF that contains the configuration. */
+    CONFIG("config", "berlioz.config", "BERLIOZ_CONFIG", "Config folder: defined with "),
+
+    /** The path to the application data folder. */
+    APPDATA("appdata", "berlioz.appdata", "BERLIOZ_APPDATA", "AppData: defined with "),
+
+    /** The mode, such as <code>dev</code> or <code>production</code>. */
+    MODE("mode", "berlioz.mode", "BERLIOZ_MODE", "Mode: defined with "),
+
+    /** How logging is configured, see {@link LoggingOption}. */
+    LOGGING("logging", "berlioz.logging", "BERLIOZ_LOGGING", "Logging: option defined with "),
+
+    /** The level of detail of the startup console, see {@link ConsoleLevel}. */
+    CONSOLE("console", "berlioz.console", "BERLIOZ_CONSOLE", null);
+
+    /** The name of the servlet init-parameter. */
+    private final String parameter;
+
+    /** The name of the context init-parameter and of the system property. */
+    private final String property;
+
+    /** The name of the environment variable. */
+    private final String variable;
+
+    /** The start of the legacy console line, or <code>null</code> for none. */
+    private final @Nullable String legacyPrefix;
+
+    Option(String parameter, String property, String variable, @Nullable String legacyPrefix) {
+      this.parameter = parameter;
+      this.property = property;
+      this.variable = variable;
+      this.legacyPrefix = legacyPrefix;
+    }
+  }
 
   /**
    * The value of an initialization option and where it came from.
@@ -371,14 +409,6 @@ public abstract class AppInitializer {
   private static @Nullable Setting parameter(@Nullable String value, String kind, String name, @Nullable String legacyPrefix) {
     if (value == null) return null;
     return new Setting(value, kind + " " + StartupReport.code(name), legacyPrefix != null ? legacyPrefix + kind + " '" + name + "'" : "");
-  }
-
-  /**
-   * Returns the setting from a system property, or else an environment variable, if defined.
-   */
-  private static @Nullable Setting system(String property, String variable, @Nullable String legacyPrefix) {
-    Setting setting = parameter(System.getProperty(property), "system property", property, legacyPrefix);
-    return setting != null ? setting : parameter(System.getenv(variable), "environment variable", variable, legacyPrefix);
   }
 
   // Factory methods
@@ -442,33 +472,9 @@ public abstract class AppInitializer {
     }
 
     @Override
-    @Nullable Setting getConfigFolder() {
-      Setting setting = parameter(this.config.getInitParameter("config"), KIND, "config", "Config folder: defined with ");
-      return setting != null ? setting : super.getConfigFolder();
-    }
-
-    @Override
-    @Nullable Setting getAppDataPath() {
-      Setting setting = parameter(this.config.getInitParameter("appdata"), KIND, "appdata", "AppData: defined with ");
-      return setting != null ? setting : super.getAppDataPath();
-    }
-
-    @Override
-    @Nullable Setting getMode() {
-      Setting setting = parameter(this.config.getInitParameter("mode"), KIND, "mode", "Mode: defined with ");
-      return setting != null ? setting : super.getMode();
-    }
-
-    @Override
-    @Nullable Setting getLogging() {
-      Setting setting = parameter(this.config.getInitParameter("logging"), KIND, "logging", "Logging: option defined with ");
-      return setting != null ? setting : super.getLogging();
-    }
-
-    @Override
-    @Nullable Setting getConsole() {
-      Setting setting = parameter(this.config.getInitParameter("console"), KIND, "console", null);
-      return setting != null ? setting : super.getConsole();
+    @Nullable Setting setting(Option option) {
+      Setting setting = parameter(this.config.getInitParameter(option.parameter), KIND, option.parameter, option.legacyPrefix);
+      return setting != null ? setting : super.setting(option);
     }
 
     @Override
@@ -504,37 +510,15 @@ public abstract class AppInitializer {
     }
 
     @Override
-    @Nullable Setting getConfigFolder() {
-      String config = this.context.getInitParameter("berlioz.config");
-      if (config != null) {
+    @Nullable Setting setting(Option option) {
+      String value = this.context.getInitParameter(option.property);
+      if (option == Option.CONFIG && value != null) {
         // The legacy console names it a servlet init-parameter
-        return new Setting(config, KIND + " " + StartupReport.code("berlioz.config"), "Config folder: defined with servlet init-parameter 'berlioz.config'");
+        return new Setting(value, KIND + " " + StartupReport.code(option.property),
+            option.legacyPrefix + "servlet init-parameter '" + option.property + "'");
       }
-      return super.getConfigFolder();
-    }
-
-    @Override
-    @Nullable Setting getAppDataPath() {
-      Setting setting = parameter(this.context.getInitParameter("berlioz.appdata"), KIND, "berlioz.appdata", "AppData: defined with ");
-      return setting != null ? setting : super.getAppDataPath();
-    }
-
-    @Override
-    @Nullable Setting getMode() {
-      Setting setting = parameter(this.context.getInitParameter("berlioz.mode"), KIND, "berlioz.mode", "Mode: defined with ");
-      return setting != null ? setting : super.getMode();
-    }
-
-    @Override
-    @Nullable Setting getLogging() {
-      Setting setting = parameter(this.context.getInitParameter("berlioz.logging"), KIND, "berlioz.logging", "Logging: option defined with ");
-      return setting != null ? setting : super.getLogging();
-    }
-
-    @Override
-    @Nullable Setting getConsole() {
-      Setting setting = parameter(this.context.getInitParameter("berlioz.console"), KIND, "berlioz.console", null);
-      return setting != null ? setting : super.getConsole();
+      Setting setting = parameter(value, KIND, option.property, option.legacyPrefix);
+      return setting != null ? setting : super.setting(option);
     }
 
     @Override
@@ -573,28 +557,10 @@ public abstract class AppInitializer {
     }
 
     @Override
-    @Nullable Setting getConfigFolder() {
-      return system("berlioz.config", "BERLIOZ_CONFIG", "Config folder: defined with ");
-    }
-
-    @Override
-    @Nullable Setting getAppDataPath() {
-      return system("berlioz.appdata", "BERLIOZ_APPDATA", "AppData: defined with ");
-    }
-
-    @Override
-    @Nullable Setting getMode() {
-      return system("berlioz.mode", "BERLIOZ_MODE", "Mode: defined with ");
-    }
-
-    @Override
-    @Nullable Setting getLogging() {
-      return system("berlioz.logging", "BERLIOZ_LOGGING", "Logging: option defined with ");
-    }
-
-    @Override
-    @Nullable Setting getConsole() {
-      return system("berlioz.console", "BERLIOZ_CONSOLE", null);
+    @Nullable Setting setting(Option option) {
+      Setting setting = parameter(System.getProperty(option.property), "system property", option.property, option.legacyPrefix);
+      return setting != null ? setting
+          : parameter(System.getenv(option.variable), "environment variable", option.variable, option.legacyPrefix);
     }
 
     @Override
@@ -622,7 +588,7 @@ public abstract class AppInitializer {
    * Checks the config folder, reported in the Config section.
    */
   private String setupConfigFolder(File webinf) {
-    Setting setting = getConfigFolder();
+    Setting setting = setting(Option.CONFIG);
     String configFolder = setting != null ? setting.value() : InitEnvironment.DEFAULT_CONFIG_DIRECTORY;
     if (setting != null) this.report.legacy(setting.legacy());
     // Reject names with unsafe characters to prevent path traversal, and use the default instead
@@ -632,33 +598,34 @@ public abstract class AppInitializer {
           "invalid config folder name " + StartupReport.code(name) + ", expected letters, digits and underscores");
     }
     File config = new File(webinf, configFolder);
-    String label = "[webinf]/" + configFolder;
+    String label = WEBINF_LABEL + configFolder;
+    String folder = "config folder " + label;
     boolean inside;
     try {
       inside = config.getCanonicalPath().startsWith(webinf.getCanonicalPath() + File.separator);
     } catch (IOException ex) {
       return configFolderProblem(configFolder, SafeStrings.forDiagnostic(String.valueOf(ex.getMessage())),
-          "cannot resolve the config folder " + label + ": " + reason(ex));
+          "cannot resolve the " + folder + ": " + reason(ex));
     }
     // Verify the resolved path stays within WEB-INF, such as through a symbolic link
     if (!inside) {
       String legacy = "Config folder '" + configFolder + "' resolves outside the WEB-INF directory";
-      String message = "config folder " + label + " resolves outside WEB-INF";
+      String message = folder + " resolves outside WEB-INF";
       // There is no other folder to use instead of the default one
       if (!InitEnvironment.DEFAULT_CONFIG_DIRECTORY.equals(configFolder)) return rejectConfigFolder(legacy, message);
       return configFolderProblem(configFolder, legacy + ".", message);
     }
     if (!config.exists()) {
       return configFolderProblem(configFolder, "The specified config folder '/WEB-INF/" + configFolder + "' does not exist.",
-          "config folder " + label + " does not exist");
+          folder + " does not exist");
     }
     if (!config.isDirectory()) {
       return configFolderProblem(configFolder, "The specified config folder '/WEB-INF/" + configFolder + "' is not a directory.",
-          "config folder " + label + " is not a directory");
+          folder + " is not a directory");
     }
     this.report.legacy("Config folder: Using '"+configFolder+"'");
     if (setting != null) {
-      this.report.detail(Section.CONFIG, "config folder " + label + " (" + setting.origin() + ")");
+      this.report.detail(Section.CONFIG, folder + " (" + setting.origin() + ")");
     }
     return configFolder;
   }
@@ -700,7 +667,7 @@ public abstract class AppInitializer {
    * Configure the AppData directory from the current context.
    */
   private @Nullable File configureAppData() {
-    Setting setting = getAppDataPath();
+    Setting setting = setting(Option.APPDATA);
     if (setting == null) {
       // Fallback on /WEB-INF
       this.report.legacy("AppData: default to Web application /WEB-INF folder");
@@ -765,7 +732,7 @@ public abstract class AppInitializer {
    */
   private String configureMode(File appData, String configFolder) {
     // Determine the mode (dev, production, etc...)
-    Setting setting = getMode();
+    Setting setting = setting(Option.MODE);
     String mode;
     String origin;
     if (setting != null) {
@@ -776,7 +743,7 @@ public abstract class AppInitializer {
       mode = autoDetect(new File(appData, configFolder), this.report);
       if (mode != null) {
         this.report.legacy("Mode: auto-detected modes configuration file.");
-        origin = "auto-detected from " + StartupReport.code("config-" + mode + ".xml");
+        origin = "auto-detected from " + StartupReport.code(MODE_CONFIG_PREFIX + mode + ".xml");
       } else {
         this.report.legacy("Mode: defaulting to "+InitEnvironment.DEFAULT_MODE);
         mode = InitEnvironment.DEFAULT_MODE;
@@ -821,12 +788,10 @@ public abstract class AppInitializer {
     }
     boolean multiple = false;
     for (String name : filenames) {
-      if (name.startsWith("config-") && name.endsWith(".xml")) {
+      if (name.startsWith(MODE_CONFIG_PREFIX) && name.endsWith(".xml")) {
         if (mode == null) {
           // Found a config file
-          final int prefix = 7;
-          final int suffix = 4;
-          mode = name.substring(prefix, name.length() - suffix);
+          mode = name.substring(MODE_CONFIG_PREFIX.length(), name.length() - ".xml".length());
         } else {
           report.legacy("(!) Multiple modes to choose from!");
           report.legacy("(!) Use 'berlioz.mode' or specify only 1 'config-[mode].xml'");
@@ -838,7 +803,7 @@ public abstract class AppInitializer {
     }
     if (multiple) {
       report.warn(Section.MODE, "several " + StartupReport.code("config-[mode].xml") + " files to choose from; set "
-          + StartupReport.code("berlioz.mode") + " or keep only one");
+          + StartupReport.code(Option.MODE.property) + " or keep only one");
     }
     return mode;
   }
@@ -899,11 +864,27 @@ public abstract class AppInitializer {
       String jar = separator >= 0 ? path.substring(0, separator) : path;
       String name = jar.substring(jar.lastIndexOf('/') + 1);
       if (name.endsWith(".jar")) name = name.substring(0, name.length() - ".jar".length());
-      Matcher versioned = VERSIONED_JAR.matcher(name);
-      return versioned.matches() ? versioned.group(1) + " " + versioned.group(2) : name;
+      return splitVersion(name);
     }
     String resource = source.origin().resourcePath();
     return path.endsWith(resource) ? path.substring(0, path.length() - resource.length()) : path;
+  }
+
+  /**
+   * Separates the name and the version of a JAR file name, such as <code>berlioz-admin-0.6.2</code>,
+   * at the first hyphen followed by a digit.
+   *
+   * @param name the JAR file name, without extension
+   * @return the name and version separated by a space, or the name unchanged if there is no version
+   */
+  private static String splitVersion(String name) {
+    for (int i = 1; i < name.length() - 1; i++) {
+      char next = name.charAt(i + 1);
+      if (name.charAt(i) == '-' && next >= '0' && next <= '9') {
+        return name.substring(0, i) + " " + name.substring(i + 1);
+      }
+    }
+    return name;
   }
 
   // Services
@@ -922,7 +903,7 @@ public abstract class AppInitializer {
    */
   static void checkServices(InitEnvironment env, StartupReport report) {
     String servicesFile = env.configFolder() + "/services.xml";
-    String label = "[webinf]/" + servicesFile;
+    String label = WEBINF_LABEL + servicesFile;
     Path services = env.webInf().toPath().resolve(servicesFile);
     boolean hasFilesystemServices = Files.exists(services);
 
@@ -1189,6 +1170,7 @@ public abstract class AppInitializer {
     if (status != null) context.lookedAt(status);
   }
 
+  @SuppressWarnings("java:S1192") // "cannot load " starts different report messages
   private static StartupReport.@Nullable Entry reportAttempt(LogbackSetup.Attempt attempt, String label, StartupReport report) {
     switch (attempt.outcome()) {
       case FAILED:
@@ -1278,11 +1260,12 @@ public abstract class AppInitializer {
     File defaultConfigFile = GlobalSettings.getDefaultConfigFile();
     String mode = GlobalSettings.getMode();
     if (modeConfigFile == null && defaultConfigFile == null) {
-      report.legacy("(!) Could not find config.xml, config.properties, config-"+mode+".xml or config-"+mode+".properties");
+      String modeXml = MODE_CONFIG_PREFIX + mode + ".xml";
+      String modeProperties = MODE_CONFIG_PREFIX + mode + ".properties";
+      report.legacy("(!) Could not find config.xml, config.properties, " + modeXml + " or " + modeProperties);
       report.legacy("Config: FAIL --------------------------------------------------");
       report.warn(Section.CONFIG, "no " + StartupReport.code("config.xml") + ", " + StartupReport.code("config.properties")
-          + ", " + StartupReport.code("config-" + mode + ".xml") + " or " + StartupReport.code("config-" + mode + ".properties")
-          + "; using the defaults");
+          + ", " + StartupReport.code(modeXml) + " or " + StartupReport.code(modeProperties) + "; using the defaults");
       return;
     }
     File appData = GlobalSettings.getAppData();
@@ -1425,9 +1408,9 @@ public abstract class AppInitializer {
     Path app = appData != null ? appData.toPath().toAbsolutePath().normalize() : null;
     Path web = webInf != null ? webInf.toPath().toAbsolutePath().normalize() : null;
     boolean appDataFirst = app != null && (web == null || (!app.equals(web) && app.startsWith(web)));
-    if (appDataFirst && path.startsWith(app)) return "[appdata]/" + toSlashPath(app.relativize(path));
-    if (web != null && path.startsWith(web)) return "[webinf]/" + toSlashPath(web.relativize(path));
-    if (app != null && path.startsWith(app)) return "[appdata]/" + toSlashPath(app.relativize(path));
+    if (appDataFirst && path.startsWith(app)) return APPDATA_LABEL + toSlashPath(app.relativize(path));
+    if (web != null && path.startsWith(web)) return WEBINF_LABEL + toSlashPath(web.relativize(path));
+    if (app != null && path.startsWith(app)) return APPDATA_LABEL + toSlashPath(app.relativize(path));
     return file.getPath();
   }
 
