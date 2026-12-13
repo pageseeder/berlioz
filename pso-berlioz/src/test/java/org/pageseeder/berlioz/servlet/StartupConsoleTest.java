@@ -16,6 +16,7 @@
 package org.pageseeder.berlioz.servlet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.pageseeder.berlioz.servlet.StartupConsoleFixtures.capture;
 import static org.pageseeder.berlioz.servlet.StartupConsoleFixtures.lines;
@@ -289,6 +290,43 @@ final class StartupConsoleTest {
     assertTrue(stop.contains("FAIL Lifecycle   Listener failed to stop: java.lang.IllegalStateException: cannot stop (see logs)\n"
         + "                     at org.pageseeder.berlioz.servlet.StartupConsoleFixtures$Listener.stop("), stop);
     assertTrue(stop.matches("(?s).*\n                     \\.\\.\\. \\d+ more\n.*"), stop);
+  }
+
+  @Test
+  void unexpectedException_reportIsPrinted_andExceptionRethrown() throws IOException {
+    System.setProperty(CONSOLE, "quiet");
+    AppInitializer initializer = StartupConsoleFixtures.servletParameters(this.root,
+        Map.of("lifecycle-listener", BrokenListener.class.getName()));
+    Error[] thrown = new Error[1];
+
+    String init = capture(this.root, "INIT", () -> thrown[0] = assertThrows(ExceptionInInitializerError.class, initializer::init));
+    assertTrue(thrown[0].getCause() instanceof IllegalStateException, String.valueOf(thrown[0]));
+    // At quiet, the warnings kept until the end are printed after the summary
+    assertEquals(lines(
+        "Berlioz <version> failed to start after <n> ms: java.lang.ExceptionInInitializerError;"
+            + " caused by java.lang.IllegalStateException: broken listener with 1 error and 1 warning",
+        "WARN Logging     invalid berlioz.logging value, expected auto or native; using auto"),
+        init.replaceAll("after \\d+ ms", "after <n> ms"));
+  }
+
+  /** A listener whose class cannot be initialized. */
+  public static final class BrokenListener implements LifecycleListener {
+
+    private static final boolean BROKEN = broken();
+
+    private static boolean broken() {
+      throw new IllegalStateException("broken listener");
+    }
+
+    @Override
+    public boolean start() {
+      return BROKEN;
+    }
+
+    @Override
+    public boolean stop() {
+      return true;
+    }
   }
 
   @Test

@@ -27,6 +27,7 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.util.SafeStrings;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -37,7 +38,9 @@ import org.slf4j.LoggerFactory;
  * section is printed with its status line first when {@link #flush(Section...)} is called.
  *
  * <p>With <code>berlioz.console=legacy</code>, only the {@link #legacy(String)} lines are printed,
- * as they come, and everything else is ignored.
+ * as they come. Since the console does not show them, the warnings, errors and information
+ * reported once logging is configured are logged instead, such as deprecated options and
+ * settings that relax a security default; everything else is ignored.
  *
  * @since 0.14.8
  */
@@ -156,6 +159,7 @@ final class StartupReport {
   private final ConsoleLevel level;
   private final ConsoleStyle style;
   private final Consumer<String> out;
+  private final Logger logger;
   private final long start = System.nanoTime();
   private final Map<Section, List<Entry>> pending = new EnumMap<>(Section.class);
   private final List<String> problems = new ArrayList<>();
@@ -170,10 +174,22 @@ final class StartupReport {
    * @param out    Where lines are printed
    */
   StartupReport(String prefix, ConsoleLevel level, ConsoleStyle style, Consumer<String> out) {
+    this(prefix, level, style, out, LoggerFactory.getLogger(AppInitializer.class));
+  }
+
+  /**
+   * @param prefix The prefix of every line, such as <code>[BERLIOZ_INIT]</code>
+   * @param level  The amount of output
+   * @param style  How lines are styled
+   * @param out    Where lines are printed
+   * @param logger Where exceptions, and with <code>legacy</code> problems, are logged once logging is ready
+   */
+  StartupReport(String prefix, ConsoleLevel level, ConsoleStyle style, Consumer<String> out, Logger logger) {
     this.prefix = prefix;
     this.level = level;
     this.style = style;
     this.out = out;
+    this.logger = logger;
   }
 
   /**
@@ -382,6 +398,22 @@ final class StartupReport {
     if (quiet) this.problems.forEach(this.out);
   }
 
+  /**
+   * Prints what is left of the report when the phase ends with an exception, then a last line
+   * with the exception, counted as an error.
+   *
+   * <p>Nothing is printed with <code>legacy</code>, whose lines are printed as they come.
+   *
+   * @param last    The last line at <code>normal</code> and <code>verbose</code>, such as <code>Failed to start after 12 ms</code>
+   * @param summary The summary line at <code>quiet</code>
+   * @param error   The exception that ended the phase
+   */
+  void abort(String last, String summary, Throwable error) {
+    this.errors++;
+    String cause = ": " + oneLine(error);
+    finish(last + cause, summary + cause);
+  }
+
   private String problemCount() {
     if (this.errors == 0 && this.warnings == 0) return "";
     StringBuilder count = new StringBuilder(" with ");
@@ -441,8 +473,13 @@ final class StartupReport {
 
   private Entry add(Section section, Entry entry) {
     this.pending.computeIfAbsent(section, s -> new ArrayList<>()).add(entry);
-    if (this.logging && entry.error != null) {
-      LoggerFactory.getLogger(AppInitializer.class).error("{}: {}", section.label(), entry.message(), entry.error);
+    if (!this.logging) return entry;
+    if (entry.error != null) {
+      this.logger.error("{}: {}", section.label(), entry.message(), entry.error);
+    } else if (this.level == ConsoleLevel.LEGACY) {
+      // The legacy console does not show the problems and information of the report
+      if (entry.kind == Kind.FAIL) this.logger.error("{}: {}", section.label(), entry.message());
+      else if (entry.kind == Kind.WARN || entry.kind == Kind.INFO) this.logger.warn("{}: {}", section.label(), entry.message());
     }
     return entry;
   }

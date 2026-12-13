@@ -116,10 +116,38 @@ public abstract class AppInitializer {
    *   <li>Logging</li>
    *   <li>Lifecycle listeners are started with {@link LifecycleListener#start()}</li>
    * </ol>
+   *
+   * <p>If an unexpected exception ends the initialization, what is left of the report is printed,
+   * then a last line with the exception, which is rethrown.
    */
+  @SuppressWarnings("java:S1181") // Rethrown: only caught to print the report, which would be lost otherwise
   public final void init() {
     this.report = newReport(Phase.INIT);
     StartupReport report = this.report;
+    String mode;
+    try {
+      mode = initialize(report);
+    } catch (RuntimeException | Error ex) {
+      long elapsed = report.elapsed();
+      report.abort("Failed to start after " + elapsed + " ms",
+          "Berlioz " + GlobalSettings.getVersion() + " failed to start after " + elapsed + " ms", ex);
+      throw ex;
+    }
+
+    // All done
+    report.legacy("Done!");
+    report.legacy(CONSOLE_RULE);
+    long elapsed = report.elapsed();
+    report.finish("Started in " + elapsed + " ms",
+        "Berlioz " + GlobalSettings.getVersion() + " started in " + elapsed + " ms (mode " + mode + ")");
+  }
+
+  /**
+   * Runs each step of the initialization, see {@link #init()}.
+   *
+   * @return the mode
+   */
+  private String initialize(StartupReport report) {
     report.legacy(CONSOLE_RULE);
     report.legacy("Starting Berlioz "+GlobalSettings.getVersion()+"...");
     report.legacy("Application base: "+this.webInf.getAbsolutePath());
@@ -176,13 +204,7 @@ public abstract class AppInitializer {
 
     // Send 'start' event to lifecycle listener (after the configuration is loaded)
     startListeners();
-
-    // All done
-    report.legacy("Done!");
-    report.legacy(CONSOLE_RULE);
-    long elapsed = report.elapsed();
-    report.finish("Started in " + elapsed + " ms",
-        "Berlioz " + GlobalSettings.getVersion() + " started in " + elapsed + " ms (mode " + mode + ")");
+    return mode;
   }
 
   /**
@@ -1420,9 +1442,6 @@ public abstract class AppInitializer {
     return this.report;
   }
 
-  /**
-   * Returns a message of the legacy console in the style of the new one: lower case, without a final period.
-   */
   /**
    * Returns the message of an exception as the reason of a report line: safe to print, without a
    * final period and starting in lowercase.

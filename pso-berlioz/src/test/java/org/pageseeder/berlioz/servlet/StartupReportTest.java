@@ -18,11 +18,13 @@ package org.pageseeder.berlioz.servlet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.pageseeder.berlioz.servlet.StartupReport.Section;
+import org.slf4j.Logger;
 
 class StartupReportTest {
 
@@ -113,6 +115,74 @@ class StartupReportTest {
     sample(report);
     report.finish("Started", "summary");
     assertEquals(List.of(P + " Mode: OK ---"), this.out);
+  }
+
+  /**
+   * Returns a logger that records the level and the arguments of each message.
+   */
+  private static Logger recorder(List<String> logged) {
+    return (Logger) Proxy.newProxyInstance(Logger.class.getClassLoader(), new Class<?>[] {Logger.class}, (proxy, m, args) -> {
+      if (("warn".equals(m.getName()) || "error".equals(m.getName())) && args != null && args.length == 3) {
+        logged.add(m.getName() + " " + args[1] + ": " + args[2]);
+      }
+      return m.getReturnType() == void.class ? null : ServletTestSupport.defaultValue(m.getReturnType());
+    });
+  }
+
+  @Test
+  void legacy_logsProblemsAndInformation_onceLoggingIsReady() {
+    List<String> logged = new ArrayList<>();
+    StartupReport report = new StartupReport(P, ConsoleLevel.LEGACY, new ConsoleStyle(false), this.out::add, recorder(logged));
+    report.warn(Section.LOGGING, "before logging");
+    report.loggingReady();
+    report.info(Section.CONFIG, "berlioz.control.network = lan: unsafe");
+    report.warn(Section.CONFIG, "berlioz.xml.header.version is deprecated");
+    report.fail(Section.LIFECYCLE, "Listener failed to start");
+    report.ok(Section.CONFIG, "config.xml");
+    report.detail(Section.CONFIG, "berlioz.xslt.cache = auto");
+    report.finish("Started", "summary");
+    assertEquals(List.of(), this.out);
+    assertEquals(List.of(
+        "warn Config: berlioz.control.network = lan: unsafe",
+        "warn Config: berlioz.xml.header.version is deprecated",
+        "error Lifecycle: Listener failed to start"), logged);
+  }
+
+  @Test
+  void otherLevels_doNotLogProblemsWithoutException() {
+    List<String> logged = new ArrayList<>();
+    StartupReport report = new StartupReport(P, ConsoleLevel.NORMAL, new ConsoleStyle(false), this.out::add, recorder(logged));
+    report.loggingReady();
+    report.warn(Section.CONFIG, "berlioz.xml.header.version is deprecated");
+    assertEquals(List.of(), logged);
+  }
+
+  @Test
+  void abort_printsPendingSections_thenException() {
+    StartupReport report = report(ConsoleLevel.NORMAL, new ConsoleStyle(false));
+    report.warn(Section.LOGGING, "pending warning");
+    report.abort("Failed to start after 1 ms", "summary", new IllegalStateException("broken"));
+    assertEquals(List.of(
+        P + " WARN Logging     pending warning",
+        P + " Failed to start after 1 ms: java.lang.IllegalStateException: broken with 1 error and 1 warning"), this.out);
+  }
+
+  @Test
+  void abort_quiet_printsSummaryThenProblems() {
+    StartupReport report = report(ConsoleLevel.QUIET, new ConsoleStyle(false));
+    report.warn(Section.LOGGING, "pending warning");
+    report.flush(Section.LOGGING);
+    report.abort("last", "Berlioz failed to start", new IllegalStateException("broken"));
+    assertEquals(List.of(
+        P + " Berlioz failed to start: java.lang.IllegalStateException: broken with 1 error and 1 warning",
+        P + " WARN Logging     pending warning"), this.out);
+  }
+
+  @Test
+  void abort_legacy_printsNothing() {
+    StartupReport report = report(ConsoleLevel.LEGACY, new ConsoleStyle(false));
+    report.abort("last", "summary", new IllegalStateException("broken"));
+    assertEquals(List.of(), this.out);
   }
 
   @Test
