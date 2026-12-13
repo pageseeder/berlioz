@@ -23,6 +23,8 @@ import static org.pageseeder.berlioz.servlet.StartupConsoleFixtures.lines;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
@@ -202,7 +204,7 @@ final class StartupConsoleTest {
     java.nio.file.Files.createDirectories(this.root.resolve("WEB-INF"));
     Second.calls.clear();
     AppInitializer initializer = AppInitializer.newInstance(this.root.toFile(),
-        new java.util.ArrayList<>(java.util.List.of(new Failing(), new Second(), new Third())));
+        new ArrayList<>(List.of(new Failing(), new Second(), new Third())));
 
     String init = capture(this.root, "INIT", initializer::init);
     String stop = capture(this.root, "STOP", initializer::destroy);
@@ -212,7 +214,8 @@ final class StartupConsoleTest {
         "FAIL Lifecycle   Failing failed to start")), init);
     assertTrue(init.contains("Started in <n> ms with 3 errors and 1 warning"), init);
     assertTrue(stop.contains("OK   Lifecycle   3 listeners stopped"), stop);
-    assertEquals(java.util.List.of("start Second", "start Third", "stop Third", "stop Second"), Second.calls);
+    List<String> calls = new ArrayList<>(Second.calls);
+    assertEquals(List.of("start Second", "start Third", "stop Third", "stop Second"), calls);
   }
 
   /** A listener that fails to start. */
@@ -223,7 +226,7 @@ final class StartupConsoleTest {
 
   /** A listener that starts, and records the calls of both listeners that start. */
   public static final class Second implements LifecycleListener {
-    static final java.util.List<String> calls = new java.util.ArrayList<>();
+    static final List<String> calls = new ArrayList<>();
     @Override public boolean start() { calls.add("start Second"); return true; }
     @Override public boolean stop() { calls.add("stop Second"); return true; }
   }

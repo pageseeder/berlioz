@@ -490,21 +490,7 @@ final class StartupReport {
    */
   private List<String> render(Section section, List<Entry> entries) {
     boolean quiet = this.level == ConsoleLevel.QUIET;
-    Entry primary = null;
-    for (Entry entry : entries) {
-      if (entry.kind == Kind.OK) {
-        primary = entry;
-        break;
-      }
-    }
-    if (primary == null) {
-      for (Entry entry : entries) {
-        if (isStatus(entry)) {
-          primary = entry;
-          break;
-        }
-      }
-    }
+    Entry primary = primary(entries);
     List<String> lines = new ArrayList<>();
     if (primary != null && !(quiet && primary.kind == Kind.OK)) {
       status(section, primary, lines);
@@ -518,6 +504,19 @@ final class StartupReport {
       if (entry != primary && isStatus(entry)) status(section, entry, lines);
     }
     return lines;
+  }
+
+  /**
+   * @return the entry shown on the section's status line: the first OK line, or else the first problem
+   */
+  private static @Nullable Entry primary(List<Entry> entries) {
+    for (Entry entry : entries) {
+      if (entry.kind == Kind.OK) return entry;
+    }
+    for (Entry entry : entries) {
+      if (isStatus(entry)) return entry;
+    }
+    return null;
   }
 
   /**
