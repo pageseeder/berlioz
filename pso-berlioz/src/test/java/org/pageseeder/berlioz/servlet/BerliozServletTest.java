@@ -817,7 +817,7 @@ class BerliozServletTest {
 
     assertEquals(200, recorder.status);
     assertNull(recorder.header(HttpHeaders.ETAG));
-    assertEquals("no-cache", recorder.header(HttpHeaders.CACHE_CONTROL));
+    assertEquals("private, no-cache", recorder.header(HttpHeaders.CACHE_CONTROL));
   }
 
   @Test
@@ -867,7 +867,7 @@ class BerliozServletTest {
     assertEquals(200, recorder.status);
     assertTrue(recorder.content().contains(expectedContent), recorder.content());
     assertNull(recorder.header(HttpHeaders.ETAG));
-    assertEquals("no-cache", recorder.header(HttpHeaders.CACHE_CONTROL));
+    assertEquals("private, no-cache", recorder.header(HttpHeaders.CACHE_CONTROL));
     assertNull(recorder.header("Retry-After"));
     assertNull(request.getAttribute(RequestDispatcher.ERROR_EXCEPTION));
   }

@@ -92,7 +92,7 @@ import org.slf4j.LoggerFactory;
  * <p>Non cacheable responses always return:
  * <pre>
  *   Expires: 0
- *   Cache-Control: no-cache
+ *   Cache-Control: private, no-cache
  * </pre>
  *
  * <p>For security, the Berlioz administration ("control") parameters are disabled by default.
@@ -660,7 +660,8 @@ public final class BerliozServlet extends HttpServlet {
   /**
    * Writes the standard cache-control headers for a cacheable response: {@code Expires},
    * {@code Cache-Control}, and {@code ETag}. The cache-control value is taken from the service
-   * definition when present, otherwise from the global configuration.
+   * definition when present, otherwise from the servlet configuration, which falls back to the
+   * global option and its default.
    */
   private static void applyCacheHeaders(HttpServletResponse res, BerliozConfig config, MatchingService match, String etag) {
     res.setDateHeader(HttpHeaders.EXPIRES, config.getExpiryDate());
@@ -671,11 +672,12 @@ public final class BerliozServlet extends HttpServlet {
   }
 
   /**
-   * Writes the standard cache-control headers that prevent caching.
+   * Writes the cache-control headers of a response that has no ETag: shared caches must not
+   * store it, and private caches must revalidate it before reuse.
    */
   private static void applyNoCacheHeaders(HttpServletResponse res) {
     res.setDateHeader(HttpHeaders.EXPIRES, 0);
-    res.setHeader(HttpHeaders.CACHE_CONTROL, "no-cache");
+    res.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-cache");
   }
 
   /**
