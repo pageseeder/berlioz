@@ -30,9 +30,8 @@ dependencies {
 // Local development server. @APP_VERSION@ and @APP_DATE@ in WEB-INF/config/config.xml
 // are replaced by the plugin, both in the WAR and locally.
 berliozDev {
-  httpPort = 8998
-  httpsPort = 8445
+  httpPort = 8999
+  httpsPort = 8444
   mode = "local"
-  console = "normal"
   appdata = layout.projectDirectory.dir("local/appdata")
 }
