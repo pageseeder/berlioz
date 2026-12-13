@@ -133,13 +133,7 @@ final class MappingFilters {
       logger.warn("Filter '{}': missing 'config' init-parameter - filter will have no effect", filterName);
       return null;
     }
-    // Without a real path, 'new File(null, ...)' would resolve against the working directory
-    String root = config.getServletContext().getRealPath("/");
-    if (root == null) {
-      throw new IllegalStateException("Filter '" + filterName + "': the web application has no real path"
-          + " (unexpanded WAR?), unable to locate 'config' " + parameter);
-    }
-    File file = new File(new File(root, "WEB-INF"), parameter);
+    File file = new File(new File(ServletContexts.root(config.getServletContext()), "WEB-INF"), parameter);
     if (!file.exists()) {
       logger.warn("Filter '{}': 'config' init-parameter points to non existing file {} - filter will have no effect",
           filterName, file.getAbsolutePath());

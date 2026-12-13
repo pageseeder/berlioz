@@ -23,6 +23,8 @@ Global settings can also be written as `.properties` files instead of XML.
 
 The [getting started](../../README.md#getting-started) section walks through a complete example.
 
+Berlioz reads its configuration from files in `WEB-INF`, so the web application must be unpacked. Most containers unpack a WAR by default; a container that serves it without unpacking it (Jetty `extractWAR=false`, Tomcat `unpackWARs="false"`) gives no folder, and Berlioz fails to start with a message saying so.
+
 ## Modes
 
 The mode identifies the environment, such as `local`, `dev` or `production`. It is set with the `berlioz.mode` system property, for example `-Dberlioz.mode=local`, and is reported in the `header/berlioz/@mode` of the output.

@@ -181,7 +181,7 @@ public final class BerliozConfig {
     this.servletConfig = servletConfig;
     // get the WEB-INF directory
     ServletContext context = servletConfig.getServletContext();
-    File contextPath = new File(context.getRealPath("/"));
+    File contextPath = ServletContexts.root(context);
     File webinfPath = new File(contextPath, "WEB-INF");
     this.stylePath = this.getInitParameter(STYLESHEET_PARAM, IDENTITY_TRANSFORM);
     this.allocation = toAllocation(this.stylePath);

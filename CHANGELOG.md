@@ -25,6 +25,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Fixed
 
+- A web application deployed from a WAR that the container does not unpack (Jetty `extractWAR=false`, Tomcat `unpackWARs="false"`) fails to start with a message saying that Berlioz requires an unpacked web application, instead of a `NullPointerException`. `InitServlet`, `BerliozServlet` and the redirect and relocation filters check it the same way.
 - Every lifecycle listener is started, even when another fails to start. Once a listener had failed, the listeners after it were not started, although the console reported each one as started; each failure is now reported on its own line.
 
 ### Security

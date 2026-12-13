@@ -533,7 +533,7 @@ public abstract class AppInitializer {
     private final ServletContext context;
 
     public ServletContextInitializer(ServletContext context, List<LifecycleListener> listeners) {
-      super(new File(context.getRealPath("/")), listeners);
+      super(ServletContexts.root(context), listeners);
       this.context = Objects.requireNonNull(context, "Servlet context must be specified");
     }
 
@@ -556,7 +556,7 @@ public abstract class AppInitializer {
 
     @Override
     void deployOverlays() {
-      File contextPath = new File(this.context.getRealPath("/"));
+      File contextPath = ServletContexts.root(this.context);
       checkOverlays(contextPath, report());
     }
 

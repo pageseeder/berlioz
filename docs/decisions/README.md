@@ -24,6 +24,7 @@ Records use the format described by Michael Nygard in [Documenting Architecture 
 | [0016](0016-log-errors-by-cause.md) | Log errors by cause, not by status class | Accepted |
 | [0017](0017-redirect-only-to-web-urls.md) | Redirect only to web URLs, without downgrade | Accepted |
 | [0018](0018-trust-forwarded-headers-only-by-opt-in.md) | Trust forwarded headers only by opt-in, without a deprecated opt-out | Accepted |
+| [0019](0019-require-an-unpacked-web-application.md) | Require an unpacked web application | Accepted |
 
 ## Adding a record
 
