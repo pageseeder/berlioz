@@ -83,7 +83,7 @@ final class ConsoleStyle {
 
   private final boolean enabled;
 
-  private final boolean symbols;
+  private final boolean useSymbols;
 
   ConsoleStyle(boolean enabled) {
     this(enabled, false);
@@ -95,7 +95,7 @@ final class ConsoleStyle {
    */
   ConsoleStyle(boolean enabled, boolean symbols) {
     this.enabled = enabled;
-    this.symbols = enabled && symbols;
+    this.useSymbols = enabled && symbols;
   }
 
   private static ConsoleStyle defaultStyle() {
@@ -115,7 +115,7 @@ final class ConsoleStyle {
    * @return <code>true</code> when status markers are symbols.
    */
   boolean symbols() {
-    return this.symbols;
+    return this.useSymbols;
   }
 
   /**
@@ -244,10 +244,10 @@ final class ConsoleStyle {
    */
   String status(StartupReport.Kind kind, String label) {
     switch (kind) {
-      case OK: return color(GREEN, (this.symbols ? "\u2713" : "OK  ") + ' ' + label);
-      case WARN: return color(YELLOW, (this.symbols ? "!" : "WARN") + ' ' + label);
-      case FAIL: return color(RED, (this.symbols ? "\u2717" : "FAIL") + ' ' + label);
-      case INFO: return color(CYAN, (this.symbols ? "i" : "INFO") + ' ' + label);
+      case OK: return color(GREEN, (this.useSymbols ? "\u2713" : "OK  ") + ' ' + label);
+      case WARN: return color(YELLOW, (this.useSymbols ? "!" : "WARN") + ' ' + label);
+      case FAIL: return color(RED, (this.useSymbols ? "\u2717" : "FAIL") + ' ' + label);
+      case INFO: return color(CYAN, (this.useSymbols ? "i" : "INFO") + ' ' + label);
       default: throw new IllegalArgumentException("Not a status: " + kind);
     }
   }
@@ -256,7 +256,7 @@ final class ConsoleStyle {
    * @return the number of characters taken by a status marker
    */
   int markerWidth() {
-    return this.symbols ? 1 : 4;
+    return this.useSymbols ? 1 : 4;
   }
 
   /**
@@ -277,7 +277,7 @@ final class ConsoleStyle {
    * @return the separator of the facts on the first line: a middle dot with symbols, a comma otherwise
    */
   String separator() {
-    return this.symbols ? " \u00B7 " : ", ";
+    return this.useSymbols ? " \u00B7 " : ", ";
   }
 
   private String color(String color, String text) {
