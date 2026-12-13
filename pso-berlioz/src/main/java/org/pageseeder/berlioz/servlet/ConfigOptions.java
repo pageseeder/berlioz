@@ -23,6 +23,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.BerliozOption;
 import org.pageseeder.berlioz.GlobalSettings;
+import org.pageseeder.berlioz.error.DetailLevel;
 import org.pageseeder.berlioz.security.ControlNetwork;
 import org.pageseeder.berlioz.servlet.StartupReport.Section;
 import org.pageseeder.berlioz.util.SafeStrings;
@@ -87,8 +88,9 @@ final class ConfigOptions {
    */
   private static Set<BerliozOption> reportRelaxedSecurity(StartupReport report, Function<String, @Nullable String> properties) {
     Set<BerliozOption> relaxed = EnumSet.noneOf(BerliozOption.class);
-    String detail = value(BerliozOption.ERROR_DETAIL, properties);
-    if (!"minimal".equals(detail)) {
+    // Parsed as error responses parse it, so that an unknown value, which means minimal, is not reported
+    String detail = properties.apply(BerliozOption.ERROR_DETAIL.property());
+    if (detail != null && DetailLevel.parse(detail) != DetailLevel.MINIMAL) {
       relaxed.add(BerliozOption.ERROR_DETAIL);
       report.info(Section.CONFIG, StartupReport.code("berlioz.errors.detail") + " = " + StartupReport.code(SafeStrings.forDiagnostic(detail))
           + ": error responses include exception details");

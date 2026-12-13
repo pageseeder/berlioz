@@ -61,6 +61,19 @@ class ConfigOptionsTest {
   }
 
   @Test
+  void errorDetail_isParsedLikeErrorResponses() {
+    // An unknown value means minimal: it is not reported as relaxing security
+    Map<String, String> unknown = Map.of("berlioz.errors.detail", "bogus");
+    assertEquals(List.of(), report(unknown, Kind.INFO));
+    assertEquals(List.of("berlioz.errors.detail = bogus"), report(unknown, Kind.DETAIL));
+    assertEquals(List.of(), report(Map.of("berlioz.errors.detail", "Minimal"), Kind.INFO));
+    // Error responses ignore case
+    List<String> info = report(Map.of("berlioz.errors.detail", "Standard"), Kind.INFO);
+    assertEquals(1, info.size(), info.toString());
+    assertTrue(info.get(0).startsWith("berlioz.errors.detail = Standard:"), info.toString());
+  }
+
+  @Test
   void relaxedSecurity_isInformation() {
     Map<String, String> properties = Map.of(
         "berlioz.errors.detail", "full",
