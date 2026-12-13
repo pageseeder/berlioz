@@ -98,7 +98,7 @@ class StartupReportTest {
   }
 
   @Test
-  void colorsAndSymbols_onlyTheStatusIsColored() {
+  void colorsAndSymbols_statusAndSectionAreColored() {
     StartupReport report = report(ConsoleLevel.NORMAL, new ConsoleStyle(true, true));
     report.header("Starting");
     sample(report);
@@ -106,10 +106,10 @@ class StartupReportTest {
     report.finish("Started in 1 ms", "summary");
     assertEquals(List.of(
         GRAY_P + " Starting",
-        GRAY_P + " \u001B[32m✓\u001B[0m Config      [webinf]/config/config-dev.xml (14 properties)",
+        GRAY_P + " \u001B[92m✓ Config\u001B[0m      [webinf]/config/config-dev.xml (14 properties)",
         GRAY_P + "               berlioz.xslt.cache = auto",
-        GRAY_P + " \u001B[33m!\u001B[0m Config      berlioz.errors.detail = full: error responses include exception details",
-        GRAY_P + " \u001B[31m✗\u001B[0m Lifecycle   Listener failed to start",
+        GRAY_P + " \u001B[33m! Config\u001B[0m      berlioz.errors.detail = full: error responses include exception details",
+        GRAY_P + " \u001B[31m✗ Lifecycle\u001B[0m   Listener failed to start",
         GRAY_P + " \u001B[31mStarted in 1 ms with 1 error and 1 warning\u001B[0m"), this.out);
   }
 
@@ -119,7 +119,7 @@ class StartupReportTest {
     StartupReport warned = report(ConsoleLevel.NORMAL, new ConsoleStyle(true));
     warned.warn(Section.MODE, "careful");
     warned.finish("Started", "summary");
-    assertEquals(GRAY_P + " \u001B[32mStarted\u001B[0m", this.out.get(0));
+    assertEquals(GRAY_P + " \u001B[92mStarted\u001B[0m", this.out.get(0));
     assertEquals(GRAY_P + " \u001B[33mStarted with 1 warning\u001B[0m", this.out.get(2));
   }
 

@@ -438,7 +438,7 @@ final class StartupReport {
 
   private void status(Section section, Entry entry, List<String> lines) {
     StringBuilder line = new StringBuilder();
-    line.append(this.style.prefix(this.prefix)).append(' ').append(this.style.marker(entry.kind)).append(' ');
+    line.append(this.style.prefix(this.prefix)).append(' ').append(this.style.status(entry.kind, section.label()));
     line.append(pad(section.label())).append(entry.message);
     if (entry.error != null) {
       line.append(": ").append(oneLine(entry.error));
@@ -466,10 +466,13 @@ final class StartupReport {
     return indent.toString();
   }
 
+  /**
+   * @return the spaces after the label up to the message column
+   */
   private static String pad(String label) {
-    StringBuilder padded = new StringBuilder(label);
-    while (padded.length() < SECTION_WIDTH) padded.append(' ');
-    return padded.toString();
+    StringBuilder padding = new StringBuilder();
+    for (int i = label.length(); i < SECTION_WIDTH; i++) padding.append(' ');
+    return padding.toString();
   }
 
 }

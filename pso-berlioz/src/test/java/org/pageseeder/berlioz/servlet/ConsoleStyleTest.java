@@ -47,7 +47,7 @@ class ConsoleStyleTest {
   @Test
   void line_ok_isGreen() {
     for (String message : new String[]{"Mode: OK -------", "Lifecycle: OK (No listener)", "Done!", "Bye now!"}) {
-      assertEquals(GRAY_PREFIX + "\u001B[32m" + message + "\u001B[0m", this.on.line(PREFIX, message), message);
+      assertEquals(GRAY_PREFIX + "\u001B[92m" + message + "\u001B[0m", this.on.line(PREFIX, message), message);
     }
   }
 
@@ -91,12 +91,12 @@ class ConsoleStyleTest {
 
   @Test
   void marker_wordsWithoutSymbols() {
-    assertEquals("OK  ", this.off.marker(StartupReport.Kind.OK));
-    assertEquals("WARN", this.off.marker(StartupReport.Kind.WARN));
-    assertEquals("FAIL", this.off.marker(StartupReport.Kind.FAIL));
-    assertEquals("\u001B[32mOK  \u001B[0m", this.on.marker(StartupReport.Kind.OK));
+    assertEquals("OK   Mode", this.off.status(StartupReport.Kind.OK, "Mode"));
+    assertEquals("WARN Mode", this.off.status(StartupReport.Kind.WARN, "Mode"));
+    assertEquals("FAIL Mode", this.off.status(StartupReport.Kind.FAIL, "Mode"));
+    assertEquals("\u001B[92mOK   Mode\u001B[0m", this.on.status(StartupReport.Kind.OK, "Mode"));
     ConsoleStyle symbols = new ConsoleStyle(true, true);
-    assertEquals("\u001B[33m!\u001B[0m", symbols.marker(StartupReport.Kind.WARN));
+    assertEquals("\u001B[33m! Mode\u001B[0m", symbols.status(StartupReport.Kind.WARN, "Mode"));
     assertEquals(", ", this.on.separator());
     assertEquals(" \u00B7 ", symbols.separator());
   }
