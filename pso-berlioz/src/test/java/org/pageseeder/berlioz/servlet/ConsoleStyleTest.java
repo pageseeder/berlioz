@@ -98,7 +98,7 @@ class ConsoleStyleTest {
     assertEquals("\u001B[92mOK   Mode\u001B[0m", this.on.status(StartupReport.Kind.OK, "Mode"));
     ConsoleStyle symbols = new ConsoleStyle(true, true);
     assertEquals("\u001B[93m! Mode\u001B[0m", symbols.status(StartupReport.Kind.WARN, "Mode"));
-    assertEquals("\u001B[96m\u00BB Mode\u001B[0m", symbols.status(StartupReport.Kind.INFO, "Mode"));
+    assertEquals("\u001B[38;5;75m\u00BB Mode\u001B[0m", symbols.status(StartupReport.Kind.INFO, "Mode"));
     assertEquals(", ", this.on.separator());
     assertEquals(" \u00B7 ", symbols.separator());
   }

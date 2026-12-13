@@ -34,8 +34,9 @@ import org.jspecify.annotations.Nullable;
  * <p>Green is the bright variant, easier to read on dark backgrounds than the standard one.
  * The banner (<code>Starting Berlioz</code>, <code>Stopping Berlioz</code>) is bold pink, and
  * values marked with {@link StartupReport#code(Object)} are lavender; both use the 256-color
- * palette, so that they do not depend on how the terminal theme maps magenta. These pastel
- * shades are meant for dark backgrounds and have less contrast on light ones.
+ * palette, so that they do not depend on how the terminal theme maps magenta. <code>INFO</code>
+ * statuses are sky blue from the same palette, as the bright cyan of some themes is hard to
+ * tell from green. These shades are meant for dark backgrounds and have less contrast on light ones.
  *
  * <p>When colors are on and standard output can encode them, status markers are the symbols
  * <code>✓</code>, <code>!</code>, <code>✗</code> and <code>»</code> instead of <code>OK</code>,
@@ -68,7 +69,7 @@ final class ConsoleStyle {
   private static final String RED = "\u001B[31m";
   private static final String GREEN = "\u001B[92m";
   private static final String YELLOW = "\u001B[93m";
-  private static final String CYAN = "\u001B[96m";
+  private static final String BLUE = "\u001B[38;5;75m";
   private static final String PINK = "\u001B[1;38;5;205m";
   private static final String LAVENDER = "\u001B[38;5;147m";
 
@@ -235,7 +236,7 @@ final class ConsoleStyle {
 
   /**
    * Returns the status of a line: the marker and the section label, in green, yellow, red or
-   * bright cyan when colors are on.
+   * blue when colors are on.
    *
    * <p>The markers are <code>OK  </code>, <code>WARN</code>, <code>FAIL</code> and
    * <code>INFO</code>, or <code>✓</code>, <code>!</code>, <code>✗</code> and <code>»</code>
@@ -250,7 +251,7 @@ final class ConsoleStyle {
       case OK: return color(GREEN, (this.useSymbols ? "\u2713" : "OK  ") + ' ' + label);
       case WARN: return color(YELLOW, (this.useSymbols ? "!" : "WARN") + ' ' + label);
       case FAIL: return color(RED, (this.useSymbols ? "\u2717" : "FAIL") + ' ' + label);
-      case INFO: return color(CYAN, (this.useSymbols ? "\u00BB" : "INFO") + ' ' + label);
+      case INFO: return color(BLUE, (this.useSymbols ? "\u00BB" : "INFO") + ' ' + label);
       default: throw new IllegalArgumentException("Not a status: " + kind);
     }
   }

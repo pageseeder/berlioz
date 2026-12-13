@@ -45,7 +45,7 @@ The sections are fixed and appear in startup order: *Mode*, *AppData*, *Overlays
 
 - The section name is padded to a fixed-width column, which replaces the `----` trailers and makes the output readable without colors.
 - Status markers are fixed-width: `OK  `, `WARN`, `FAIL`, `INFO` in plain output; `✓`, `!`, `✗`, `»` when symbols are enabled (see below).
-- In color mode, the status and the section name are colored (bright green, bright yellow, red, bright cyan), so that normal lines stand out as much as problems; the prefix stays gray (theme 20) and the message stays in the default color. No bold or italic: italics, like faint text, are ignored by several consoles.
+- In color mode, the status and the section name are colored (bright green, bright yellow, red, and sky blue `38;5;75` from the 256-color palette), so that normal lines stand out as much as problems; the prefix stays gray (theme 20) and the message stays in the default color. No bold or italic: italics, like faint text, are ignored by several consoles.
 
 ### First and last lines
 
