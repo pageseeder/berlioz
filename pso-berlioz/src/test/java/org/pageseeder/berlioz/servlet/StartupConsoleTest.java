@@ -65,7 +65,7 @@ final class StartupConsoleTest {
 
     assertEquals(lines(
         "Starting Berlioz <version>, Java <java>",
-        "Application base: <root>/WEB-INF",
+        "     Root        <root>",
         "OK   Mode        dev (auto-detected from config-dev.xml)",
         "OK   AppData     [webinf] (default)",
         "OK   Overlays    none",
@@ -79,7 +79,7 @@ final class StartupConsoleTest {
 
     assertEquals(lines(
         "Stopping Berlioz <version>, Java <java>",
-        "Application base: <root>/WEB-INF",
+        "     Root        <root>",
         "FAIL Lifecycle   Listener failed to stop: java.lang.IllegalStateException: cannot stop (see logs)",
         "Stopped in <n> ms with 1 error"),
         capture(this.root, "STOP", initializer::destroy));
@@ -91,7 +91,7 @@ final class StartupConsoleTest {
 
     assertEquals(lines(
         "Starting Berlioz <version>, Java <java>",
-        "Application base: <root>/WEB-INF",
+        "     Root        <root>",
         "OK   Mode        default (default)",
         "OK   AppData     [webinf] (default)",
         "OK   Overlays    none",
@@ -106,7 +106,7 @@ final class StartupConsoleTest {
 
     assertEquals(lines(
         "Stopping Berlioz <version>, Java <java>",
-        "Application base: <root>/WEB-INF",
+        "     Root        <root>",
         "OK   Lifecycle   no listeners",
         "Stopped successfully in <n> ms"),
         capture(this.root, "STOP", initializer::destroy));
@@ -118,7 +118,7 @@ final class StartupConsoleTest {
 
     assertEquals(lines(
         "Starting Berlioz <version>, Java <java>, TestServer/1.0",
-        "Application base: <root>/WEB-INF",
+        "     Root        <root>",
         "OK   Mode        staging (servlet init-parameter mode)",
         "OK   AppData     <root>/data (servlet init-parameter appdata)",
         "OK   Overlays    none",
@@ -243,7 +243,7 @@ final class StartupConsoleTest {
 
     assertEquals(lines(
         "Starting Berlioz <version>, Java <java>, TestServer/1.0",
-        "Application base: <root>/WEB-INF",
+        "     Root        <root>",
         "OK   Mode        staging (servlet init-parameter mode)",
         "OK   AppData     <root>/data (servlet init-parameter appdata)",
         "                 created",

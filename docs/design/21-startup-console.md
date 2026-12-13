@@ -57,7 +57,7 @@ The first line names the version and the runtime; the last line gives the outcom
 [BERLIOZ_INIT] Started in 412 ms with 1 warning
 ```
 
-The facts on the first line are separated by `·` when symbols are enabled (see below), and by a comma otherwise, so that plain output stays ASCII. The text of the last line is bold pink, like the title, so that the first and last lines frame the report. It has no status marker: the section lines above it give the details, and the words give the outcome. With no problems, the verb is followed by `successfully`, such as `Started successfully in 412 ms`; otherwise the number of errors (red) and warnings (yellow) follows, such as `Started in 412 ms with 1 error and 2 warnings`, with `with` and `and` in the default color. When an exception stops the startup, the whole line is red. Shutdown follows the same pattern, ending with `Stopped successfully in 8 ms` or `Stopped in 8 ms` and its problem count.
+The second line, `Root`, is the folder of the application, which contains `WEB-INF`; its label has no status marker and is aligned with the section labels, at startup and at shutdown, where it tells which application stops when a container runs several. The facts on the first line are separated by `·` when symbols are enabled (see below), and by a comma otherwise, so that plain output stays ASCII. The text of the last line is bold pink, like the title, so that the first and last lines frame the report. It has no status marker: the section lines above it give the details, and the words give the outcome. With no problems, the verb is followed by `successfully`, such as `Started successfully in 412 ms`; otherwise the number of errors (red) and warnings (yellow) follows, such as `Started in 412 ms with 1 error and 2 warnings`, with `with` and `and` in the default color. When an exception stops the startup, the whole line is red. Shutdown follows the same pattern, ending with `Stopped successfully in 8 ms` or `Stopped in 8 ms` and its problem count.
 
 ### What each level shows
 
@@ -66,7 +66,7 @@ A new option selects the amount of output:
 | Level | Shows |
 |---|---|
 | `quiet` | One summary line (version, mode, duration, problem count), then every warning, error and `INFO` line |
-| `normal` (default) | The first line, the application base, one status line per section with its key facts, warnings, errors and the last line |
+| `normal` (default) | The first line, the root of the application, one status line per section with its key facts, warnings, errors and the last line |
 | `verbose` | Everything in `normal`, plus every file looked at, where each setting came from, every option value, legacy overlay file counts and stack traces |
 | `legacy` (deprecated) | The 0.14.7 format, unchanged; warnings, errors and information reported once logging is configured are logged instead; removed in 1.0 |
 
@@ -116,7 +116,7 @@ Otherwise the output stays ASCII. No new option controls this.
 
 ```
 [BERLIOZ_INIT] Starting Berlioz 0.14.8 · Java 17.0.13 · Jetty 12.0.16
-[BERLIOZ_INIT] Application base: /work/app/WEB-INF
+[BERLIOZ_INIT]   Root        /work/app
 [BERLIOZ_INIT] ✓ Mode        dev (system property berlioz.mode)
 [BERLIOZ_INIT] ✓ AppData     [webinf] (default)
 [BERLIOZ_INIT] ✓ Overlays    berlioz-admin 0.6.2

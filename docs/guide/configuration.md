@@ -37,7 +37,7 @@ When it starts and stops, Berlioz prints a report on standard output, before log
 
 ```
 [BERLIOZ_INIT] Starting Berlioz 0.14.8, Java 17.0.13, jetty/12.0.16
-[BERLIOZ_INIT] Application base: /work/app/WEB-INF
+[BERLIOZ_INIT]      Root        /work/app
 [BERLIOZ_INIT] OK   Mode        dev (system property berlioz.mode)
 [BERLIOZ_INIT] OK   AppData     [webinf] (default)
 [BERLIOZ_INIT] OK   Overlays    berlioz-admin 0.6.2

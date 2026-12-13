@@ -93,7 +93,7 @@ class StartupReportTest {
   @Test
   void quiet_summaryThenProblems() {
     StartupReport report = report(ConsoleLevel.QUIET, new ConsoleStyle(false));
-    report.header("Starting");
+    report.header("Root", "/work/app");
     report.ok(Section.MODE, "dev");
     sample(report);
     report.fail(Section.SERVICES, "no service configuration").detail("kept at quiet").verbose("not at quiet");
@@ -108,10 +108,19 @@ class StartupReportTest {
   }
 
   @Test
+  void header_isAlignedWithSectionLabels() {
+    report(ConsoleLevel.NORMAL, new ConsoleStyle(false)).header("Root", "/work/app");
+    report(ConsoleLevel.NORMAL, new ConsoleStyle(true, true)).header("Root", "/work/app");
+    assertEquals(List.of(
+        P + "      Root        /work/app",
+        GRAY_P + "   Root        /work/app"), this.out);
+  }
+
+  @Test
   void legacy_onlyLegacyLines() {
     StartupReport report = report(ConsoleLevel.LEGACY, new ConsoleStyle(false));
     report.legacy("Mode: OK ---");
-    report.header("Starting");
+    report.header("Root", "/work/app");
     sample(report);
     report.finish("Started", "summary");
     assertEquals(List.of(P + " Mode: OK ---"), this.out);
@@ -195,12 +204,12 @@ class StartupReportTest {
   @Test
   void colorsAndSymbols_statusAndSectionAreColored() {
     StartupReport report = report(ConsoleLevel.NORMAL, new ConsoleStyle(true, true));
-    report.header("Starting");
+    report.header("Root", "/work/app");
     sample(report);
     report.fail(Section.LIFECYCLE, "Listener failed to start");
     report.finish("Started in 1 ms", "summary");
     assertEquals(List.of(
-        GRAY_P + " Starting",
+        GRAY_P + "   Root        /work/app",
         GRAY_P + " \u001B[92m✓ Config\u001B[0m      [webinf]/config/config-dev.xml (14 properties)",
         GRAY_P + "               berlioz.xslt.cache = auto",
         GRAY_P + " \u001B[93m! Config\u001B[0m      berlioz.errors.detail = full: error responses include exception details",

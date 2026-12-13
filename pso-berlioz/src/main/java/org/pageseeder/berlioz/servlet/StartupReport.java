@@ -242,14 +242,20 @@ final class StartupReport {
   }
 
   /**
-   * Prints a line that is not part of a section, such as the application base, at
+   * Prints a line that is not part of a section, such as the root of the application, at
    * <code>normal</code> and <code>verbose</code>.
    *
-   * @param message the line
+   * <p>The label has no status marker, and is aligned with the section labels.
+   *
+   * @param label   the label, such as <code>Root</code>
+   * @param message the message
    */
-  void header(String message) {
+  void header(String label, String message) {
     if (this.level == ConsoleLevel.NORMAL || this.level == ConsoleLevel.VERBOSE) {
-      this.out.accept(this.style.prefix(this.prefix) + ' ' + this.style.values(message));
+      StringBuilder line = new StringBuilder(this.style.prefix(this.prefix)).append(' ');
+      for (int i = 0; i <= this.style.markerWidth(); i++) line.append(' ');
+      line.append(label).append(pad(label)).append(this.style.values(message));
+      this.out.accept(line.toString());
     }
   }
 

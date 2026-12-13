@@ -60,6 +60,11 @@ public abstract class AppInitializer {
 
   private static final String CONSOLE_RULE = "===============================================================";
 
+  /**
+   * The label of the line with the root of the application.
+   */
+  private static final String ROOT = "Root";
+
   private static final String LOGBACK = "logback";
 
   private static final String LOG4J = "log4j";
@@ -160,11 +165,10 @@ public abstract class AppInitializer {
   private String initialize(StartupReport report) {
     report.legacy(CONSOLE_RULE);
     String title = "Starting " + name();
-    String base = "Application base: " + this.webInf.getAbsolutePath();
     report.legacy(title + "...");
-    report.legacy(base);
+    report.legacy("Application base: " + this.webInf.getAbsolutePath());
     report.banner(title, facts());
-    report.header(base);
+    report.header(ROOT, root());
 
     // Set the WEB-INF
     InitEnvironment env = InitEnvironment.create(this.webInf);
@@ -232,7 +236,7 @@ public abstract class AppInitializer {
     this.report.legacy("Stopping " + name() + "...");
     this.report.legacy("Application Base: "+this.webInf.getAbsolutePath());
     this.report.banner("Stopping " + name(), facts());
-    this.report.header("Application base: " + this.webInf.getAbsolutePath());
+    this.report.header(ROOT, root());
     if (!this.listeners.isEmpty()) {
       this.report.legacy("Lifecycle: Invoking listeners");
       int stopped = 0;
@@ -265,6 +269,15 @@ public abstract class AppInitializer {
     String stopped = successfully(this.report, "stopped");
     this.report.finish(capitalize(stopped) + " in " + elapsed + " ms",
         name() + ' ' + stopped + " in " + elapsed + " ms");
+  }
+
+  /**
+   * @return the absolute path of the root of the application, the folder that contains <code>WEB-INF</code>
+   */
+  private String root() {
+    File webInf = this.webInf.getAbsoluteFile();
+    File root = webInf.getParentFile();
+    return (root != null ? root : webInf).getPath();
   }
 
   /**
