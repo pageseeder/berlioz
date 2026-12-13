@@ -38,7 +38,7 @@ import org.jspecify.annotations.Nullable;
  * shades are meant for dark backgrounds and have less contrast on light ones.
  *
  * <p>When colors are on and standard output can encode them, status markers are the symbols
- * <code>✓</code>, <code>!</code>, <code>✗</code> and <code>i</code> instead of <code>OK</code>,
+ * <code>✓</code>, <code>!</code>, <code>✗</code> and <code>»</code> instead of <code>OK</code>,
  * <code>WARN</code>, <code>FAIL</code> and <code>INFO</code>.
  *
  * @author Christophe Lauret
@@ -67,12 +67,12 @@ final class ConsoleStyle {
   private static final String GRAY = "\u001B[90m";
   private static final String RED = "\u001B[31m";
   private static final String GREEN = "\u001B[92m";
-  private static final String YELLOW = "\u001B[33m";
+  private static final String YELLOW = "\u001B[93m";
   private static final String CYAN = "\u001B[96m";
   private static final String PINK = "\u001B[1;38;5;205m";
   private static final String LAVENDER = "\u001B[38;5;147m";
 
-  private static final String SYMBOLS = "\u2713\u2717\u00B7";
+  private static final String SYMBOLS = "\u2713\u2717\u00BB\u00B7";
 
   private static final Pattern RULE = Pattern.compile("=+");
   private static final Pattern OK = Pattern.compile("[A-Za-z]+: OK -+|Lifecycle: OK .*|Done!|Bye now!");
@@ -238,7 +238,7 @@ final class ConsoleStyle {
    * bright cyan when colors are on.
    *
    * <p>The markers are <code>OK  </code>, <code>WARN</code>, <code>FAIL</code> and
-   * <code>INFO</code>, or <code>✓</code>, <code>!</code>, <code>✗</code> and <code>i</code>
+   * <code>INFO</code>, or <code>✓</code>, <code>!</code>, <code>✗</code> and <code>»</code>
    * with symbols.
    *
    * @param kind  The kind of status line: OK, WARN, FAIL or INFO
@@ -250,7 +250,7 @@ final class ConsoleStyle {
       case OK: return color(GREEN, (this.useSymbols ? "\u2713" : "OK  ") + ' ' + label);
       case WARN: return color(YELLOW, (this.useSymbols ? "!" : "WARN") + ' ' + label);
       case FAIL: return color(RED, (this.useSymbols ? "\u2717" : "FAIL") + ' ' + label);
-      case INFO: return color(CYAN, (this.useSymbols ? "i" : "INFO") + ' ' + label);
+      case INFO: return color(CYAN, (this.useSymbols ? "\u00BB" : "INFO") + ' ' + label);
       default: throw new IllegalArgumentException("Not a status: " + kind);
     }
   }

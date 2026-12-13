@@ -44,8 +44,8 @@ The sections are fixed and appear in startup order: *Mode*, *AppData*, *Overlays
 ```
 
 - The section name is padded to a fixed-width column, which replaces the `----` trailers and makes the output readable without colors.
-- Status markers are fixed-width: `OK  `, `WARN`, `FAIL`, `INFO` in plain output; `✓`, `!`, `✗`, `i` when symbols are enabled (see below).
-- In color mode, the status and the section name are colored (bright green, yellow, red, bright cyan), so that normal lines stand out as much as problems; the prefix stays gray (theme 20) and the message stays in the default color. No bold or italic: italics, like faint text, are ignored by several consoles.
+- Status markers are fixed-width: `OK  `, `WARN`, `FAIL`, `INFO` in plain output; `✓`, `!`, `✗`, `»` when symbols are enabled (see below).
+- In color mode, the status and the section name are colored (bright green, bright yellow, red, bright cyan), so that normal lines stand out as much as problems; the prefix stays gray (theme 20) and the message stays in the default color. No bold or italic: italics, like faint text, are ignored by several consoles.
 
 ### First and last lines
 
@@ -103,7 +103,7 @@ At `normal`, an exception is one line: its type and message, then the message of
 
 ### Unicode symbols
 
-`✓` (U+2713), `✗` (U+2717), `!` and `i` are used instead of `OK`, `FAIL`, `WARN` and `INFO` only when both are true:
+`✓` (U+2713), `✗` (U+2717), `!` and `»` (U+00BB) are used instead of `OK`, `FAIL`, `WARN` and `INFO` only when both are true:
 
 - colors are on (`berlioz.color=always`, theme 20), so whatever started the JVM has decided that the console is interactive, and
 - the standard output charset can encode them (from `stdout.encoding`, `sun.stdout.encoding`, or the default charset on Java 11).
@@ -124,7 +124,7 @@ Otherwise the output stays ASCII. No new option controls this.
 [BERLIOZ_INIT] ✓ Logging     [webinf]/config/logback-dev.xml
 [BERLIOZ_INIT] ✓ Config      [webinf]/config/config-dev.xml (14 properties)
 [BERLIOZ_INIT]               berlioz.xslt.cache = auto
-[BERLIOZ_INIT] i Config      berlioz.errors.detail = full: error responses include stack traces
+[BERLIOZ_INIT] » Config      berlioz.errors.detail = full: error responses include stack traces
 [BERLIOZ_INIT] ✓ Lifecycle   1 listener started
 [BERLIOZ_INIT] Started in 412 ms
 ```

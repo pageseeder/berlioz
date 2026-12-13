@@ -39,8 +39,8 @@ class ConsoleStyleTest {
 
   @Test
   void line_warning_isYellow() {
-    assertEquals(GRAY_PREFIX + "\u001B[33m(!) Unable to list config files!\u001B[0m", this.on.line(PREFIX, "(!) Unable to list config files!"));
-    assertEquals(GRAY_PREFIX + "\u001B[33mLifecycle: (!) Unable to access lifecycle listener:\u001B[0m",
+    assertEquals(GRAY_PREFIX + "\u001B[93m(!) Unable to list config files!\u001B[0m", this.on.line(PREFIX, "(!) Unable to list config files!"));
+    assertEquals(GRAY_PREFIX + "\u001B[93mLifecycle: (!) Unable to access lifecycle listener:\u001B[0m",
         this.on.line(PREFIX, "Lifecycle: (!) Unable to access lifecycle listener:"));
   }
 
@@ -97,8 +97,8 @@ class ConsoleStyleTest {
     assertEquals("INFO Mode", this.off.status(StartupReport.Kind.INFO, "Mode"));
     assertEquals("\u001B[92mOK   Mode\u001B[0m", this.on.status(StartupReport.Kind.OK, "Mode"));
     ConsoleStyle symbols = new ConsoleStyle(true, true);
-    assertEquals("\u001B[33m! Mode\u001B[0m", symbols.status(StartupReport.Kind.WARN, "Mode"));
-    assertEquals("\u001B[96mi Mode\u001B[0m", symbols.status(StartupReport.Kind.INFO, "Mode"));
+    assertEquals("\u001B[93m! Mode\u001B[0m", symbols.status(StartupReport.Kind.WARN, "Mode"));
+    assertEquals("\u001B[96m\u00BB Mode\u001B[0m", symbols.status(StartupReport.Kind.INFO, "Mode"));
     assertEquals(", ", this.on.separator());
     assertEquals(" \u00B7 ", symbols.separator());
   }

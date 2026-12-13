@@ -203,7 +203,7 @@ class StartupReportTest {
         GRAY_P + " Starting",
         GRAY_P + " \u001B[92m✓ Config\u001B[0m      [webinf]/config/config-dev.xml (14 properties)",
         GRAY_P + "               berlioz.xslt.cache = auto",
-        GRAY_P + " \u001B[33m! Config\u001B[0m      berlioz.errors.detail = full: error responses include exception details",
+        GRAY_P + " \u001B[93m! Config\u001B[0m      berlioz.errors.detail = full: error responses include exception details",
         GRAY_P + " \u001B[31m✗ Lifecycle\u001B[0m   Listener failed to start",
         GRAY_P + " \u001B[31mStarted in 1 ms with 1 error and 1 warning\u001B[0m"), this.out);
   }
@@ -215,7 +215,7 @@ class StartupReportTest {
     warned.warn(Section.MODE, "careful");
     warned.finish("Started", "summary");
     assertEquals(GRAY_P + " \u001B[92mStarted\u001B[0m", this.out.get(0));
-    assertEquals(GRAY_P + " \u001B[33mStarted with 1 warning\u001B[0m", this.out.get(2));
+    assertEquals(GRAY_P + " \u001B[93mStarted with 1 warning\u001B[0m", this.out.get(2));
   }
 
   @Test
