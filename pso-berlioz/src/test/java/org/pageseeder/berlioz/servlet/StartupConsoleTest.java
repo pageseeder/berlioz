@@ -259,7 +259,7 @@ final class StartupConsoleTest {
         "WARN Logging     invalid berlioz.logging value, expected auto or native; using auto",
         "OK   Config      [webinf]/config/config.xml (0 properties)",
         "                 berlioz.http.compression = true (default)",
-        "                 berlioz.http.cache-control = (empty) (default)",
+        "                 berlioz.http.cache-control = private, no-cache (default)",
         "                 berlioz.http.server-timing = false (default)",
         "                 berlioz.http.service-header = false (default)",
         "                 berlioz.errors.handle = true (default)",

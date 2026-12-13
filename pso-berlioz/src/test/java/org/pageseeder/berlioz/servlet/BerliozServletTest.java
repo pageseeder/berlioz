@@ -831,7 +831,7 @@ class BerliozServletTest {
     String etag = first.header(HttpHeaders.ETAG);
     assertEquals(200, first.status);
     assertNotNull(etag);
-    assertNotNull(first.header(HttpHeaders.CACHE_CONTROL));
+    assertEquals("private, no-cache", first.header(HttpHeaders.CACHE_CONTROL));
 
     ServletTestSupport.ResponseRecorder second = ServletTestSupport.response();
     this.servlet.doGet(request("GET", "/cached.xml", Map.of(HttpHeaders.IF_NONE_MATCH, etag)), second.build());

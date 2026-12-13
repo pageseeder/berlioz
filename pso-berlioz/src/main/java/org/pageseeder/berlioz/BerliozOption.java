@@ -46,6 +46,13 @@ public enum BerliozOption {
    * <p>Berlioz will not compress the response content if it is not considered compressible or if
    * the client does not accept responses compressed with GZip.
    *
+   * <p><b>Security:</b> a response that contains both a secret (such as a CSRF token) and
+   * attacker-controlled reflected text can leak information through its compressed length when
+   * an attacker can make repeated requests and observe response sizes. Disable compression for
+   * an affected Berlioz servlet with its <code>http-compression=false</code> init parameter, or
+   * globally with this option. A servlet container or reverse proxy may compress responses
+   * independently and must be configured separately.
+   *
    * <p>When HTTP compression is enabled and possible, the headers are modified as:
    * <pre>
    *   Vary: Accept-Encoding
@@ -77,6 +84,7 @@ public enum BerliozOption {
    * <p>HTTP compression is recommended for both development and production.
    *
    * @see <a href="http://tools.ietf.org/html/rfc2616#section-14.11">HTTP/1.1 - 14.11 Content-Encoding</a>
+   * @see <a href="https://www.breachattack.com/">BREACH response compression attack</a>
    *
    * @since 0.7.0
    */
@@ -124,8 +132,11 @@ public enum BerliozOption {
   /**
    * A global option to specify the default cache control to use for cacheable content.
    *
-   * <p>This option is used to define a default value the <code>Cache-Control</code> HTTP header
-   * of cacheable responses when it has not been defined for a service.
+   * <p>This option defines the default value of the <code>Cache-Control</code> HTTP header
+   * for cacheable responses when it has not been defined for a service or servlet. By default,
+   * shared caches must not store the response, and private caches must revalidate before reuse.
+   * A service that serves public content can opt in to shared caching with its own
+   * <code>cache-control</code> attribute.
    *
    * <p>For cacheable responses, Berlioz will return the following Headers:
    * <pre>
@@ -143,7 +154,7 @@ public enum BerliozOption {
    *   <tr><th>Name</th><th>Value</th></tr>
    *   <tr>
    *     <td><code>berlioz.http.cache-control</code></td>
-   *     <td><code>private, max-age=0, must-revalidate</code></td>
+   *     <td><code>private, no-cache</code></td>
    *   </tr>
    * </table>
    *
@@ -151,18 +162,16 @@ public enum BerliozOption {
    * <table>
    *   <caption>HTTP Cache-Control recommended value</caption>
    *   <tr><th>Development</th><th>Production</th></tr>
-   *   <tbody><tr><td><code>no-cache, no-store</code></td><td><code>N/A*</code></td></tr></tbody>
+   *   <tbody><tr><td><code>private, no-cache</code></td><td><code>private, no-cache</code>*</td></tr></tbody>
    * </table>
-   * <p>* The value recommended for development or production depends on the nature of the data.
+   * <p>* Public content can opt in to shared caching at the service level. Responses that must
+   * not be stored even by a private cache should use <code>no-store</code>.
    *
-   * <p><b>Use this value in preference to the <code>berlioz.http.max-age</code> option.</b> If
-   * specified, this option will automatically override the max age option.
-   *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-14.9">HTTP/1.1 - 14.9 Cache-Control</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2">RFC 9111 - Cache-Control response directives</a>
    *
    * @since 0.9.3
    */
-  HTTP_CACHE_CONTROL("berlioz.http.cache-control", "",
+  HTTP_CACHE_CONTROL("berlioz.http.cache-control", "private, no-cache",
       "Default Cache-Control header of cacheable responses when the service does not define one"),
 
   /**

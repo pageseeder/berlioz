@@ -59,7 +59,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.5
+ * @version 0.14.8
  * @since 0.8.1
  */
 public final class BerliozConfig {
@@ -196,11 +196,9 @@ public final class BerliozConfig {
     if (IDENTITY_TRANSFORM.equals(this.stylePath) && !this.mediaType.contains("xml")) {
       LOGGER.warn("Servlet {} specified content type {} but output is XML", servletConfig.getServletName(), this.mediaType);
     }
-    String defaultCacheControl = GlobalSettings.get(BerliozOption.HTTP_CACHE_CONTROL);
-    if (defaultCacheControl.isEmpty()) {
-      defaultCacheControl = "no-cache";
-    }
-    this.cacheControl = this.getInitParameter("cache-control", defaultCacheControl);
+    String configuredCacheControl = this.getInitParameter("cache-control", GlobalSettings.get(BerliozOption.HTTP_CACHE_CONTROL));
+    this.cacheControl = configuredCacheControl.isEmpty()
+        ? BerliozOption.HTTP_CACHE_CONTROL.defaultTo().toString() : configuredCacheControl;
     this.compression = this.getInitParameter("http-compression", GlobalSettings.has(BerliozOption.HTTP_COMPRESSION));
     this.requiresControl = this.getInitParameter(REQUIRES_CONTROL_PARAM, false);
     this.env = new HttpEnvironment(contextPath, webinfPath, this.cacheControl, context);

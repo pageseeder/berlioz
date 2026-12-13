@@ -79,12 +79,12 @@ import org.slf4j.LoggerFactory;
  * <p>For cacheable responses, Berlioz will return the following Headers:
  * <pre>
  *   Expires: <i>[Expiry date 1 year from now]</i>
- *   Cache-Control: [Cache control] or "max-age=<i>[max age in seconds]</i>, must-revalidate"
+ *   Cache-Control: [Service or servlet setting, or private, no-cache by default]
  *   Etag: <i>[Etag for generator]</i>
  * </pre>
  *
- * <p>The global option HTTP_MAX_AGE can be used to define the maximum age used in the
- * <code>Cache-Control</code> HTTP Header of cacheable response.
+ * <p>The global option {@link BerliozOption#HTTP_CACHE_CONTROL} sets the default for cacheable
+ * responses when the service and servlet do not specify one.
  *
  * <p>The <code>Etag</code> is computed from the list of Etags of each generator and an Etag generated for the
  * XSLT templates.
@@ -106,7 +106,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.7
+ * @version 0.14.8
  * @since 0.7
  */
 public final class BerliozServlet extends HttpServlet {

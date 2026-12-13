@@ -47,9 +47,13 @@ For a cacheable response, Berlioz sends `ETag`, `Expires` and `Cache-Control`. T
 1. The `cache-control` attribute of the service in `services.xml`.
 2. The `cache-control` init parameter of the Berlioz servlet.
 3. The global `berlioz.http.cache-control` setting.
-4. `no-cache`.
+4. `private, no-cache`.
 
 A response that is not cacheable is sent with `Cache-Control: no-cache`, and error responses with `no-store`.
+The default for a cacheable response allows a private cache to store it, but requires revalidation
+before reuse. A shared cache must not store it. Set `cache-control="public, max-age=…"` on a
+service only when its output is safe to share. Use `no-store` when even private storage is unwanted.
+An explicitly empty global setting or servlet init parameter also uses `private, no-cache`.
 
 ### Service
 
@@ -67,21 +71,22 @@ A response that is not cacheable is sent with `Cache-Control: no-cache`, and err
   <servlet-class>org.pageseeder.berlioz.servlet.BerliozServlet</servlet-class>
   <init-param>
     <param-name>cache-control</param-name>
-    <param-value>private, max-age=0</param-value>
+    <param-value>private, max-age=60</param-value>
   </init-param>
 </servlet>
 ```
 
 ### Global configuration
 
-The global configuration is usually the best place for the default value:
+The built-in default is `private, no-cache`. Override it globally when the application needs a
+different policy, for example to prevent storage even in private caches:
 
 ```xml
 <global>
   <berlioz>
-    <http cache-control="private, max-age=0"/>
+    <http cache-control="no-store"/>
   </berlioz>
 </global>
 ```
 
-In development, `max-age=0` or the default `no-cache` ensures that browsers always revalidate pages.
+In development, the default `private, no-cache` ensures that browsers revalidate pages.

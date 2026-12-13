@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.pageseeder.berlioz.GlobalSettings;
 import org.pageseeder.berlioz.content.Service;
 import org.pageseeder.berlioz.content.ServiceTestHelper;
 import org.pageseeder.berlioz.xslt.StylesheetSourceKind;
@@ -25,6 +26,28 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class BerliozConfigTest {
+
+  @Test
+  void cacheControl_usesPrivateDefaultAndAllowsExplicitOverride(@TempDir Path contextRoot) throws Exception {
+    Path webInf = Files.createDirectories(contextRoot.resolve("WEB-INF/config")).getParent();
+    Path properties = webInf.resolve("config/config.properties");
+    Files.writeString(properties, "");
+    GlobalSettings.setup(webInf.toFile());
+
+    assertEquals("private, no-cache", BerliozConfig.unregisteredConfig(servletConfig(contextRoot)).getCacheControl());
+    assertEquals("no-cache", BerliozConfig.unregisteredConfig(servletConfig(contextRoot,
+        Map.of("cache-control", "no-cache"))).getCacheControl());
+    assertEquals("private, no-cache", BerliozConfig.unregisteredConfig(servletConfig(contextRoot,
+        Map.of("cache-control", ""))).getCacheControl());
+
+    Files.writeString(properties, "berlioz.http.cache-control=no-cache\n");
+    GlobalSettings.setup(webInf.toFile());
+    assertEquals("no-cache", BerliozConfig.unregisteredConfig(servletConfig(contextRoot)).getCacheControl());
+
+    Files.writeString(properties, "berlioz.http.cache-control=\n");
+    GlobalSettings.setup(webInf.toFile());
+    assertEquals("private, no-cache", BerliozConfig.unregisteredConfig(servletConfig(contextRoot)).getCacheControl());
+  }
 
   // Listener static methods (just verify they don't throw)
 

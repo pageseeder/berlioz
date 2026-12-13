@@ -2,7 +2,7 @@
 <global>
   <berlioz>
     <errors handle="false" generator-catch="false"/>
-    <http compression="true" cache-control="no-cache"/>
+    <http compression="true"/>
     <xml parse-strict="true" />
     <xslt cache="true"/>
     <!-- Application version and date -->

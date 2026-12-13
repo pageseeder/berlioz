@@ -42,6 +42,7 @@ class ConfigOptionsTest {
     assertEquals(List.of(), report(Map.of(), Kind.DETAIL));
     assertEquals(List.of(), report(Map.of(), Kind.WARN));
     List<String> verbose = report(Map.of(), Kind.VERBOSE);
+    assertTrue(verbose.contains("berlioz.http.cache-control = private, no-cache (default)"), verbose.toString());
     assertTrue(verbose.contains("berlioz.xslt.cache = manual (default)"), verbose.toString());
     // Deprecated options are not listed when they are not set
     assertFalse(verbose.stream().anyMatch(line -> line.startsWith("berlioz.xml.header.version")), verbose.toString());
