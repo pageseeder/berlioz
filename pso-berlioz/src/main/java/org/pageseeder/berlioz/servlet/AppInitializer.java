@@ -275,9 +275,9 @@ public abstract class AppInitializer {
    * @return the absolute path of the root of the application, the folder that contains <code>WEB-INF</code>
    */
   private String root() {
-    File webInf = this.webInf.getAbsoluteFile();
-    File root = webInf.getParentFile();
-    return (root != null ? root : webInf).getPath();
+    File absoluteWebInf = this.webInf.getAbsoluteFile();
+    File root = absoluteWebInf.getParentFile();
+    return (root != null ? root : absoluteWebInf).getPath();
   }
 
   /**
