@@ -37,7 +37,8 @@ class ServletContextsTest {
 
   @Test
   void root_withoutRealPath_explainsThatTheWarMustBeUnpacked() {
-    IllegalStateException ex = assertThrows(IllegalStateException.class, () -> ServletContexts.root(context(null)));
+    ServletContext context = context(null);
+    IllegalStateException ex = assertThrows(IllegalStateException.class, () -> ServletContexts.root(context));
     assertTrue(ex.getMessage().contains("'/app'"), ex.getMessage());
     assertTrue(ex.getMessage().contains("unpack the WAR"), ex.getMessage());
   }
