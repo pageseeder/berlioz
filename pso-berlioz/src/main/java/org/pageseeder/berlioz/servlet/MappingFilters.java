@@ -42,7 +42,7 @@ import org.slf4j.Logger;
  * every filter, whatever its mapping, without the request passing through it.
  *
  * @author Christophe Lauret
- * @version 0.14.7
+ * @version 0.14.8
  * @since 0.14.6
  */
 final class MappingFilters {

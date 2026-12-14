@@ -24,7 +24,9 @@ import java.io.Writer;
 import java.net.URI;
 import java.util.Locale;
 
-/** *
+/**
+ * Utility methods for XML media types, writers and secure SAX parsing.
+ *
  * @author Christophe Lauret
  *
  * @version 0.13.0
