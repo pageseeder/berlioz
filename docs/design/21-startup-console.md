@@ -1,6 +1,6 @@
 # 21. Startup Console
 
-**Status:** Designed · **Target:** 0.14.8
+**Status:** Done · **Target:** 0.14.8
 
 ## Motivation
 
@@ -32,7 +32,7 @@ Replace `console(Phase, String)` with a small package-private helper that record
 | `detail(section, message)` | Supporting fact, shown at `normal` and `verbose` |
 | `verbose(section, message)` | Diagnostic fact, shown at `verbose` only |
 
-Each init step returns its result instead of printing as it goes, so the section's status line comes first and its details follow, indented under it. The helper counts warnings and errors for the final line, applies the verbosity level, and styles each line from its kind, which removes the regular expressions from `ConsoleStyle`.
+Each init step returns its result instead of printing as it goes, so the section's status line comes first and its details follow, indented under it. The helper counts warnings and errors for the final line, applies the verbosity level, and styles each line from its kind, so the new format no longer styles lines from their wording; only the deprecated `legacy` level still does.
 
 The sections are fixed and appear in startup order: *Mode*, *AppData*, *Overlays* (overlays and legacy overlays together, see below), *Services*, *Logging*, *Config*, *Lifecycle*. The config folder is reported as a detail of *Config* when it is not the default.
 
@@ -45,19 +45,19 @@ The sections are fixed and appear in startup order: *Mode*, *AppData*, *Overlays
 
 - The section name is padded to a fixed-width column, which replaces the `----` trailers and makes the output readable without colors.
 - Status markers are fixed-width: `OK  `, `WARN`, `FAIL`, `INFO` in plain output; `✓`, `!`, `✗`, `»` when symbols are enabled (see below).
-- In color mode, the status and the section name are colored (bright green, bright yellow, red, and sky blue `38;5;75` from the 256-color palette), so that normal lines stand out as much as problems; the prefix stays gray (theme 20) and the message stays in the default color. No bold or italic: italics, like faint text, are ignored by several consoles.
+- In color mode, the status and the section name are colored (bright green, bright yellow, red, and sky blue `38;5;75` from the 256-color palette), so that normal lines stand out as much as problems; the prefix stays gray (theme 20) and the message stays in the default color, except for values such as modes, property names and their values, which are lavender (`38;5;147`). Section names are neither bold nor italic: italics, like faint text, are ignored by several consoles.
 
 ### First and last lines
 
 The first line names the version and the runtime; the last line gives the outcome:
 
 ```
-[BERLIOZ_INIT] Starting Berlioz 0.14.8 · Java 17.0.13 · Jetty 12.0.16
+[BERLIOZ_INIT] Starting Berlioz 0.14.8 · Java 17.0.13 · jetty/12.0.16
 ...
 [BERLIOZ_INIT] Started in 412 ms with 1 warning
 ```
 
-The second line, `Root`, is the folder of the application, which contains `WEB-INF`; its label has no status marker and is aligned with the section labels, at startup and at shutdown, where it tells which application stops when a container runs several. The facts on the first line are separated by `·` when symbols are enabled (see below), and by a comma otherwise, so that plain output stays ASCII. The text of the last line is bold pink, like the title, so that the first and last lines frame the report. It has no status marker: the section lines above it give the details, and the words give the outcome. With no problems, the verb is followed by `successfully`, such as `Started successfully in 412 ms`; otherwise the number of errors (red) and warnings (yellow) follows, such as `Started in 412 ms with 1 error and 2 warnings`, with `with` and `and` in the default color. When an exception stops the startup, the whole line is red. Shutdown follows the same pattern, ending with `Stopped successfully in 8 ms` or `Stopped in 8 ms` and its problem count.
+The second line, `Root`, is the folder of the application, which contains `WEB-INF`; its label has no status marker and is aligned with the section labels, at startup and at shutdown, where it tells which application stops when a container runs several. The servlet container is named as `ServletContext.getServerInfo()` returns it, such as `jetty/12.0.16`. The facts on the first line are separated by `·` when symbols are enabled (see below), and by a comma otherwise, so that plain output stays ASCII. The text of the last line is bold pink, like the title, so that the first and last lines frame the report. It has no status marker: the section lines above it give the details, and the words give the outcome. With no problems, the verb is followed by `successfully`, such as `Started successfully in 412 ms`; otherwise the number of errors (red) and warnings (yellow) follows, such as `Started in 412 ms with 1 error and 2 warnings`, with `with` and `and` in the default color. When an exception stops the startup, the whole line is red. Shutdown follows the same pattern, ending with `Stopped successfully in 8 ms` or `Stopped in 8 ms` and its problem count.
 
 ### What each level shows
 
@@ -115,7 +115,7 @@ Otherwise the output stays ASCII. No new option controls this.
 `normal`, with colors and symbols:
 
 ```
-[BERLIOZ_INIT] Starting Berlioz 0.14.8 · Java 17.0.13 · Jetty 12.0.16
+[BERLIOZ_INIT] Starting Berlioz 0.14.8 · Java 17.0.13 · jetty/12.0.16
 [BERLIOZ_INIT]   Root        /work/app
 [BERLIOZ_INIT] ✓ Mode        dev (system property berlioz.mode)
 [BERLIOZ_INIT] ✓ AppData     [webinf] (default)
@@ -124,7 +124,7 @@ Otherwise the output stays ASCII. No new option controls this.
 [BERLIOZ_INIT] ✓ Logging     [webinf]/config/logback-dev.xml
 [BERLIOZ_INIT] ✓ Config      [webinf]/config/config-dev.xml (14 properties)
 [BERLIOZ_INIT]               berlioz.xslt.cache = auto
-[BERLIOZ_INIT] » Config      berlioz.errors.detail = full: error responses include stack traces
+[BERLIOZ_INIT] » Config      berlioz.errors.detail = full: error responses include exception details
 [BERLIOZ_INIT] ✓ Lifecycle   1 listener started
 [BERLIOZ_INIT] Started successfully in 412 ms
 ```
@@ -133,7 +133,7 @@ The same startup at `quiet`, in plain output:
 
 ```
 [BERLIOZ_INIT] Berlioz 0.14.8 started successfully in 412 ms (mode dev)
-[BERLIOZ_INIT] INFO Config      berlioz.errors.detail = full: error responses include stack traces
+[BERLIOZ_INIT] INFO Config      berlioz.errors.detail = full: error responses include exception details
 ```
 
 ## Decisions

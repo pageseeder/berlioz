@@ -1,6 +1,6 @@
 # 20. Console Colors
 
-**Status:** Designed · **Target:** 0.14.8
+**Status:** Done · **Target:** 0.14.8
 
 ## Motivation
 
@@ -23,7 +23,7 @@ berlioz-dev sets the property on every server it starts, to `always` or `never`.
 
 ### Startup and shutdown banner
 
-When `berlioz.color` is `always`, `AppInitializer.console` styles the lines with the basic ANSI colors, resetting at the end of each line:
+When `berlioz.color` is `always`, `ConsoleStyle` styles the lines with the basic ANSI colors, resetting at the end of each line. This table describes the 0.14.7 text, still printed with `berlioz.console=legacy`; the new report format of [theme 21](21-startup-console.md) styles each line from its kind instead:
 
 | Line | Style |
 |---|---|
@@ -63,7 +63,7 @@ Berlioz does not change an application's own logging configuration. The guide sh
 
 ## Implementation
 
-- `pso-berlioz`: a small package-private helper next to `AppInitializer`. It reads `berlioz.color` and `NO_COLOR` once, and `console(Phase, String)` styles the line by its content (prefix, `(!)`, `OK`, `FAIL`). Unit tests cover the styling on and off.
+- `pso-berlioz`: `ConsoleStyle`, a package-private helper next to `AppInitializer`. It reads `berlioz.color` and `NO_COLOR` once, and styles legacy lines by their content (prefix, `(!)`, `OK`, `FAIL`); the report of theme 21 styles them by kind. Unit tests cover the styling on and off.
 - `LogbackSetup`: choose `CONSOLE_PATTERN` or a colored variant from the same helper.
 - Documentation: `berlioz.color` in `docs/guide/configuration.md` next to `berlioz.mode`, with the logback snippet in the logging guide. Changelog entry.
 

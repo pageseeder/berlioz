@@ -91,8 +91,8 @@ Themes are long-running areas of work. Each has a design document with its motiv
 | 17 | [Scoped `berlioz-reload`](docs/design/17-scoped-reload.md) | 0.14.5 / 1.0 | ✓ 0.14.5 part done |
 | 18 | [Admin overlay upstreaming](docs/design/18-admin-overlay-upstreaming.md) | 0.14.5 / 0.14.6 / 1.0 | ✓ 0.14.5 and 0.14.6 parts done |
 | 19 | [Logging configuration and diagnostics](docs/design/19-logging-configuration.md) | 0.14.6 / 0.14.x / 1.0 | ✓ 0.14.6 part done |
-| 20 | [Console colors](docs/design/20-console-colors.md) | 0.14.x | Designed |
-| 21 | [Startup console](docs/design/21-startup-console.md) | 0.14.8 | Designed |
+| 20 | [Console colors](docs/design/20-console-colors.md) | 0.14.8 | ✓ Done |
+| 21 | [Startup console](docs/design/21-startup-console.md) | 0.14.8 | ✓ Done |
 
 Status values: **Exploring** (problem understood, approach open), **Proposed** (approach sketched), **Designed** (ready to implement), **Done**.
 
