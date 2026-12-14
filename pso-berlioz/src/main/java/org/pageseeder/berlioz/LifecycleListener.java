@@ -44,17 +44,15 @@ public interface LifecycleListener {
    *
    * <p>This method should not throw any error. Errors must be handled internally and return <code>false</code>.
    *
-   * <p>To report progress in the <i>Lifecycle</i> section of the startup report, call
-   * {@link ListenerOutput#info(String)} from this method; a
-   * warning sent with {@link ListenerOutput#warn(String)} is shown
-   * with the name of this listener and counted on the last line. For example:
+   * <p>Use the beta {@link ListenerOutput} API to report progress and warnings from this
+   * method. See {@link ListenerOutput#warn(String)} for how each console level handles warnings.
    * <pre>
    *   ListenerOutput.info("Opening index in /WEB-INF/index");
    *   ListenerOutput.warn("Index needs rebuilding");
    * </pre>
    *
-   * <p>Lines printed to <code>System.out</code> are printed as is, before the <i>Lifecycle</i>
-   * section. To report why the listener failed, log it and return <code>false</code>.
+   * <p>Berlioz leaves direct writes to <code>System.out</code> unchanged.
+   * To report why the listener failed, log it and return <code>false</code>.
    *
    * @return <code>true</code> if the start was successful.
    */

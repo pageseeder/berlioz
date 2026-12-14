@@ -63,7 +63,7 @@ The amount of output is set with `berlioz.console`:
 | `verbose` | Also every file looked at, every built-in option with its origin, and stack traces |
 | `legacy` | The 0.14.7 text, unchanged; warnings, errors and `INFO` lines reported once logging is configured, such as those of *Config*, are logged instead. Deprecated, removed in 1.0 |
 
-Warnings, errors and `INFO` lines are shown at every level. If an unexpected exception stops the startup, the lines not yet printed are printed, followed by a last line naming the exception. The first source that defines the option is used:
+If an unexpected exception stops the startup, the lines not yet printed are printed, followed by a last line naming the exception. The first source that defines the option is used:
 
 1. Servlet init parameter `console`;
 2. Context parameter `berlioz.console`;
@@ -72,7 +72,17 @@ Warnings, errors and `INFO` lines are shown at every level. If an unexpected exc
 
 An unknown value prints a warning and `normal` is used. The option is not read from `config.xml`, which is loaded after the report starts.
 
-A lifecycle listener (`LifecycleListener`) reports its progress in the *Lifecycle* section by calling `ListenerOutput.info(String)` from `start()` or `stop()`, and a warning with `ListenerOutput.warn(String)`. A warning is shown at every level with the name of the listener and counted on the last line; other messages are shown at `normal` and `verbose`:
+### Listener output
+
+Use the `ListenerOutput` beta API from a lifecycle listener's `start()` or `stop()` method. Berlioz formats each message according to `berlioz.console`.
+
+| Level | `ListenerOutput.info(String)` | `ListenerOutput.warn(String)` |
+|---|---|---|
+| `quiet` | Hidden | Shown with the listener name after the summary and included in its warning count |
+| `normal`, `verbose` | Shown under *Lifecycle* | Shown with the listener name and counted in the summary |
+| `legacy` | Printed with the phase prefix | Printed with the phase prefix and `(!)`, without the listener name or a warning count |
+
+For example, this listener reports its progress during shutdown.
 
 ```java
 public boolean stop() {
@@ -86,7 +96,9 @@ public boolean stop() {
 [BERLIOZ_STOP]                  Closing Flint indexes
 ```
 
-Messages sent from another thread, or after the listener method returns, are logged instead. With `legacy`, messages are printed with the `[BERLIOZ_INIT]` or `[BERLIOZ_STOP]` prefix, and warnings start with `(!)`. Lines that a listener prints to `System.out` are printed as is, before the *Lifecycle* section.
+In `legacy` mode the same call prints `[BERLIOZ_STOP] Closing Flint indexes`. The startup prefix is `[BERLIOZ_INIT]`.
+
+Call these methods on the thread running the listener. Messages sent from another thread or outside a listener callback go to SLF4J at `INFO` or `WARN` in every console mode. Berlioz leaves direct writes to `System.out` unchanged.
 
 ### Console colors
 

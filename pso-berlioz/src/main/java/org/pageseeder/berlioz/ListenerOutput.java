@@ -58,8 +58,9 @@ public final class ListenerOutput {
   }
 
   /**
-   * Reports the progress of the listener, shown under the <i>Lifecycle</i> section at the
-   * <code>normal</code> and <code>verbose</code> console levels.
+   * Reports progress in the <i>Lifecycle</i> section at <code>normal</code> and
+   * <code>verbose</code>. The <code>quiet</code> console hides progress and the
+   * <code>legacy</code> console prints it with the startup or shutdown prefix.
    *
    * @param message The message, such as <code>Opening indexes</code>
    */
@@ -71,8 +72,9 @@ public final class ListenerOutput {
   }
 
   /**
-   * Reports a warning of the listener, shown at every console level with the name of the listener,
-   * and counted on the last line of the report.
+   * Reports a warning with the listener name and includes it in the summary count at
+   * <code>quiet</code>, <code>normal</code> and <code>verbose</code>. The <code>legacy</code>
+   * console prints the phase prefix and <code>(!)</code> without a listener name or count.
    *
    * @param message The message, such as <code>Index needs rebuilding</code>
    */
