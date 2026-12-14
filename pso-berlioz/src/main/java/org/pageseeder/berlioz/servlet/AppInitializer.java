@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -38,6 +39,7 @@ import org.pageseeder.berlioz.BerliozException;
 import org.pageseeder.berlioz.BerliozOption;
 import org.pageseeder.berlioz.GlobalSettings;
 import org.pageseeder.berlioz.LifecycleListener;
+import org.pageseeder.berlioz.ListenerOutput;
 import org.pageseeder.berlioz.InitEnvironment;
 import org.pageseeder.berlioz.content.ServiceLoader;
 import org.pageseeder.berlioz.content.ServiceSource;
@@ -245,7 +247,7 @@ public abstract class AppInitializer {
       for (LifecycleListener listener : reversed) {
         String name = listener.getClass().getSimpleName();
         try {
-          if (listener.stop()) {
+          if (callListener(name, listener::stop)) {
             stopped++;
             this.report.verbose(Section.LIFECYCLE, "stopped " + StartupReport.code(name));
           } else {
@@ -1377,6 +1379,45 @@ public abstract class AppInitializer {
   }
 
   /**
+   * Calls a method of a lifecycle listener, so that the messages it sends to
+   * {@link ListenerOutput} are added to the <i>Lifecycle</i> section.
+   *
+   * @param name   The simple name of the listener class
+   * @param method The method to call
+   * @return the value returned by the method
+   */
+  private boolean callListener(String name, BooleanSupplier method) {
+    return ListenerOutput.call(new ListenerMessages(this.report, name), method);
+  }
+
+  /**
+   * Adds the messages of a lifecycle listener to the <i>Lifecycle</i> section, or prints them
+   * with the prefix of the phase with <code>berlioz.console=legacy</code>.
+   */
+  private static final class ListenerMessages implements ListenerOutput.Receiver {
+
+    private final StartupReport report;
+    private final String listener;
+
+    ListenerMessages(StartupReport report, String listener) {
+      this.report = report;
+      this.listener = listener;
+    }
+
+    @Override
+    public void info(String message) {
+      if (this.report.level() == ConsoleLevel.LEGACY) this.report.legacy(message);
+      else this.report.detail(Section.LIFECYCLE, message);
+    }
+
+    @Override
+    public void warn(String message) {
+      if (this.report.level() == ConsoleLevel.LEGACY) this.report.legacy("(!) " + message);
+      else this.report.warn(Section.LIFECYCLE, StartupReport.code(this.listener) + ": " + message);
+    }
+  }
+
+  /**
    * Starts every lifecycle listener in order, even when one fails.
    */
   private void startListeners() {
@@ -1392,7 +1433,7 @@ public abstract class AppInitializer {
     for (LifecycleListener listener : this.listeners) {
       String name = listener.getClass().getSimpleName();
       try {
-        boolean success = listener.start();
+        boolean success = callListener(name, listener::start);
         this.report.legacy("Lifecycle: started "+name);
         if (success) {
           started++;

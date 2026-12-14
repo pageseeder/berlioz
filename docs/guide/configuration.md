@@ -72,6 +72,22 @@ Warnings, errors and `INFO` lines are shown at every level. If an unexpected exc
 
 An unknown value prints a warning and `normal` is used. The option is not read from `config.xml`, which is loaded after the report starts.
 
+A lifecycle listener (`LifecycleListener`) reports its progress in the *Lifecycle* section by calling `ListenerOutput.info(String)` from `start()` or `stop()`, and a warning with `ListenerOutput.warn(String)`. A warning is shown at every level with the name of the listener and counted on the last line; other messages are shown at `normal` and `verbose`:
+
+```java
+public boolean stop() {
+  ListenerOutput.info("Closing Flint indexes");
+  return true;
+}
+```
+
+```
+[BERLIOZ_STOP] OK   Lifecycle   1 listener stopped
+[BERLIOZ_STOP]                  Closing Flint indexes
+```
+
+Messages sent from another thread, or after the listener method returns, are logged instead. With `legacy`, messages are printed with the `[BERLIOZ_INIT]` or `[BERLIOZ_STOP]` prefix, and warnings start with `(!)`. Lines that a listener prints to `System.out` are printed as is, before the *Lifecycle* section.
+
 ### Console colors
 
 Berlioz colors the startup and shutdown report when the `berlioz.color` system property is `always`: the status and section name are green (`OK`), bright yellow (`WARN`), red (`FAIL`) or sky blue (`INFO`), and on the last line, the number of errors is red and the number of warnings yellow. The `Starting Berlioz` and `Stopping Berlioz` title of the first line and the `Started` or `Stopped` text of the last line are bold pink; the last line is red when an exception stopped the startup. Modes, property names and their accepted values, bare file names, class and header names, and listener and overlay names are lavender, including the property name in where a setting came from, such as `(system property berlioz.mode)`; paths are not colored. These colors and the sky blue of `INFO` come from the 256-color palette and suit dark backgrounds best. When standard output can encode them, the statuses are the symbols `✓`, `!`, `✗` and `»`, and the facts on the first line are separated by `·`. Any other value, or no value, means `never`, and a non-empty `NO_COLOR` environment variable turns colors off.

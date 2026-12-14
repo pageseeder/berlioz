@@ -16,6 +16,8 @@
 package org.pageseeder.berlioz.servlet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.pageseeder.berlioz.servlet.StartupConsoleFixtures.capture;
@@ -32,6 +34,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.pageseeder.berlioz.LifecycleListener;
+import org.pageseeder.berlioz.ListenerOutput;
 
 /**
  * Pins the startup and shutdown console at the <code>normal</code>, <code>quiet</code> and
@@ -216,6 +219,115 @@ final class StartupConsoleTest {
     assertTrue(stop.contains("OK   Lifecycle   3 listeners stopped"), stop);
     List<String> calls = new ArrayList<>(Second.calls);
     assertEquals(List.of("start Second", "start Third", "stop Third", "stop Second"), calls);
+  }
+
+  @Test
+  void listenerOutput_normal_isReportedInLifecycleSection() throws IOException {
+    AppInitializer initializer = talking();
+
+    String init = capture(this.root, "INIT", initializer::init);
+    String stop = capture(this.root, "STOP", initializer::destroy);
+
+    String lifecycle = lines(
+        "OK   Lifecycle   1 listener started",
+        "                 Opening Flint indexes",
+        "WARN Lifecycle   Talking: index docs needs rebuilding",
+        "Started in <n> ms with 2 errors and 2 warnings");
+    assertTrue(init.contains(lifecycle), init);
+    // Printed to standard output: as is, before the section
+    assertTrue(init.indexOf("Printed as is\n") < init.indexOf(lifecycle), init);
+    assertTrue(stop.contains(lines(
+        "OK   Lifecycle   1 listener stopped",
+        "                 Closing Flint indexes",
+        "Stopped successfully in <n> ms")), stop);
+  }
+
+  @Test
+  void listenerOutput_quiet_showsOnlyWarnings() throws IOException {
+    System.setProperty(CONSOLE, "quiet");
+    AppInitializer initializer = talking();
+
+    String init = capture(this.root, "INIT", initializer::init);
+
+    assertTrue(init.contains("WARN Lifecycle   Talking: index docs needs rebuilding\n"), init);
+    assertFalse(init.contains("Opening Flint indexes"), init);
+  }
+
+  @Test
+  void listenerOutput_verbose_followsTheOrderOfTheListeners() throws IOException {
+    System.setProperty(CONSOLE, "verbose");
+    AppInitializer initializer = talking();
+
+    String init = capture(this.root, "INIT", initializer::init);
+
+    assertTrue(init.contains(lines(
+        "OK   Lifecycle   1 listener started",
+        "                 Opening Flint indexes",
+        "                 started Talking",
+        "WARN Lifecycle   Talking: index docs needs rebuilding")), init);
+  }
+
+  @Test
+  void listenerOutput_legacy_isPrintedWithThePrefix() throws IOException {
+    System.setProperty(CONSOLE, "legacy");
+    AppInitializer initializer = talking();
+
+    String init = capture(this.root, "INIT", initializer::init);
+
+    assertTrue(init.contains(lines(
+        "Opening Flint indexes",
+        "(!) index docs needs rebuilding",
+        "Printed as is",
+        "Lifecycle: started Talking")), init);
+  }
+
+  @Test
+  void listenerOutput_controlCharacters_areReplaced() throws IOException {
+    java.nio.file.Files.createDirectories(this.root.resolve("WEB-INF"));
+    LifecycleListener listener = new LifecycleListener() {
+      @Override public boolean start() {
+        ListenerOutput.info("Opening \u001B[31mred\u0001 index");
+        return true;
+      }
+      @Override public boolean stop() { return true; }
+    };
+    AppInitializer initializer = AppInitializer.newInstance(this.root.toFile(), new ArrayList<>(List.of(listener)));
+
+    String init = capture(this.root, "INIT", initializer::init);
+
+    assertTrue(init.contains("                 Opening  [31mred  index\n"), init);
+  }
+
+  @Test
+  void standardOutput_isNotReplaced() throws IOException {
+    AppInitializer initializer = talking();
+
+    capture(this.root, "INIT", () -> {
+      java.io.PrintStream before = System.out;
+      initializer.init();
+      assertSame(System.out, before);
+      initializer.destroy();
+      assertSame(System.out, before);
+    });
+  }
+
+  private AppInitializer talking() throws IOException {
+    java.nio.file.Files.createDirectories(this.root.resolve("WEB-INF"));
+    return AppInitializer.newInstance(this.root.toFile(), new ArrayList<>(List.of(new Talking())));
+  }
+
+  /** A listener that reports its progress, and prints a line in the format of 0.14.7. */
+  public static final class Talking implements LifecycleListener {
+    @Override public boolean start() {
+      ListenerOutput.info("Opening Flint indexes");
+      ListenerOutput.warn("index docs needs rebuilding");
+      System.out.println("[BERLIOZ_INIT] Printed as is");
+      return true;
+    }
+    @Override public boolean stop() {
+      ListenerOutput.info("Closing Flint indexes");
+      return true;
+    }
   }
 
   /** A listener that fails to start. */

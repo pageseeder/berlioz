@@ -44,13 +44,17 @@ public interface LifecycleListener {
    *
    * <p>This method should not throw any error. Errors must be handled internally and return <code>false</code>.
    *
-   * <p>Feedback on this method may be reported on <code>System.out</code> and prefixed by
-   * <code>[BERLIOZ_INIT] </code>. For example:
+   * <p>To report progress in the <i>Lifecycle</i> section of the startup report, call
+   * {@link ListenerOutput#info(String)} from this method; a
+   * warning sent with {@link ListenerOutput#warn(String)} is shown
+   * with the name of this listener and counted on the last line. For example:
    * <pre>
-   *   [BERLIOZ_INIT] Checking required properties - OK
-   *   [BERLIOZ_INIT] Initializing index in /WEB-INF/index - OK
-   *   [BERLIOZ_INIT] Initializing database in /WEB-INF/db - OK
+   *   ListenerOutput.info("Opening index in /WEB-INF/index");
+   *   ListenerOutput.warn("Index needs rebuilding");
    * </pre>
+   *
+   * <p>Lines printed to <code>System.out</code> are printed as is, before the <i>Lifecycle</i>
+   * section. To report why the listener failed, log it and return <code>false</code>.
    *
    * @return <code>true</code> if the start was successful.
    */
@@ -61,11 +65,10 @@ public interface LifecycleListener {
    *
    * <p>This method should not throw any error. Errors must be handled internally.
    *
-   * <p>Feedback on this method may be reported on <code>System.out</code> and prefixed by
-   * <code>[BERLIOZ_STOP] </code>. For example:
+   * <p>To report progress in the <i>Lifecycle</i> section of the shutdown report, call
+   * {@link ListenerOutput}, as for {@link #start()}. For example:
    * <pre>
-   *   [BERLIOZ_STOP] Releasing all index resources OK
-   *   [BERLIOZ_STOP] Closing database connections OK
+   *   ListenerOutput.info("Closing database connections");
    * </pre>
    *
    * @return <code>true</code> if the stop was successful.
