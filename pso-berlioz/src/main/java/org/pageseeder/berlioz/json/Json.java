@@ -31,7 +31,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.0
+ * @version 0.14.9
  * @since 0.12.0
  */
 public class Json {
@@ -308,7 +308,7 @@ public class Json {
       if (p.available()) {
         Json.provider = p;
         if (p == JsonProvider.BUILTIN) {
-          LOGGER.warn("No JSON implementation found - falling back on builtin implementation");
+          LOGGER.info("Using the built-in JSON writer");
         } else {
           LOGGER.info("Using {} as JSON provider", p.className());
         }
