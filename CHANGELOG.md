@@ -9,6 +9,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 ### Added
 
 - `QueryBodyParameters.parseAll` returns every value of each parameter in the body of a `QUERY` request, as a `Map<String, List<String>>`. `parse` still returns only the first value of each.
+- `FilePaths.forLog` returns the path of a file to write to the log, relative to `[webinf]`, `[appdata]` or `[webroot]` when the file is in one of these folders.
 
 ### Changed
 
@@ -21,6 +22,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 - An error page keeps the status of the original error when the body of the request that failed cannot be read. On Jetty 12, the error page of a `POST` sent with `Expect: 100-continue` could answer `500`, and that of a form over the size limit of the container `400`.
 - `Request.parameterValues`, and the deprecated `ContentRequest.getParameterValues`, return every value of a repeated parameter, as documented, instead of only the first. This includes the form body of a `QUERY` request, whose values follow those of the query string. `getParameter` still returns the first value, and a URI variable or a parameter configured on the generator still replaces the values submitted with the same name. The `GetParameters` generator now outputs every value.
+- A redirect or relocation filter whose `config` path is not valid for the file system has no effect, as its warning at startup says. The requests through the filter failed.
 
 ## [0.14.8] — 2026-12-14
 

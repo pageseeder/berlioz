@@ -58,10 +58,11 @@ import org.pageseeder.berlioz.error.ProblemDetails;
  * <p><b>Precedence when a name appears in both the URL and the body:</b> neither RFC 3986/9110
  * (the URI and HTTP standards, which treat a query string as an opaque string with no defined
  * "parameter" concept) nor RFC 10008 (the HTTP QUERY method, whose section 2 leaves whether and how
- * the URI's query component affects the result to the resource) specify an answer. This is a Berlioz policy choice, not a standard requirement: the
- * caller ({@link org.pageseeder.berlioz.servlet.HttpRequestWrapper#toParameters}) adds these
- * values after those of the URL query string, the order the Servlet API defines for {@code POST},
- * so the first value is that of the query string. URI template path variables replace both.
+ * the URI's query component affects the result to the resource) specify an answer. This is a
+ * Berlioz policy choice, not a standard requirement: the caller
+ * ({@link org.pageseeder.berlioz.servlet.HttpRequestWrapper#toParameters}) adds these values after
+ * those of the URL query string, the order the Servlet API defines for {@code POST}, so the first
+ * value is that of the query string. URI template path variables replace both.
  *
  * @author Christophe Lauret
  *
