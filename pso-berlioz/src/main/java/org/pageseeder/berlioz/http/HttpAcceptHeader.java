@@ -32,12 +32,10 @@ import org.jspecify.annotations.Nullable;
  * <p>The quality values returned are floats from 0.0f to 1.0f.
  *
  * <p>For more info on Quality values see:
- * <a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec3.html#sec3.9">Hypertext Transfer Protocol
- *  -- HTTP/1.1 - 3.9 Quality Values</a>.
+ * <a href="https://www.rfc-editor.org/rfc/rfc9110#section-12.4.2">RFC 9110 - 12.4.2 Quality Values</a>.
  *
  * <p>For more information on Accept HTTP headers, see:
- * <a href="http://www.w3.org/Protocols/rfc2616/rfc2616-sec14.html">Hypertext Transfer Protocol
- *  -- HTTP/1.1 - 14 Header Field Definitions</a>.
+ * <a href="https://www.rfc-editor.org/rfc/rfc9110#section-12.5">RFC 9110 - 12.5 Content Negotiation Fields</a>.
  *
  * <p>Implementation note: for efficiency the results are cached and reused.
  *

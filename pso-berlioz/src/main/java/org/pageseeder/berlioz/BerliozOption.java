@@ -83,7 +83,7 @@ public enum BerliozOption {
    * </table>
    * <p>HTTP compression is recommended for both development and production.
    *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-14.11">HTTP/1.1 - 14.11 Content-Encoding</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-8.4">RFC 9110 - 8.4 Content-Encoding</a>
    * @see <a href="https://www.breachattack.com/">BREACH response compression attack</a>
    *
    * @since 0.7.0

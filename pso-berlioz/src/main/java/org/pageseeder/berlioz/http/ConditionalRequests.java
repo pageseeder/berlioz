@@ -90,7 +90,7 @@ public final class ConditionalRequests {
   /**
    * Check if the <code>If-Match</code> condition is satisfied.
    *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-14.24">HTTP/1.1 - 14.24 If-Match</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1">RFC 9110 - 13.1.1 If-Match</a>
    *
    * @param req  The servlet request we are processing
    * @param res  The servlet response we are creating
@@ -132,7 +132,7 @@ public final class ConditionalRequests {
   /**
    * Check if the <code>If-Modified-Since</code> condition is satisfied.
    *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-14.25">HTTP/1.1 - 14.25 If-Modified-Since</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-13.1.3">RFC 9110 - 13.1.3 If-Modified-Since</a>
    *
    * @param req  The servlet request we are processing
    * @param res  The servlet response we are creating
@@ -169,7 +169,7 @@ public final class ConditionalRequests {
   /**
    * Check if the <code>If-None-Match</code> condition is satisfied.
    *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-14.26">HTTP/1.1 - 14.26 If-None-Match</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-13.1.2">RFC 9110 - 13.1.2 If-None-Match</a>
    *
    * @param req  The servlet request we are processing
    * @param res  The servlet response we are creating
@@ -226,7 +226,7 @@ public final class ConditionalRequests {
   /**
    * Check if the <code>If-Unmodified-Since</code> condition is satisfied.
    *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-14.28">HTTP/1.1 - 14.28 If-Unmodified-Since</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-13.1.4">RFC 9110 - 13.1.4 If-Unmodified-Since</a>
    *
    * @param req  The servlet request we are processing
    * @param res  The servlet response we are creating

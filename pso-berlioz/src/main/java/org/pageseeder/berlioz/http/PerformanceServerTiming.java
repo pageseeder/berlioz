@@ -35,8 +35,7 @@ import java.util.regex.Pattern;
 public final class PerformanceServerTiming {
 
   /**
-   * A valid <code>token</code> according to <a href="https://tools.ietf.org/html/rfc7230#section-3.2.6">
-   *   https://tools.ietf.org/html/rfc7230#section-3.2.6</a>
+   * A valid <code>token</code> according to <a href="https://www.rfc-editor.org/rfc/rfc9110#section-5.6.2">RFC 9110 - 5.6.2 Tokens</a>
    *
    * <pre>{@code
    * token          = 1*tchar
@@ -160,7 +159,7 @@ public final class PerformanceServerTiming {
 
   /**
    * Check that the server timing parameter value is a valid <code>token</code> / <code>quoted-string</code>
-   * according to <a href="https://tools.ietf.org/html/rfc7230#section-3.2.6">https://tools.ietf.org/html/rfc7230#section-3.2.6</a>
+   * according to <a href="https://www.rfc-editor.org/rfc/rfc9110#section-5.6">RFC 9110 - 5.6 Common Rules for Defining Field Values</a>
    *
    * @return A valid description with invalid characters replaced by '_'
    */

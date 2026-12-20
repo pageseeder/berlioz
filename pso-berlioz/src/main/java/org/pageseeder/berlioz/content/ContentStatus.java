@@ -36,21 +36,21 @@ public enum ContentStatus {
   /**
    * The request has succeeded.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.3.1">HTTP/1.1 - 6.3.1. 200 OK</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.3.1">RFC 9110 - 15.3.1 200 OK</a>
    */
   OK(200),
 
   /**
    * The request has been fulfilled and resulted in a new resource being created.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.3.2">HTTP/1.1 - 6.3.2. 201 Created</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.3.2">RFC 9110 - 15.3.2 201 Created</a>
    */
   CREATED(201),
 
   /**
    * The request has been accepted for processing, but the processing has not been completed.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.3.3">HTTP/1.1 - 6.3.3. 202 Accepted</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.3.3">RFC 9110 - 15.3.3 202 Accepted</a>
    */
   ACCEPTED(202),
 
@@ -58,7 +58,7 @@ public enum ContentStatus {
    * The request was successful, but the enclosed payload has been modified from that of the
    * origin server's 200 OK response by a transforming proxy.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.3.4">HTTP/1.1 - 6.3.4. 203 Non-Authoritative Information</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.3.4">RFC 9110 - 15.3.4 203 Non-Authoritative Information</a>
    */
   NON_AUTHORITATIVE_INFORMATION(203),
 
@@ -67,7 +67,7 @@ public enum ContentStatus {
    *
    * <p>Berlioz will not send any content with the request.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.3.5">HTTP/1.1 - 6.3.5. 204 No Content</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.3.5">RFC 9110 - 15.3.5 204 No Content</a>
    */
   NO_CONTENT(204),
 
@@ -77,7 +77,7 @@ public enum ContentStatus {
    *
    * <p>Berlioz will not send any content with the request.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.3.6">HTTP/1.1 - 6.3.6. 205 Reset Content</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.3.6">RFC 9110 - 15.3.6 205 Reset Content</a>
    */
   RESET_CONTENT(205),
 
@@ -90,7 +90,7 @@ public enum ContentStatus {
    * alternatives is being provided so that the user (or user agent) can select a preferred
    * representation by redirecting its request to one or more of those identifiers.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.4.1">HTTP/1.1 - 6.4.1. 301 Moved Permanently</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.4.1">RFC 9110 - 15.4.1 300 Multiple Choices</a>
    */
   MULTIPLE_CHOICE(300),
 
@@ -98,7 +98,7 @@ public enum ContentStatus {
    * The requested resource has been assigned a new permanent URI, and any future references to this
    * resource SHOULD use one of the returned URIs.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.4.2">HTTP/1.1 - 6.4.2. 301 Moved Permanently</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.4.2">RFC 9110 - 15.4.2 301 Moved Permanently</a>
    */
   MOVED_PERMANENTLY(301),
 
@@ -108,7 +108,7 @@ public enum ContentStatus {
    * <p>Since the redirection might be altered on occasion, the client SHOULD continue to use the
    * Request-URI for future requests.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.4.3">HTTP/1.1 - 6.4.3. 302 Found</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.4.3">RFC 9110 - 15.4.3 302 Found</a>
    */
   FOUND(302),
 
@@ -116,7 +116,7 @@ public enum ContentStatus {
    * The response to the request can be found under a different URI and SHOULD be retrieved using a
    * GET method on that resource.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.4.4">HTTP/1.1 - 6.4.4. 303 See Other</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.4.4">RFC 9110 - 15.4.4 303 See Other</a>
    */
   SEE_OTHER(303),
 
@@ -125,7 +125,7 @@ public enum ContentStatus {
    *
    * <p>Unlike {@link #FOUND}, the request method and body must not change when reissuing the request.</p>
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.4.7">HTTP/1.1 - 6.4.7. 307 Temporary Redirect</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.4.8">RFC 9110 - 15.4.8 307 Temporary Redirect</a>
    */
   TEMPORARY_REDIRECT(307),
 
@@ -136,7 +136,7 @@ public enum ContentStatus {
    * redirect target should always be used for future requests <em>and</em> the original method
    * (e.g. POST) must be repeated at the new URI rather than changed to GET.</p>
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7538">RFC 7538 – 308 Permanent Redirect</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.4.9">RFC 9110 - 15.4.9 308 Permanent Redirect</a>
    */
   PERMANENT_REDIRECT(308),
 
@@ -148,7 +148,7 @@ public enum ContentStatus {
    *
    * <p>The client SHOULD NOT repeat the request without modifications.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.1">HTTP/1.1 - 6.5.1. 400 Bad Request</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.1">RFC 9110 - 15.5.1 400 Bad Request</a>
    */
   BAD_REQUEST(400),
 
@@ -156,21 +156,21 @@ public enum ContentStatus {
    * The request has not been applied because it lacks valid authentication credentials for the
    * target resource.
    *
-   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#name-401-unauthorized">HTTP Semantics - 15.5.2. 401 Unauthorized</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.2">RFC 9110 - 15.5.2 401 Unauthorized</a>
    */
   UNAUTHORIZED(401),
 
   /**
    * The server understood the request but is refusing to fulfill it.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.3">HTTP/1.1 - 6.5.3. 403 Forbidden</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.4">RFC 9110 - 15.5.4 403 Forbidden</a>
    */
   FORBIDDEN(403),
 
   /**
    * The server has not found anything matching the Request-URI.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.4">HTTP/1.1 - 6.5.4. 404 Not Found</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.5">RFC 9110 - 15.5.5 404 Not Found</a>
    */
   NOT_FOUND(404),
 
@@ -179,7 +179,7 @@ public enum ContentStatus {
    *
    * <p>The response MUST include an {@code Allow} header containing a list of valid methods.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.5">HTTP/1.1 - 6.5.5. 405 Method Not Allowed</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.6">RFC 9110 - 15.5.6 405 Method Not Allowed</a>
    */
   METHOD_NOT_ALLOWED(405),
 
@@ -187,35 +187,35 @@ public enum ContentStatus {
    * The target resource does not have a current representation that would be acceptable to the
    * user agent, and the server is unwilling to supply a default representation.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.6">HTTP/1.1 - 6.5.6. 406 Not Acceptable</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.7">RFC 9110 - 15.5.7 406 Not Acceptable</a>
    */
   NOT_ACCEPTABLE(406),
 
   /**
    * The server did not receive a complete request message within the time that it was prepared to wait.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.7">HTTP/1.1 - 6.5.7. 408 Request Timeout</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.9">RFC 9110 - 15.5.9 408 Request Timeout</a>
    */
   REQUEST_TIMEOUT(408),
 
   /**
    * The request could not be completed due to a conflict with the current state of the resource.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.8">HTTP/1.1 - 6.5.8. 409 Conflict</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.10">RFC 9110 - 15.5.10 409 Conflict</a>
    */
   CONFLICT(409),
 
   /**
    * The requested resource is no longer available at the server, and no forwarding address is known.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.9">HTTP/1.1 - 6.5.9. 410 Gone</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.11">RFC 9110 - 15.5.11 410 Gone</a>
    */
   GONE(410),
 
   /**
    * The server refuses to accept the request without a defined Content-Length.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.10">HTTP/1.1 - 6.5.10. 411 Length Required</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.12">RFC 9110 - 15.5.12 411 Length Required</a>
    */
   LENGTH_REQUIRED(411),
 
@@ -223,7 +223,7 @@ public enum ContentStatus {
    * The server refuses to process a request because the request payload is larger than the server
    * is willing or able to process.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.11">HTTP/1.1 - 6.5.11. 413 Payload Too Large</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.14">RFC 9110 - 15.5.14 413 Content Too Large</a>
    */
   PAYLOAD_TOO_LARGE(413),
 
@@ -231,7 +231,7 @@ public enum ContentStatus {
    * The server refuses to service the request because the request-target is longer than the server
    * is willing to interpret.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.12">HTTP/1.1 - 6.5.12. 414 URI Too Long</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.15">RFC 9110 - 15.5.15 414 URI Too Long</a>
    */
   URI_TOO_LONG(414),
 
@@ -239,7 +239,7 @@ public enum ContentStatus {
    * The server refuses to service the request because the payload is in a format not supported by
    * this method on the target resource.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.5.13">HTTP/1.1 - 6.5.13. 415 Unsupported Media Type</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16">RFC 9110 - 15.5.16 415 Unsupported Media Type</a>
    */
   UNSUPPORTED_MEDIA_TYPE(415),
 
@@ -248,7 +248,7 @@ public enum ContentStatus {
    * Type status code is inappropriate), and the syntax of the request entity is correct (thus a 400 Bad
    * Request status code is inappropriate) but was unable to process the contained instructions.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc4918#section-11.2">WebDAV - 11.2. 422 Unprocessable Entity</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.5.21">RFC 9110 - 15.5.21 422 Unprocessable Content</a>
    */
   UNPROCESSABLE_ENTITY(422),
 
@@ -307,14 +307,14 @@ public enum ContentStatus {
   /**
    * The server encountered an unexpected condition which prevented it from fulfilling the request.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.6.1">HTTP/1.1 - 6.6.1. 500 Internal Server Error</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.6.1">RFC 9110 - 15.6.1 500 Internal Server Error</a>
    */
   INTERNAL_SERVER_ERROR(500),
 
   /**
    * The server does not support the functionality required to fulfill the request.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.6.2">HTTP/1.1 - 6.6.2. 501 Not Implemented</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.6.2">RFC 9110 - 15.6.2 501 Not Implemented</a>
    */
   NOT_IMPLEMENTED(501),
 
@@ -322,7 +322,7 @@ public enum ContentStatus {
    * The server, while acting as a gateway or proxy, received an invalid response from the upstream
    * server it accessed in attempting to fulfill the request.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.6.3">HTTP/1.1 - 6.6.3. 502 Bad Gateway</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.6.3">RFC 9110 - 15.6.3 502 Bad Gateway</a>
    */
   BAD_GATEWAY(502),
 
@@ -330,7 +330,7 @@ public enum ContentStatus {
    * The server is currently unable to handle the request due to a temporary overloading or
    * maintenance of the server.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.6.4">HTTP/1.1 - 6.6.4. 503 Service Unavailable</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4">RFC 9110 - 15.6.4 503 Service Unavailable</a>
    */
   SERVICE_UNAVAILABLE(503),
 
@@ -339,7 +339,7 @@ public enum ContentStatus {
    * upstream server specified by the URI or some other auxiliary server it needed to access in
    * attempting to complete the request.
    *
-   * @see <a href="https://tools.ietf.org/html/rfc7231#section-6.6.5">HTTP/1.1 - 6.6.5. 504 Gateway Timeout</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.6.5">RFC 9110 - 15.6.5 504 Gateway Timeout</a>
    */
   GATEWAY_TIMEOUT(504),
 
@@ -347,7 +347,7 @@ public enum ContentStatus {
    * The method could not be performed on the resource because the server is unable to store
    * the representation needed to successfully complete the request
    *
-   * @see <a href="https://tools.ietf.org/html/rfc4918#section-11.5">WebDAV - 6.6.5. 507 Insufficient Storage</a>
+   * @see <a href="https://tools.ietf.org/html/rfc4918#section-11.5">WebDAV - 11.5. 507 Insufficient Storage</a>
    */
   INSUFFICIENT_STORAGE(507);
 

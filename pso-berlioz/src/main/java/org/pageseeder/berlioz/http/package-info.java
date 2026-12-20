@@ -16,10 +16,9 @@
 /**
  * A collection of classes to deal specifically with HTTP.
  *
- * <p>Most methods in this package are generic and based on RFC 2616 - Hypertext Transfer Protocol
- * -- HTTP/1.1</p>
+ * <p>Most methods in this package are generic and based on RFC 9110 - HTTP Semantics.</p>
  *
- * @see <a href="http://tools.ietf.org/html/rfc2616">HTTP/1.1</a>
+ * @see <a href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110 - HTTP Semantics</a>
  */
 @org.jspecify.annotations.NullMarked
 package org.pageseeder.berlioz.http;

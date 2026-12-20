@@ -16,7 +16,7 @@
 /**
  * URI Templates
  *
- * @see <a href="http://tools.ietf.org/html/rfc2616">HTTP/1.1</a>
+ * @see <a href="https://www.rfc-editor.org/rfc/rfc6570">RFC 6570 - URI Template</a>
  */
 @org.jspecify.annotations.NullMarked
 package org.pageseeder.berlioz.furi;

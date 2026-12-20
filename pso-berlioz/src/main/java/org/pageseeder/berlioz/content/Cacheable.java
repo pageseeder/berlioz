@@ -24,8 +24,7 @@ import org.jspecify.annotations.Nullable;
  * <p>They must provide an <b>unquoted</b> ETag for a given content request. The Etag is considered
  * strong by default.
  *
- * @see <a href="http://tools.ietf.org/html/rfc2616#section-14.19">Hypertext Transfer Protocol --
- * HTTP/1.1: 14.19 ETag</a>
+ * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-8.8.3">RFC 9110 - 8.8.3 ETag</a>
  *
  * @author Christophe Lauret
  *

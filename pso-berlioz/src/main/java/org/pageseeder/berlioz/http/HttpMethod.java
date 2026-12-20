@@ -31,35 +31,35 @@ public enum HttpMethod {
   /**
    * GET HTTP Method.
    *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-9.3">HTTP/1.1 - 9.3 GET</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.1">RFC 9110 - 9.3.1 GET</a>
    */
   GET(true),
 
   /**
    * POST HTTP Method.
    *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-9.5">HTTP/1.1 - 9.5 POST</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.3">RFC 9110 - 9.3.3 POST</a>
    */
   POST(true),
 
   /**
    * PUT HTTP Method.
    *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-9.6">HTTP/1.1 - 9.6 PUT</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.4">RFC 9110 - 9.3.4 PUT</a>
    */
   PUT(true),
 
   /**
    * DELETE HTTP Method.
    *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-9.7">HTTP/1.1 - 9.7 DELETE</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.5">RFC 9110 - 9.3.5 DELETE</a>
    */
   DELETE(true),
 
   /**
    * HEAD HTTP Method.
    *
-   * @see <a href="http://tools.ietf.org/html/rfc2616#section-9.4">HTTP/1.1 - 9.4 HEAD</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-9.3.2">RFC 9110 - 9.3.2 HEAD</a>
    */
   HEAD(false),
 

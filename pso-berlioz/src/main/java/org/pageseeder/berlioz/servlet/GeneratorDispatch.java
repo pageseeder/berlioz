@@ -67,7 +67,7 @@ final class GeneratorDispatch {
    * Headers that generators must not set — owned by the framework, service config, or security layer.
    * Any header in this set will be logged as a warning and dropped when a generator tries to set it.
    *
-   * <p>Lookups are case-insensitive because HTTP header names are case-insensitive (RFC 7230 §3.2).</p>
+   * <p>Lookups are case-insensitive because HTTP header names are case-insensitive (RFC 9110 §5.1).</p>
    */
   static final Set<String> FRAMEWORK_HEADERS;
   static {

@@ -71,8 +71,8 @@ import org.slf4j.LoggerFactory;
  * next request through the filter, whatever the request that asked for it, so a filter that the
  * reload request does not pass through is reloaded as well.
  *
- * @see <a href="http://tools.ietf.org/html/rfc2616#section-10.3.2">HTTP/1.1 - Moved Permanently</a>
- * @see <a href="http://tools.ietf.org/html/rfc2616#section-10.3.3">HTTP/1.1 - Found</a>
+ * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.4.2">RFC 9110 - 15.4.2 301 Moved Permanently</a>
+ * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.4.3">RFC 9110 - 15.4.3 302 Found</a>
  * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.4">HTTP Semantics - Redirection 3xx</a>
  *
  * @author Christophe Lauret

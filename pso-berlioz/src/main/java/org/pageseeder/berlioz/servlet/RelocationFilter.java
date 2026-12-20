@@ -64,7 +64,7 @@ import org.slf4j.LoggerFactory;
  * next request through the filter, whatever the request that asked for it, so a filter that the
  * reload request does not pass through is reloaded as well.
  *
- * @see <a href="https://datatracker.ietf.org/doc/html/rfc7231#section-3.1.4.2">HTTP 1.1 - Content-Location</a>
+ * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-8.7">RFC 9110 - 8.7 Content-Location</a>
  *
  * @author Christophe Lauret
  * @author Jean-Baptiste Reure
