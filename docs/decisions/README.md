@@ -25,6 +25,7 @@ Records use the format described by Michael Nygard in [Documenting Architecture 
 | [0017](0017-redirect-only-to-web-urls.md) | Redirect only to web URLs, without downgrade | Accepted |
 | [0018](0018-trust-forwarded-headers-only-by-opt-in.md) | Trust forwarded headers only by opt-in, without a deprecated opt-out | Accepted |
 | [0019](0019-require-an-unpacked-web-application.md) | Require an unpacked web application | Accepted |
+| [0020](0020-log-file-paths-by-folder.md) | Log file paths by folder, and exceptions as they are | Accepted |
 
 ## Adding a record
 
