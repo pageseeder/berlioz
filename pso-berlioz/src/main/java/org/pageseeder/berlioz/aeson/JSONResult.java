@@ -27,8 +27,8 @@ import javax.xml.transform.stream.StreamResult;
  * A Result implementation automatically writing out JSON.
  *
  *
- * @see <a href="http://tools.ietf.org/html/rfc4627">The application/json Media Type for
- *  JavaScript Object Notation (JSON)</a>
+ * @see <a href="https://www.rfc-editor.org/rfc/rfc8259">RFC 8259 - The JavaScript Object Notation (JSON)
+ *  Data Interchange Format</a>
  *
  * @author Christophe Lauret
  *

@@ -61,7 +61,7 @@ public final class FileUtils {
    * file extensions to the corresponding Media Type. This file is loaded only once.
    *
    * @see <a href="http://tools.ietf.org/html/rfc2046">MIME Part Two: Media Types</a>
-   * @see <a href="http://tools.ietf.org/html/rfc3023">XML Media Types</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc7303">RFC 7303 - XML Media Types</a>
    *
    * @param f The file.
    * @return the corresponding Media Type or <code>null</code> if not found.
