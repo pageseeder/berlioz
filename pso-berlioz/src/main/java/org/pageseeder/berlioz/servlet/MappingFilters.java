@@ -132,6 +132,7 @@ final class MappingFilters {
    * @return the configuration file, or {@code null} if the parameter is not specified
    * @throws IllegalStateException if the parameter is specified but the web application has no real path
    */
+  @SuppressWarnings("java:S2629")
   static @Nullable File configFile(FilterConfig config, String filterName, @Nullable String parameter, Logger logger) {
     if (parameter == null) {
       logger.warn("Filter '{}': missing 'config' init-parameter - filter will have no effect", filterName);
