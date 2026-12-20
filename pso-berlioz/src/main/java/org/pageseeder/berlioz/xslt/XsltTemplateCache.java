@@ -411,7 +411,7 @@ public final class XsltTemplateCache {
       return newTemplates(factory, source, listener);
     } catch (NoSuchFileException ex) {
       if (fallback != null) {
-        LOGGER.warn("Unable to find template file: {} — using fallback {}", FilePaths.forLog(stylepath), fallback);
+        LOGGER.warn("Unable to find template file: {} — using fallback {}", FilePaths.forLog(stylepath), fallbackForLog(fallback));
         return compileFallback(fallback);
       }
       LOGGER.warn("Unable to find template file: {}", FilePaths.forLog(stylepath));
@@ -427,6 +427,7 @@ public final class XsltTemplateCache {
    * Compiles a stylesheet from a classpath location, using {@code fallback} if the resource
    * could not be resolved.
    */
+  @SuppressWarnings("java:S2629")
   private static Templates toTemplatesFromClasspath(StylesheetLocation location, @Nullable URL fallback)
       throws TransformerException {
     URL url = location.url();
@@ -444,12 +445,21 @@ public final class XsltTemplateCache {
       }
     }
     if (fallback != null) {
-      LOGGER.warn("Unable to find classpath template: {} — using fallback {}", location.logicalPath(), fallback);
+      LOGGER.warn("Unable to find classpath template: {} — using fallback {}", location.logicalPath(), fallbackForLog(fallback));
       return compileFallback(fallback);
     }
     LOGGER.warn("Unable to find classpath template: {}", location.logicalPath());
     throw new TransformerConfigurationException("Unable to find stylesheet: " + location.logicalPath(),
         new FileNotFoundException(location.logicalPath()));
+  }
+
+  /**
+   * Returns the fallback as written to the log: its {@code classpath:} reference if it is in a JAR,
+   * its URL otherwise.
+   */
+  static String fallbackForLog(URL fallback) {
+    return "jar".equals(fallback.getProtocol())
+        ? StylesheetLocation.safeClasspathLogicalPath(fallback) : fallback.toString();
   }
 
   /**

@@ -19,7 +19,7 @@ LOGGER.warn("Unable to read {}", path, ex);
 
 ## File paths
 
-Berlioz logs the path of a file relative to the folder of the application that contains it: `[webinf]`, `[appdata]`, or `[webroot]` for the rest of the web application, such as `[webinf]/config/services.xml`. Files outside these folders, messages at `DEBUG` level, and the messages and stack traces of exceptions show full paths, as may files reached through a symbolic link. Messages about selecting, loading or reloading a stylesheet show, at every level, its path from `WEB-INF` without a label, such as `/xslt/html/default.xsl`, or its `classpath:` reference. When a stylesheet file is missing, the message shows where the file is expected, with its label, such as `[webinf]/xslt/html/default.xsl`.
+Berlioz logs the path of a file relative to the folder of the application that contains it: `[webinf]`, `[appdata]`, or `[webroot]` for the rest of the web application, such as `[webinf]/config/services.xml`. Files outside these folders, messages at `DEBUG` level, and the messages and stack traces of exceptions show full paths, as may files reached through a symbolic link. Messages about selecting, loading or reloading a stylesheet show, at every level, its path from `WEB-INF` without a label, such as `/xslt/html/default.xsl`, or its `classpath:` reference. When a stylesheet file is missing, the message shows where the file is expected, with its label, such as `[webinf]/xslt/html/default.xsl`. A fallback stylesheet is shown by its `classpath:` reference when it is in a JAR, and by its full URL otherwise.
 
 ## Files parsed
 

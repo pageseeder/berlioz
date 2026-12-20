@@ -104,6 +104,18 @@ final class XsltTemplateCacheClasspathTest {
     Assertions.assertNotNull(templates);
   }
 
+  @Test
+  void fallbackForLog_inJar_isClasspathReference() throws IOException {
+    URL fallback = new URL("jar:file:/app/WEB-INF/lib/kickstart.jar!/org/example/fallback-json.xsl");
+    Assertions.assertEquals("classpath:org/example/fallback-json.xsl", XsltTemplateCache.fallbackForLog(fallback));
+  }
+
+  @Test
+  void fallbackForLog_file_isUrl() throws IOException {
+    URL fallback = new URL("file:/app/WEB-INF/xslt/fallback.xsl");
+    Assertions.assertEquals("file:/app/WEB-INF/xslt/fallback.xsl", XsltTemplateCache.fallbackForLog(fallback));
+  }
+
   // ---------------------------------------------------------------------------
   // Cache-mode semantics — classpath sources are treated as immutable under auto/manual
   // ---------------------------------------------------------------------------
