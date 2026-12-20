@@ -22,7 +22,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
 import java.util.Enumeration;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -359,7 +359,7 @@ public abstract class HttpRequestWrapper implements ContentRequest {
     // for methods other than QUERY, non-form bodies, and engines that already expose them through
     // getParameterMap()
     Map<String, List<String>> body = ErrorRequest.isError(req) ? Map.of() : QueryBodyParameters.parseAll(req);
-    Map<String, List<String>> parameters = new LinkedHashMap<>();
+    Map<String, List<String>> parameters = new HashMap<>();
     // Load all HTTP parameters
     for (Entry<String, String[]> entry : req.getParameterMap().entrySet()) {
       parameters.put(entry.getKey(), Arrays.asList(entry.getValue()));

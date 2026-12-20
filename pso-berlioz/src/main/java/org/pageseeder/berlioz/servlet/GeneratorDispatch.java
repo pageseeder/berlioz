@@ -40,7 +40,6 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -104,7 +103,7 @@ final class GeneratorDispatch {
         requests.add(new HttpContentRequest(core, common, generator, service, order));
       } else {
         if (firstValues == null) firstValues = firstValues(common);
-        Map<String, List<String>> specific = new LinkedHashMap<>(common);
+        Map<String, List<String>> specific = new HashMap<>(common);
         for (Parameter p : pconfig) {
           specific.put(p.name(), List.of(p.value(firstValues)));
         }

@@ -19,6 +19,7 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -51,7 +52,7 @@ class GeneratorDispatchTest {
   // configure ------------------------------------------------------------------------------------
 
   @Test
-  void configure_configuredParameter_replacesValuesAndKeepsOrder() {
+  void configure_configuredParameter_replacesValuesAndKeepsOthers() {
     Service service = ServiceTestHelper.buildWithParameters("tasks", new NoContent(),
         new Parameter("alpha", "configured"), new Parameter("added", "{zeta}"));
     URIPattern pattern = new URIPattern("/tasks");
@@ -62,7 +63,7 @@ class GeneratorDispatchTest {
 
     HttpContentRequest request = GeneratorDispatch.configure(core, match).get(0);
 
-    assertEquals(List.of("zeta", "alpha", "mid", "added"), List.copyOf(request.parameterNames()));
+    assertEquals(Set.of("zeta", "alpha", "mid", "added"), Set.copyOf(request.parameterNames()));
     assertEquals(List.of("1", "2"), request.parameterValues("zeta"));
     assertEquals(List.of("configured"), request.parameterValues("alpha"));
     assertEquals(List.of("1"), request.parameterValues("added"));
