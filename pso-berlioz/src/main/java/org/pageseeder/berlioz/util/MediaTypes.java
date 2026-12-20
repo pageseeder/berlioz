@@ -29,7 +29,7 @@ import java.util.Properties;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.5
+ * @version 0.14.9
  * @since 0.6
  */
 public final class MediaTypes {

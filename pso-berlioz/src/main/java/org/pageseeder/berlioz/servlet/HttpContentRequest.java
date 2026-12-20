@@ -31,7 +31,7 @@ import org.pageseeder.berlioz.content.Service;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.2
+ * @version 0.14.9
  * @since 0.9
  */
 public final class HttpContentRequest extends HttpRequestWrapper implements ContentRequest {

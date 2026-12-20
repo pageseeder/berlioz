@@ -62,7 +62,7 @@ import org.xml.sax.helpers.DefaultHandler;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.0
+ * @version 0.14.9
  * @since 0.14.0
  */
 public final class XmlCopier extends DefaultHandler implements ContentHandler, LexicalHandler {

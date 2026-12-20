@@ -51,7 +51,7 @@ import org.xml.sax.helpers.DefaultHandler;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.0
+ * @version 0.14.9
  * @since 0.7
  *
  * @deprecated Use {@link XmlCopier} instead, which copies to the modern {@link XmlWriter} API.

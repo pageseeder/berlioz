@@ -46,7 +46,7 @@ import org.slf4j.Logger;
  * @param <C> the type of configuration
  *
  * @author Christophe Lauret
- * @version 0.14.7
+ * @version 0.14.9
  * @since 0.14.6
  */
 final class MappingRules<C> {
