@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.content.Service;
+import org.pageseeder.berlioz.util.FilePaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,7 +36,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author christophe Lauret
  *
- * @version 0.14.3
+ * @version 0.14.9
  * @since 0.9.32
  */
 final class BundleInstance implements Serializable {
@@ -92,6 +93,7 @@ final class BundleInstance implements Serializable {
    * @param config the bundle configuration
    * @return the corresponding file or <code>null</code> if an error occurred
    */
+  @SuppressWarnings("java:S2629")
   public @Nullable File getBundleFile(BundleConfig config) {
     List<File> existingFiles = listExistingFiles();
     WebBundleTool bundler = config.bundler();
@@ -103,7 +105,8 @@ final class BundleInstance implements Serializable {
         bundle = bundler.bundleStyles(existingFiles, this.name, config.minimize());
       }
     } catch (IOException ex) {
-      LOGGER.warn("Unable to generate {} bundle '{}' from {}", config.type(), this.name, existingFiles, ex);
+      LOGGER.warn("Unable to generate {} bundle '{}' from {}", config.type(), this.name,
+          existingFiles.stream().map(FilePaths::forLog).collect(Collectors.toList()), ex);
     }
     return bundle;
   }
