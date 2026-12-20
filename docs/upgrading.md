@@ -31,7 +31,6 @@ These are deprecated in 0.14 and will be removed in 1.0. Each logs a warning whe
 - Error pages only have access to the parameters of the query string, not to the fields of a submitted form. This applies to services, stylesheets (`http-parameters`, `xsl-` parameters) and the legacy error format, whenever Berlioz renders an error. If an error page needs a submitted value, copy it to a request attribute before sending the error.
 - File paths in the log, above `DEBUG` level, start with `[webinf]`, `[appdata]` or `[webroot]` instead of the full path of the folder. Update the tools that look for full paths, or for the warning `No JSON implementation found`, which is replaced by `Using the built-in JSON writer` at `INFO`.
 - `Parsing file` messages are logged at `DEBUG` instead of `INFO`. To keep them, set the logger `org.pageseeder.berlioz.xml.Xml` to `DEBUG`; see [logging](guide/logging.md#files-parsed).
-- Code that calls `QueryBodyParameters.parse` directly must be updated and recompiled, as it returns a `Map<String, List<String>>`.
 
 ## Upgrading to 0.14.8
 

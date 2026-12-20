@@ -84,6 +84,23 @@ public final class QueryBodyParameters {
   private QueryBodyParameters() {}
 
   /**
+   * Returns the first value of each parameter carried in the body of a {@code QUERY} request.
+   *
+   * <p>Use this method when parameters are not expected to be repeated, and
+   * {@link #parseAll(HttpServletRequest)} to get every value. Both read the body under the same
+   * conditions and consume it, so only call one of them for a request.
+   *
+   * @param req the HTTP servlet request
+   * @return the first value of each body parameter, or an empty map when the body is not parsed
+   * @throws HttpException under the same conditions as {@link #parseAll(HttpServletRequest)}
+   */
+  public static Map<String, String> parse(HttpServletRequest req) {
+    Map<String, String> first = new LinkedHashMap<>();
+    parseAll(req).forEach((name, values) -> first.put(name, values.get(0)));
+    return first;
+  }
+
+  /**
    * Returns the parameters carried in the body of a {@code QUERY} request, parsing the body only
    * when all of the following hold: the request method is {@code QUERY}, the content type is
    * {@code application/x-www-form-urlencoded}, and the servlet engine does not already expose the
@@ -94,8 +111,10 @@ public final class QueryBodyParameters {
    * @throws HttpException with status 400 if the form body cannot be read or decoded, or a
    *                       non-UTF-8 charset is declared, or status 413 if it exceeds the
    *                       supported byte or parameter-count limits
+   *
+   * @since 0.14.9
    */
-  public static Map<String, List<String>> parse(HttpServletRequest req) {
+  public static Map<String, List<String>> parseAll(HttpServletRequest req) {
     if (!"QUERY".equalsIgnoreCase(req.getMethod())) return Map.of();
     String rawContentType = req.getContentType();
     if (rawContentType == null) return Map.of();

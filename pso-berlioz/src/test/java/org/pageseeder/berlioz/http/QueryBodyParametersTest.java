@@ -20,64 +20,88 @@ import org.pageseeder.berlioz.error.HttpException;
 class QueryBodyParametersTest {
 
   @Test
-  void testParse_notQueryMethod_returnsEmpty() {
+  void testParseAll_notQueryMethod_returnsEmpty() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("POST")
         .contentType("application/x-www-form-urlencoded")
         .body("q=hello")
         .build();
-    assertTrue(QueryBodyParameters.parse(req).isEmpty());
+    assertTrue(QueryBodyParameters.parseAll(req).isEmpty());
   }
 
   @Test
-  void testParse_wrongContentType_returnsEmpty() {
+  void testParseAll_wrongContentType_returnsEmpty() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .contentType("application/json")
         .body("{\"q\":\"hello\"}")
         .build();
-    assertTrue(QueryBodyParameters.parse(req).isEmpty());
+    assertTrue(QueryBodyParameters.parseAll(req).isEmpty());
   }
 
   @Test
-  void testParse_noContentType_returnsEmpty() {
+  void testParseAll_noContentType_returnsEmpty() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .body("q=hello")
         .build();
-    assertTrue(QueryBodyParameters.parse(req).isEmpty());
+    assertTrue(QueryBodyParameters.parseAll(req).isEmpty());
   }
 
   @Test
-  void testParse_parsesFormUrlEncodedBody() {
+  void testParseAll_parsesFormUrlEncodedBody() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .contentType("application/x-www-form-urlencoded;charset=UTF-8")
         .body("q=hello+world&page=2")
         .build();
 
-    Map<String, List<String>> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parseAll(req);
 
     assertEquals(List.of("hello world"), params.get("q"));
     assertEquals(List.of("2"), params.get("page"));
   }
 
   @Test
-  void testParse_repeatedBodyParameter_keepsValuesInOrder() {
+  void testParseAll_repeatedBodyParameter_keepsValuesInOrder() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .contentType("application/x-www-form-urlencoded")
         .body("q=first&q=last")
         .build();
 
-    Map<String, List<String>> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parseAll(req);
 
     assertEquals(List.of("first", "last"), params.get("q"));
     assertEquals(1, params.size());
   }
 
   @Test
-  void testParse_engineAlreadyExposesBody_bodyIsNotParsed() {
+  void testParse_returnsFirstValueOfEachParameter() {
+    HttpServletRequest req = HttpTestSupport.request()
+        .method("QUERY")
+        .contentType("application/x-www-form-urlencoded")
+        .body("q=first&page=2&q=last")
+        .build();
+
+    Map<String, String> params = QueryBodyParameters.parse(req);
+
+    assertEquals(Map.of("q", "first", "page", "2"), params);
+  }
+
+  @Test
+  void testParse_notQuery_returnsEmptyMap() {
+    HttpServletRequest req = HttpTestSupport.request()
+        .method("POST")
+        .contentType("application/x-www-form-urlencoded")
+        .body("q=hello")
+        .build();
+
+    assertTrue(QueryBodyParameters.parse(req).isEmpty());
+  }
+
+  @Test
+  void testParseAll_engineAlreadyExposesBody_bodyIsNotParsed() {
     // Simulates a container with native QUERY support: getParameterMap() already contains a
     // parameter that the (empty) URL query string does not account for.
     HttpServletRequest req = HttpTestSupport.request()
@@ -87,11 +111,11 @@ class QueryBodyParametersTest {
         .body("q=raw-body-should-be-ignored")
         .build();
 
-    assertTrue(QueryBodyParameters.parse(req).isEmpty());
+    assertTrue(QueryBodyParameters.parseAll(req).isEmpty());
   }
 
   @Test
-  void testParse_parameterMapMatchesQueryStringOnly_bodyIsStillParsed() {
+  void testParseAll_parameterMapMatchesQueryStringOnly_bodyIsStillParsed() {
     // getParameterMap() contains exactly what the URL query string alone would produce, so the
     // container has not parsed the body — Berlioz should still parse it itself.
     HttpServletRequest req = HttpTestSupport.request()
@@ -102,13 +126,13 @@ class QueryBodyParametersTest {
         .body("q=hello")
         .build();
 
-    Map<String, List<String>> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parseAll(req);
 
     assertEquals(List.of("hello"), params.get("q"));
   }
 
   @Test
-  void testParse_repeatedQueryStringParameter_bodyIsStillParsed() {
+  void testParseAll_repeatedQueryStringParameter_bodyIsStillParsed() {
     // A URL query string with a repeated key (e.g. "?tag=a&tag=b") legitimately produces a
     // multi-valued getParameterMap() entry with no body involved at all; that must not be
     // mistaken for the container having parsed the QUERY body.
@@ -120,13 +144,13 @@ class QueryBodyParametersTest {
         .body("q=hello")
         .build();
 
-    Map<String, List<String>> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parseAll(req);
 
     assertEquals(List.of("hello"), params.get("q"));
   }
 
   @Test
-  void testParse_containerUsesDifferentQueryValueEncoding_bodyIsStillParsed() {
+  void testParseAll_containerUsesDifferentQueryValueEncoding_bodyIsStillParsed() {
     // The raw query is UTF-8 for "é", while the simulated container decoded the same bytes as
     // ISO-8859-1. A decoded-value comparison would mistake that difference for a body parameter.
     HttpServletRequest req = HttpTestSupport.request()
@@ -137,13 +161,13 @@ class QueryBodyParametersTest {
         .body("q=hello")
         .build();
 
-    Map<String, List<String>> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parseAll(req);
 
     assertEquals(List.of("hello"), params.get("q"));
   }
 
   @Test
-  void testParse_containerUsesDifferentQueryNameEncoding_bodyIsStillParsed() {
+  void testParseAll_containerUsesDifferentQueryNameEncoding_bodyIsStillParsed() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .queryString("caf%C3%A9=value")
@@ -152,13 +176,13 @@ class QueryBodyParametersTest {
         .body("q=hello")
         .build();
 
-    Map<String, List<String>> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parseAll(req);
 
     assertEquals(List.of("hello"), params.get("q"));
   }
 
   @Test
-  void testParse_engineAggregatesBodyWithSameNamedQueryParameter_bodyIsNotParsed() {
+  void testParseAll_engineAggregatesBodyWithSameNamedQueryParameter_bodyIsNotParsed() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .queryString("q=query")
@@ -167,11 +191,11 @@ class QueryBodyParametersTest {
         .body("q=raw-body-should-be-ignored")
         .build();
 
-    assertTrue(QueryBodyParameters.parse(req).isEmpty());
+    assertTrue(QueryBodyParameters.parseAll(req).isEmpty());
   }
 
   @Test
-  void testParse_oversizedBody_throwsPayloadTooLarge() {
+  void testParseAll_oversizedBody_throwsPayloadTooLarge() {
     String hugeValue = "x".repeat(2 * 1024 * 1024);
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
@@ -180,12 +204,12 @@ class QueryBodyParametersTest {
         .body("q=" + hugeValue)
         .build();
 
-    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parse(req));
+    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parseAll(req));
     assertEquals(413, ex.getHttpCode());
   }
 
   @Test
-  void testParse_declaredOversizedBody_rejectedBeforeReadingStream() {
+  void testParseAll_declaredOversizedBody_rejectedBeforeReadingStream() {
     HttpTestSupport.RequestBuilder builder = HttpTestSupport.request()
         .method("QUERY")
         .contentType("application/x-www-form-urlencoded")
@@ -194,72 +218,72 @@ class QueryBodyParametersTest {
     HttpServletRequest req = builder.build();
 
     HttpException ex = assertThrows(HttpException.class,
-        () -> QueryBodyParameters.parse(req));
+        () -> QueryBodyParameters.parseAll(req));
 
     assertEquals(413, ex.getHttpCode());
     assertFalse(builder.inputStreamAccessed());
   }
 
   @Test
-  void testParse_maximumParameterOccurrences_succeeds() {
+  void testParseAll_maximumParameterOccurrences_succeeds() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .contentType("application/x-www-form-urlencoded")
         .body(formParameters(1_000, false))
         .build();
 
-    Map<String, List<String>> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parseAll(req);
 
     assertEquals(1_000, params.size());
     assertEquals(List.of("999"), params.get("p999"));
   }
 
   @Test
-  void testParse_tooManyDistinctParameters_throwsPayloadTooLarge() {
+  void testParseAll_tooManyDistinctParameters_throwsPayloadTooLarge() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .contentType("application/x-www-form-urlencoded")
         .body(formParameters(1_001, false))
         .build();
 
-    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parse(req));
+    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parseAll(req));
     assertEquals(413, ex.getHttpCode());
   }
 
   @Test
-  void testParse_tooManyRepeatedParameters_throwsPayloadTooLarge() {
+  void testParseAll_tooManyRepeatedParameters_throwsPayloadTooLarge() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .contentType("application/x-www-form-urlencoded")
         .body(formParameters(1_001, true))
         .build();
 
-    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parse(req));
+    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parseAll(req));
     assertEquals(413, ex.getHttpCode());
   }
 
   @Test
-  void testParse_malformedExcessParameter_rejectedBeforeDecoding() {
+  void testParseAll_malformedExcessParameter_rejectedBeforeDecoding() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .contentType("application/x-www-form-urlencoded")
         .body(formParameters(1_000, false) + "&bad=%")
         .build();
 
-    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parse(req));
+    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parseAll(req));
     assertEquals(413, ex.getHttpCode());
   }
 
   @ParameterizedTest(name = "{2}")
   @MethodSource("badRequestCases")
-  void testParse_malformedInput_throwsBadRequest(String contentType, String body, String description) {
+  void testParseAll_malformedInput_throwsBadRequest(String contentType, String body, String description) {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .contentType(contentType)
         .body(body)
         .build();
 
-    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parse(req));
+    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parseAll(req));
     assertEquals(400, ex.getHttpCode());
   }
 
@@ -276,14 +300,14 @@ class QueryBodyParametersTest {
 
   @ParameterizedTest(name = "{1}")
   @MethodSource("utf8CharsetCases")
-  void testParse_utf8CompatibleContentType_bodyIsParsed(String contentType, String description) {
+  void testParseAll_utf8CompatibleContentType_bodyIsParsed(String contentType, String description) {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .contentType(contentType)
         .body("q=hello")
         .build();
 
-    Map<String, List<String>> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parseAll(req);
 
     assertEquals(List.of("hello"), params.get("q"));
   }
@@ -298,7 +322,7 @@ class QueryBodyParametersTest {
   }
 
   @Test
-  void testParse_malformedQueryString_throwsBadRequest() {
+  void testParseAll_malformedQueryString_throwsBadRequest() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .queryString("page=%2")
@@ -306,7 +330,7 @@ class QueryBodyParametersTest {
         .body("q=hello")
         .build();
 
-    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parse(req));
+    HttpException ex = assertThrows(HttpException.class, () -> QueryBodyParameters.parseAll(req));
     assertEquals(400, ex.getHttpCode());
   }
 

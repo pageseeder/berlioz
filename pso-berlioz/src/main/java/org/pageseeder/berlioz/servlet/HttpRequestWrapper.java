@@ -358,7 +358,7 @@ public abstract class HttpRequestWrapper implements ContentRequest {
     // Read the QUERY method body parameters first, as a malformed request is reported there; a no-op
     // for methods other than QUERY, non-form bodies, and engines that already expose them through
     // getParameterMap()
-    Map<String, List<String>> body = ErrorRequest.isError(req) ? Map.of() : QueryBodyParameters.parse(req);
+    Map<String, List<String>> body = ErrorRequest.isError(req) ? Map.of() : QueryBodyParameters.parseAll(req);
     Map<String, List<String>> parameters = new LinkedHashMap<>();
     // Load all HTTP parameters
     for (Entry<String, String[]> entry : req.getParameterMap().entrySet()) {
