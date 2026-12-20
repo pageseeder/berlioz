@@ -21,6 +21,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -55,7 +56,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.8
+ * @version 0.14.9
  * @since 0.11.0
  */
 public abstract class AppInitializer {
@@ -1470,10 +1471,17 @@ public abstract class AppInitializer {
    * @param file    The file.
    * @param appData The application data folder, if known.
    * @param webInf  The <code>WEB-INF</code> folder, if known.
-   * @return the labelled relative path if the file is in one of the folders; the full path otherwise.
+   * @return the labelled relative path if the file is in one of the folders; the full path otherwise,
+   *         or if the file system does not allow the path.
    */
   static String toLabelledPath(File file, @Nullable File appData, @Nullable File webInf) {
-    Path path = file.toPath().toAbsolutePath().normalize();
+    Path path;
+    try {
+      path = file.toPath().toAbsolutePath().normalize();
+    } catch (InvalidPathException ex) {
+      // Reporting a path must not fail, nor hide the problem being reported
+      return file.getPath();
+    }
     Path app = appData != null ? appData.toPath().toAbsolutePath().normalize() : null;
     Path web = webInf != null ? webInf.toPath().toAbsolutePath().normalize() : null;
     boolean appDataFirst = app != null && (web == null || (!app.equals(web) && app.startsWith(web)));

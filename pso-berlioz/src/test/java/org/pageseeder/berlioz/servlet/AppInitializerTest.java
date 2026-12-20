@@ -15,6 +15,7 @@
  */
 package org.pageseeder.berlioz.servlet;
 
+import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Proxy;
 import java.net.URL;
@@ -240,6 +241,12 @@ class AppInitializerTest {
     Path config = root.resolve("WEB-INF2/config/config.xml");
     Assertions.assertEquals(config.toFile().getPath(),
         AppInitializer.toLabelledPath(config.toFile(), null, webInf.toFile()));
+  }
+
+  @Test
+  void testToLabelledPath_invalidPath_isReturnedAsGiven(@TempDir Path webInf) {
+    File invalid = new File(webInf.toFile(), "config/bad\0name.xml");
+    Assertions.assertEquals(invalid.getPath(), AppInitializer.toLabelledPath(invalid, null, webInf.toFile()));
   }
 
   @Test

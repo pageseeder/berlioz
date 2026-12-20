@@ -3,6 +3,7 @@ package org.pageseeder.berlioz.servlet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -123,6 +124,18 @@ class MappingFiltersTest {
     RedirectFilter filter = new RedirectFilter();
     filter.init(ServletTestSupport.filterConfig("none", null, Map.of()));
     assertFalse(MappingFilters.hasConfiguredFilter());
+  }
+
+  @Test
+  void filterWithInvalidConfigPathHasNoEffect() throws Exception {
+    // The file system does not allow the path: the application must still start
+    Map<String, String> params = Map.of("config", "config/bad\0name.xml");
+    RedirectFilter redirect = new RedirectFilter();
+    redirect.init(ServletTestSupport.filterConfig("r", this.webRoot.toString(), params));
+    assertEquals("null", redirect(redirect, request("/a", null)));
+    RelocationFilter relocation = new RelocationFilter();
+    relocation.init(ServletTestSupport.filterConfig("l", this.webRoot.toString(), params));
+    assertNull(relocate(relocation, request("/a", null)));
   }
 
   @Test

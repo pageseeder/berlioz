@@ -35,6 +35,7 @@ import javax.xml.validation.Validator;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -45,7 +46,7 @@ import java.util.Objects;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.0
+ * @version 0.14.9
  * @since 0.12.4
  */
 abstract class ConfigLoader<T> extends DefaultHandler {
@@ -91,7 +92,7 @@ abstract class ConfigLoader<T> extends DefaultHandler {
       throw new ConfigException("Configuration files must not exceed 1MB", new IllegalArgumentException());
     try (InputStream in = Files.newInputStream(file.toPath())) {
       return parse(handler, in);
-    } catch (IOException ex) {
+    } catch (IOException | InvalidPathException ex) {
       throw new ConfigException("Unable to open config file", ex);
     }
   }
