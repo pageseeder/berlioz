@@ -145,6 +145,8 @@ routeError() called
 
 **Request parameters:** while an error is rendered, only the parameters of the query string are available to services, stylesheets and the legacy error format. Berlioz does not read the body of the request that failed, as it may be unreadable and the container would then replace the status of the original error.
 
+**Filters that change parameters:** when an error is rendered within the request that failed, such as when a generator throws or no service matches, Berlioz reads its parameters through the request passed by the application's filters, so parameters that a filter removed or changed stay so. Only names in the query string are kept, and there are no parameters if they cannot be read. When the container dispatches the error (`sendError` with an `<error-page>`), Berlioz parses the query string itself, as reading the parameters could read the body: the changes of a filter mapped to the `ERROR` dispatcher do not apply unless it also overrides `getQueryString()` and, for an error page whose location has its own query string, the `javax.servlet.forward.query_string` attribute. The query string is also written as is in the XML header (`query-string`), so a filter that sanitizes parameters should override `getQueryString()` in any case.
+
 **`QUERY` requests on Jetty:** when a `QUERY` request fails with an error sent to the container, Jetty (10 and 12) answers with the right status but its own error page, as it does not use the `<error-page>` declarations of `web.xml` for this method. Tomcat 9 uses them.
 
 ### 3.3 XSLT Failure Path

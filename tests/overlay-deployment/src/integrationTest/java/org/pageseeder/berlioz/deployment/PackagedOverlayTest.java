@@ -264,9 +264,32 @@ class PackagedOverlayTest {
     assertFalse(body.contains("field"), body);
   }
 
+  @Test void internalErrorKeepsParametersChangedByFilter() throws Exception {
+    start(false);
+    // The legacy format with full details lists the parameters
+    Path config = Path.of(application.getServletContext().getRealPath("/WEB-INF/config/config.properties"));
+    Files.writeString(config, "\nberlioz.errors.problem=false\nberlioz.errors.detail=full\n", StandardOpenOption.APPEND);
+    get("/overlay.xml?berlioz-reload=config");
+    String path = "/sanitised/missing.xml?removed=raw-removed&changed=raw-changed&task=1";
+    HttpResponse<String> response = post(path, "field=form-value", false);
+    String body = response.body();
+    assertEquals(404, response.statusCode(), body);
+    NodeList parameters = ((Element) xml(body).getElementsByTagName("http-parameters").item(0)).getElementsByTagName("parameter");
+    Map<String, String> values = new LinkedHashMap<>();
+    for (int i = 0; i < parameters.getLength(); i++) {
+      Element parameter = (Element) parameters.item(i);
+      values.put(parameter.getAttribute("name"), parameter.getAttribute("value"));
+    }
+    assertEquals(Map.of("changed", "clean", "task", "1"), values, body);
+  }
+
   /** Posts a form that is refused with the status before its body is read. */
   private HttpResponse<String> refuse(int status, String form, boolean expectContinue) throws IOException, InterruptedException {
-    return client.send(HttpRequest.newBuilder(base.resolve("/refuse/" + status + "?task=1&task=2"))
+    return post("/refuse/" + status + "?task=1&task=2", form, expectContinue);
+  }
+
+  private HttpResponse<String> post(String path, String form, boolean expectContinue) throws IOException, InterruptedException {
+    return client.send(HttpRequest.newBuilder(base.resolve(path))
         .version(HttpClient.Version.HTTP_1_1)
         .timeout(Duration.ofSeconds(10)).header("Content-Type", "application/x-www-form-urlencoded")
         .expectContinue(expectContinue).POST(HttpRequest.BodyPublishers.ofString(form)).build(),

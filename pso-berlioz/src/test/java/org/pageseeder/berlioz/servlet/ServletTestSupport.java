@@ -1,5 +1,6 @@
 package org.pageseeder.berlioz.servlet;
 
+import javax.servlet.DispatcherType;
 import javax.servlet.FilterChain;
 import javax.servlet.FilterConfig;
 import javax.servlet.ReadListener;
@@ -96,6 +97,7 @@ public final class ServletTestSupport {
     private final Map<String, String[]> parameters = new LinkedHashMap<>();
     private final Map<String, Object> attributes = new LinkedHashMap<>();
     private RequestDispatcher dispatcher = null;
+    private DispatcherType dispatcherType = DispatcherType.REQUEST;
 
     public RequestBuilder method(String v)      { this.method = v; return this; }
     public RequestBuilder scheme(String v)      { this.scheme = v; return this; }
@@ -112,6 +114,7 @@ public final class ServletTestSupport {
     public RequestBuilder parameter(String n, String... v) { this.parameters.put(n, v); return this; }
     public RequestBuilder attribute(String n, Object v) { this.attributes.put(n, v); return this; }
     public RequestBuilder dispatcher(RequestDispatcher d) { this.dispatcher = d; return this; }
+    public RequestBuilder dispatcherType(DispatcherType v) { this.dispatcherType = v; return this; }
     public RequestBuilder contentType(String v) { this.contentType = v; return this; }
     public RequestBuilder body(String v)        { this.body = v.getBytes(StandardCharsets.UTF_8); return this; }
 
@@ -160,6 +163,7 @@ public final class ServletTestSupport {
           case "setAttribute":    attributes.put((String) args[0], args[1]); return null;
           case "getAttributeNames": return Collections.enumeration(attributes.keySet());
           case "getRequestDispatcher": return dispatcher;
+          case "getDispatcherType": return dispatcherType;
           case "toString":   return "Request[" + method + " " + requestURI + "]";
           case "hashCode":   return System.identityHashCode(proxy);
           case "equals":     return proxy == args[0];

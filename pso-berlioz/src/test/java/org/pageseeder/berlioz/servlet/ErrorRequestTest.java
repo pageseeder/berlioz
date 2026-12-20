@@ -2,10 +2,13 @@ package org.pageseeder.berlioz.servlet;
 
 import org.junit.jupiter.api.Test;
 
+import javax.servlet.DispatcherType;
 import javax.servlet.RequestDispatcher;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletRequestWrapper;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -67,15 +70,86 @@ class ErrorRequestTest {
     assertArrayEquals(new String[]{"1"}, req.getParameterValues("extra"));
   }
 
+  @Test
+  void internalError_keepsChangesOfFilter() {
+    // The filter removed 'secret' and changed 'xsl-a'
+    HttpServletRequest req = ErrorRequest.wrapIfError(internal("secret=x&xsl-a=%3Cb%3E&task=1&task=2")
+        .parameter("xsl-a", "b").parameter("task", "1", "2").build());
+    assertEquals(List.of("xsl-a", "task"), Collections.list(req.getParameterNames()));
+    assertNull(req.getParameter("secret"));
+    assertNull(req.getParameterValues("secret"));
+    assertEquals("b", req.getParameter("xsl-a"));
+    assertArrayEquals(new String[]{"b"}, req.getParameterMap().get("xsl-a"));
+    assertArrayEquals(new String[]{"1", "2"}, req.getParameterValues("task"));
+  }
+
+  @Test
+  void internalError_keepsChangesOfFilterOverridingOnlyGetParameter() {
+    HttpServletRequest req = ErrorRequest.wrapIfError(new HttpServletRequestWrapper(
+        internal("xsl-a=raw").parameter("xsl-a", "raw").build()) {
+      @Override
+      public String getParameter(String name) {
+        return "clean";
+      }
+    });
+    assertEquals("clean", req.getParameter("xsl-a"));
+    assertNull(req.getParameter("other"));
+  }
+
+  @Test
+  void internalError_leavesOutFormFields() {
+    // As for a POST: the values of the form follow those of the query string
+    HttpServletRequest req = ErrorRequest.wrapIfError(internal("task=1").method("POST")
+        .parameter("task", "1", "form").parameter("field", "value").build());
+    assertEquals(List.of("task"), Collections.list(req.getParameterNames()));
+    assertArrayEquals(new String[]{"1"}, req.getParameterValues("task"));
+    assertNull(req.getParameter("field"));
+  }
+
+  @Test
+  void internalError_unreadableParameters_hasNoParameters() {
+    HttpServletRequest req = ErrorRequest.wrapIfError(new HttpServletRequestWrapper(internal("task=1").build()) {
+      @Override
+      public Map<String, String[]> getParameterMap() {
+        throw new IllegalStateException("Form too large");
+      }
+    });
+    assertTrue(req.getParameterMap().isEmpty());
+    assertNull(req.getParameter("task"));
+  }
+
+  @Test
+  void containerError_doesNotReadParameters() {
+    HttpServletRequest req = ErrorRequest.wrapIfError(new HttpServletRequestWrapper(
+        internal("task=1").dispatcherType(DispatcherType.ERROR).build()) {
+      @Override
+      public Map<String, String[]> getParameterMap() {
+        throw new AssertionError("The parameters must not be read");
+      }
+
+      @Override
+      public String getParameter(String name) {
+        throw new AssertionError("The parameters must not be read");
+      }
+    });
+    assertEquals("1", req.getParameter("task"));
+  }
+
+  private static ServletTestSupport.RequestBuilder internal(String query) {
+    return ServletTestSupport.request().query(query).attribute(RequestDispatcher.ERROR_STATUS_CODE, 404);
+  }
+
   private static HttpServletRequest error(String query, String field) {
     return ErrorRequest.wrapIfError(ServletTestSupport.request().method("POST").query(query)
-        .parameter(field, "value").attribute(RequestDispatcher.ERROR_STATUS_CODE, 404).build());
+        .parameter(field, "value").attribute(RequestDispatcher.ERROR_STATUS_CODE, 404)
+        .dispatcherType(DispatcherType.ERROR).build());
   }
 
   private static HttpServletRequest forwarded(String query, String original) {
     return ErrorRequest.wrapIfError(ServletTestSupport.request().method("POST").query(query)
         .attribute(RequestDispatcher.FORWARD_QUERY_STRING, original)
-        .attribute(RequestDispatcher.ERROR_STATUS_CODE, 404).build());
+        .attribute(RequestDispatcher.ERROR_STATUS_CODE, 404)
+        .dispatcherType(DispatcherType.ERROR).build());
   }
 
 }
