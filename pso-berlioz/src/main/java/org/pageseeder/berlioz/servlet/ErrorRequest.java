@@ -1,0 +1,102 @@
+package org.pageseeder.berlioz.servlet;
+
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import javax.servlet.RequestDispatcher;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletRequestWrapper;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The request that failed, as seen while its error is rendered: it exposes only the parameters of
+ * the query string.
+ *
+ * <p>Reading the parameters of a request makes the container read its form body. The body of a
+ * request that failed may not be readable, such as when the client still waits for
+ * {@code 100 Continue} or when the form is over the size limit of the container, and the container
+ * would then replace the status of the original error.
+ *
+ * <p>The query string is decoded as UTF-8, and parameters that cannot be decoded are left out.
+ *
+ * @author Christophe Lauret
+ *
+ * @version 0.14.9
+ * @since 0.14.9
+ */
+final class ErrorRequest extends HttpServletRequestWrapper {
+
+  private final Map<String, String[]> parameters;
+
+  private ErrorRequest(HttpServletRequest req) {
+    super(req);
+    this.parameters = parse(req.getQueryString());
+  }
+
+  /**
+   * Indicates whether the request is being used to render an error.
+   */
+  static boolean isError(HttpServletRequest req) {
+    return req.getAttribute(RequestDispatcher.ERROR_STATUS_CODE) != null;
+  }
+
+  /**
+   * Returns a view of the request without the parameters of its body if it is being used to render
+   * an error; the same request otherwise.
+   */
+  static HttpServletRequest wrapIfError(HttpServletRequest req) {
+    return isError(req) ? new ErrorRequest(req) : req;
+  }
+
+  @Override
+  public @Nullable String getParameter(String name) {
+    String[] values = this.parameters.get(name);
+    return values != null ? values[0] : null;
+  }
+
+  @Override
+  public Map<String, String[]> getParameterMap() {
+    return Collections.unmodifiableMap(this.parameters);
+  }
+
+  @Override
+  public Enumeration<String> getParameterNames() {
+    return Collections.enumeration(this.parameters.keySet());
+  }
+
+  @Override
+  public String @Nullable [] getParameterValues(String name) {
+    String[] values = this.parameters.get(name);
+    return values != null ? values.clone() : null;
+  }
+
+  private static Map<String, String[]> parse(@Nullable String query) {
+    if (query == null || query.isEmpty()) return Map.of();
+    Map<String, List<String>> values = new LinkedHashMap<>();
+    for (String pair : query.split("&")) {
+      if (!pair.isEmpty()) addParameter(values, pair);
+    }
+    Map<String, String[]> parameters = new LinkedHashMap<>();
+    values.forEach((name, list) -> parameters.put(name, list.toArray(new String[0])));
+    return parameters;
+  }
+
+  private static void addParameter(Map<String, List<String>> values, String pair) {
+    int equals = pair.indexOf('=');
+    try {
+      String name = URLDecoder.decode(equals < 0 ? pair : pair.substring(0, equals), StandardCharsets.UTF_8);
+      String value = equals < 0 ? "" : URLDecoder.decode(pair.substring(equals + 1), StandardCharsets.UTF_8);
+      values.computeIfAbsent(name, n -> new ArrayList<>()).add(value);
+    } catch (IllegalArgumentException ex) {
+      // Malformed percent escape: left out, as the error must still be rendered
+    }
+  }
+
+}
