@@ -143,6 +143,8 @@ routeError() called
 
 **Response format resolution** (`ErrorHandlerServlet.resolveFormat()`): the expected format is resolved from the `BERLIOZ_ERROR_MEDIA_TYPE` request attribute that `BerliozServlet` records from the matched servlet mapping's configured media type, before dispatching the error — this is more reliable than guessing from the URL extension, which breaks down for non-standard URL patterns. Only when that attribute is absent — errors that reach `ErrorHandlerServlet` directly via the container's `<error-page>` mechanism with no `BerliozServlet` involved, e.g. unmapped paths or static-resource errors — does it fall back to extension inference (`.json` → JSON, `.html` or empty → HTML, otherwise raw XML).
 
+**Request parameters:** while an error is rendered, only the parameters of the query string are available to services, stylesheets and the legacy error format. Berlioz does not read the body of the request that failed, as it may be unreadable and the container would then replace the status of the original error.
+
 ### 3.3 XSLT Failure Path
 
 When XSLT transformation fails, `BerliozServlet` routes a 500 error with a `BerliozErrorID` such as `berlioz-transform-not-found` or `berlioz-transform-dynamic-error`. The `ErrorHandlerServlet` picks up that ID and includes it in the error document type URI as `urn:berlioz:problem:<id-without-prefix>`.

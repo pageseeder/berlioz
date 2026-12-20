@@ -209,6 +209,50 @@ class PackagedOverlayTest {
     assertEquals("/overlay.html", response.headers().firstValue("Location").orElseThrow());
   }
 
+  @Test void errorPageKeepsStatusWhenClientExpectsContinue() throws Exception {
+    start(false);
+    for (int status : new int[]{404, 410}) {
+      HttpResponse<String> response = refuse(status, "field=value", true);
+      assertEquals(status, response.statusCode(), response.body());
+    }
+  }
+
+  @Test void errorPageKeepsStatusThroughRedirectFilter() throws Exception {
+    start(false);
+    HttpResponse<String> response = refuse(423, "field=value", true);
+    assertEquals(423, response.statusCode(), response.body());
+  }
+
+  @Test void errorPageKeepsStatusWhenFormIsOverContainerLimit() throws Exception {
+    start(false);
+    // A low limit: the server closes the connection before a client sends a large form entirely
+    application.setMaxFormContentSize(100);
+    for (int status : new int[]{404, 410}) {
+      HttpResponse<String> response = refuse(status, "field=" + "x".repeat(1_000), false);
+      assertEquals(status, response.statusCode(), response.body());
+    }
+  }
+
+  @Test void errorPageExposesOnlyQueryStringParameters() throws Exception {
+    start(false);
+    String body = refuse(404, "field=value", false).body();
+    Document xml = xml(body);
+    NodeList parameters = ((Element) xml.getElementsByTagName("http-parameters").item(0)).getElementsByTagName("parameter");
+    assertEquals(2, parameters.getLength(), body);
+    assertEquals("1", parameters.item(0).getTextContent(), body);
+    assertEquals("2", parameters.item(1).getTextContent(), body);
+    assertFalse(body.contains("field"), body);
+  }
+
+  /** Posts a form that is refused with the status before its body is read. */
+  private HttpResponse<String> refuse(int status, String form, boolean expectContinue) throws IOException, InterruptedException {
+    return client.send(HttpRequest.newBuilder(base.resolve("/refuse/" + status + "?task=1&task=2"))
+        .version(HttpClient.Version.HTTP_1_1)
+        .timeout(Duration.ofSeconds(10)).header("Content-Type", "application/x-www-form-urlencoded")
+        .expectContinue(expectContinue).POST(HttpRequest.BodyPublishers.ofString(form)).build(),
+        HttpResponse.BodyHandlers.ofString());
+  }
+
   private HttpResponse<String> get(String path) throws IOException, InterruptedException {
     HttpResponse<String> response = client.send(HttpRequest.newBuilder(base.resolve(path))
         .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());

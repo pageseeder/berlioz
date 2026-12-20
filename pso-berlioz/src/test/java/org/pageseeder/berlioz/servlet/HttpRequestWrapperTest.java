@@ -6,6 +6,8 @@ import org.pageseeder.berlioz.furi.URIResolveResult;
 import org.pageseeder.berlioz.furi.URIResolver;
 import org.pageseeder.berlioz.util.Redaction;
 
+import javax.servlet.RequestDispatcher;
+import javax.servlet.ServletInputStream;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletRequestWrapper;
 
@@ -90,6 +92,24 @@ class HttpRequestWrapperTest {
     URIResolveResult result = new URIResolver("/search").resolve(pattern);
 
     assertEquals("first", HttpRequestWrapper.toParameters(req, result).get("q"));
+  }
+
+  @Test
+  void testToParameters_queryError_doesNotReadBody() {
+    HttpServletRequest req = new HttpServletRequestWrapper(ServletTestSupport.request()
+        .method("QUERY")
+        .contentType("application/x-www-form-urlencoded")
+        .query("page=2").parameter("page", "2")
+        .attribute(RequestDispatcher.ERROR_STATUS_CODE, 404)
+        .build()) {
+      @Override
+      public ServletInputStream getInputStream() {
+        throw new AssertionError("The body must not be read");
+      }
+    };
+    URIResolveResult result = new URIResolver("/search").resolve(new URIPattern("/search"));
+
+    assertEquals(Map.of("page", "2"), HttpRequestWrapper.toParameters(ErrorRequest.wrapIfError(req), result));
   }
 
   @Test

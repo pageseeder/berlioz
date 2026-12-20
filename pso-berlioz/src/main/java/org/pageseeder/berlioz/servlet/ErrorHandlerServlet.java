@@ -86,7 +86,7 @@ import org.pageseeder.berlioz.xslt.XsltTransformException;
  * }</pre>
  *
  * @author Christophe Lauret
- * @version 0.14.7
+ * @version 0.14.9
  * @since 0.6
  */
 public final class ErrorHandlerServlet extends HttpServlet {
@@ -372,12 +372,16 @@ public final class ErrorHandlerServlet extends HttpServlet {
   /**
    * Handle the errors using the fail-safe options and templates.
    *
-   * @param req The servlet request.
+   * <p>While an error is rendered, only the parameters of the query string are available, so that
+   * the body of the request that failed is not read.
+   *
+   * @param request The servlet request.
    * @param res The servlet response.
    * @throws ServletException Should a servlet exception occur.
    * @throws IOException      Should an I/O error occur.
    */
-  public void handle(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
+  public void handle(HttpServletRequest request, HttpServletResponse res) throws ServletException, IOException {
+    HttpServletRequest req = ErrorRequest.wrapIfError(request);
 
     // Grab the status code (Default to 200 OK)
     int code = getErrorCode(req);
@@ -602,8 +606,9 @@ public final class ErrorHandlerServlet extends HttpServlet {
   }
 
   /** Writes the non-dispatching terminal response using only module-owned resources. */
-  static void handleTerminal(HttpServletRequest req, HttpServletResponse res) throws IOException {
+  static void handleTerminal(HttpServletRequest request, HttpServletResponse res) throws IOException {
     if (res.isCommitted()) return;
+    HttpServletRequest req = ErrorRequest.wrapIfError(request);
     int code = getErrorCode(req);
     Map<String, String> headers = resolveExceptionHeaders(req);
     reset(res);

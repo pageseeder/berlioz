@@ -51,7 +51,7 @@ import org.slf4j.LoggerFactory;
  * @author Christophe Lauret
  * @author Tu Tak Tran
  *
- * @version 0.14.7
+ * @version 0.14.9
  * @since 0.7
  */
 public abstract class HttpRequestWrapper implements ContentRequest {
@@ -349,6 +349,9 @@ public abstract class HttpRequestWrapper implements ContentRequest {
    * a requirement of any standard; see {@link QueryBodyParameters} for the QUERY-body case
    * specifically.
    *
+   * <p>While an error is rendered, only the query string is used and the body is not read, see
+   * {@link ErrorRequest}.
+   *
    * @param req     The HTTP servlet request.
    * @param results The results of the URI resolution.
    *
@@ -357,7 +360,8 @@ public abstract class HttpRequestWrapper implements ContentRequest {
   protected static Map<String, String> toParameters(HttpServletRequest req, URIResolveResult results) {
     // Load QUERY method body parameters first (lowest precedence); a no-op for methods other than
     // QUERY, non-form bodies, and engines that already expose them through getParameterMap()
-    Map<String, String> parameters = new HashMap<>(QueryBodyParameters.parse(req));
+    Map<String, String> body = ErrorRequest.isError(req) ? Map.of() : QueryBodyParameters.parse(req);
+    Map<String, String> parameters = new HashMap<>(body);
     // Load all HTTP parameters from the Query String first
     Map<String, String[]> map = req.getParameterMap();
     for (Entry<String, String[]> entry : map.entrySet()) {

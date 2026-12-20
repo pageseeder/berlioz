@@ -6,6 +6,19 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ## [Unreleased]
 
+### Changed
+
+- While an error is rendered, Berlioz exposes only the parameters of the query string, and no longer reads the body of the request that failed. Error pages, including the `http-parameters` of the legacy error format, no longer show the fields of a submitted form. See the [upgrade guide](docs/upgrading.md#upgrading-to-0149).
+
+### Fixed
+
+- An error page keeps the status of the original error when the body of the request that failed cannot be read. On Jetty 12, the error page of a `POST` sent with `Expect: 100-continue` could answer `500`, and that of a form over the size limit of the container `400`.
+
+## [0.14.8] — 2026-12-14
+
+Clearer startup and shutdown reports, private caching by default,
+and more reliable lifecycle listeners.
+
 ### Added
 
 - Console colors: when the `berlioz.color` system property is `always`, the startup and shutdown lines (`[BERLIOZ_INIT]`, `[BERLIOZ_STOP]`) are colored, with warnings (`(!)`) in yellow, `OK` sections in green and `FAIL` sections in red, and the console logging that Berlioz applies when no logging configuration file loads colors the level and logger name. A missing or other value means `never`, and a non-empty `NO_COLOR` environment variable turns colors off, so production servers and tests are unchanged. The berlioz-dev Gradle plugin sets the property for local development. See [configuration](docs/guide/configuration.md#console-colors).
@@ -356,7 +369,8 @@ Output-aware generators and the response model.
 
 For 0.13.0 and earlier, see the [release tags](https://github.com/pageseeder/berlioz/tags).
 
-[Unreleased]: https://github.com/pageseeder/berlioz/compare/v0.14.7...HEAD
+[Unreleased]: https://github.com/pageseeder/berlioz/compare/v0.14.8...HEAD
+[0.14.8]: https://github.com/pageseeder/berlioz/compare/v0.14.7...v0.14.8
 [0.14.7]: https://github.com/pageseeder/berlioz/compare/v0.14.6...v0.14.7
 [0.14.6]: https://github.com/pageseeder/berlioz/compare/v0.14.5...v0.14.6
 [0.14.5]: https://github.com/pageseeder/berlioz/compare/v0.14.4...v0.14.5

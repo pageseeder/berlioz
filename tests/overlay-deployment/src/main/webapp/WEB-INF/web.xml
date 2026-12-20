@@ -6,4 +6,12 @@
     <init-param><param-name>config</param-name><param-value>config/redirect.xml</param-value></init-param>
   </filter>
   <filter-mapping><filter-name>Redirect</filter-name><url-pattern>/old</url-pattern></filter-mapping>
+  <!-- Refuses requests without reading their body, to render the error through Berlioz (404) and its error handler (410). -->
+  <servlet><servlet-name>Refusing</servlet-name><servlet-class>org.pageseeder.berlioz.fixture.RefusingServlet</servlet-class></servlet>
+  <servlet-mapping><servlet-name>Refusing</servlet-name><url-pattern>/refuse/*</url-pattern></servlet-mapping>
+  <error-page><error-code>404</error-code><location>/error-page.xml</location></error-page>
+  <error-page><error-code>410</error-code><location>/gone.error</location></error-page>
+  <!-- The error page of a 423 goes through the redirect filter. -->
+  <filter-mapping><filter-name>Redirect</filter-name><url-pattern>/filtered.error</url-pattern><dispatcher>ERROR</dispatcher></filter-mapping>
+  <error-page><error-code>423</error-code><location>/filtered.error</location></error-page>
 </web-app>

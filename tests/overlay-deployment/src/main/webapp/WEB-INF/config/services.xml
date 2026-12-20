@@ -5,4 +5,7 @@
   <service id="host-conflict" method="get"><url pattern="/conflict"/>
     <generator class="org.pageseeder.berlioz.generator.NoContent" name="host"/>
   </service>
+  <service id="host-error-page" method="get"><url pattern="/error-page"/>
+    <generator class="org.pageseeder.berlioz.generator.GetParameters" name="parameters"/>
+  </service>
 </services></service-config>

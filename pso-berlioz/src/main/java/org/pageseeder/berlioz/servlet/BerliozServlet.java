@@ -106,7 +106,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.8
+ * @version 0.14.9
  * @since 0.7
  */
 public final class BerliozServlet extends HttpServlet {
@@ -344,14 +344,17 @@ public final class BerliozServlet extends HttpServlet {
   /**
    * Handles requests.
    *
-   * @param req            The HTTP servlet request.
+   * @param request        The HTTP servlet request.
    * @param res            The HTTP servlet response.
    * @param includeContent Whether to include the content in the response.
    *
    * @throws IOException For any IO exception.
    */
-  private void process(HttpServletRequest req, HttpServletResponse res, HttpMethod method, boolean includeContent)
+  private void process(HttpServletRequest request, HttpServletResponse res, HttpMethod method, boolean includeContent)
       throws IOException {
+
+    // The body of a request that failed must not be read while rendering its error
+    HttpServletRequest req = ErrorRequest.wrapIfError(request);
 
     // Use Berlioz config locally
     BerliozConfig config = getBerliozConfig();

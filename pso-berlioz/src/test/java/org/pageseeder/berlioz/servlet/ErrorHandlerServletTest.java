@@ -382,10 +382,7 @@ class ErrorHandlerServletTest {
         .header("Cookie", "JSESSIONID=cookie-secret")
         .header("X-Api_Key", "api-key-secret")
         .header("X-Request-ID", "request-42")
-        .parameter("password", "parameter-secret")
-        .parameter("access_token", "token-secret")
-        .parameter("private-key", "private-key-secret")
-        .parameter("q", "visible-query")
+        .query("password=parameter-secret&access_token=token-secret&private-key=private-key-secret&q=visible-query")
         .build();
     ServletTestSupport.ResponseRecorder res = ServletTestSupport.response();
 

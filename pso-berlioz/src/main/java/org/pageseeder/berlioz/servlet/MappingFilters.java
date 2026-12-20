@@ -42,7 +42,7 @@ import org.slf4j.Logger;
  * every filter, whatever its mapping, without the request passing through it.
  *
  * @author Christophe Lauret
- * @version 0.14.8
+ * @version 0.14.9
  * @since 0.14.6
  */
 final class MappingFilters {
@@ -81,10 +81,14 @@ final class MappingFilters {
    * Requests a reload of the rules of every filter if the request asks for the {@code redirects}
    * scope and is authorized for Berlioz control.
    *
+   * <p>Nothing is reloaded while an error is rendered, and the parameters are not read, as this
+   * could read the body of the request that failed, see {@link ErrorRequest}.
+   *
    * @param req the request through a filter
    * @return {@code true} if the reload was requested
    */
   static boolean applyReload(HttpServletRequest req) {
+    if (ErrorRequest.isError(req)) return false;
     if (req.getParameter(ControlParameter.BERLIOZ_RELOAD.parameter()) == null) return false;
     if (!ControlAuthorization.hasControl(req)) return false;
     if (!ReloadScope.fromRequest(req).contains(ReloadScope.REDIRECTS)) return false;

@@ -25,6 +25,10 @@ These are deprecated in 0.14 and will be removed in 1.0. Each logs a warning whe
 | Legacy overlays (archives in `WEB-INF/overlays/` unpacked at startup) | 0.14.8 | [Overlays](guide/overlays.md): ordinary JAR dependencies |
 | `berlioz.console=legacy` (0.14.7 startup console text; prints no warning, so that the text is unchanged) | 0.14.8 | The new format, at `quiet`, `normal` or `verbose` |
 
+## Upgrading to 0.14.9
+
+- Error pages only have access to the parameters of the query string, not to the fields of a submitted form. This applies to services, stylesheets (`http-parameters`, `xsl-` parameters) and the legacy error format, whenever Berlioz renders an error. If an error page needs a submitted value, copy it to a request attribute before sending the error.
+
 ## Upgrading to 0.14.8
 
 - `Cache-Control` changes from `no-cache` to `private, no-cache` for responses that do not set their own value: cacheable responses when neither the service (`cache-control` attribute), the servlet (`cache-control` init parameter) nor `berlioz.http.cache-control` sets one, and responses that are not cacheable. Browsers handle both values the same way, so most applications see no difference. Only a shared cache in front of the application, such as a CDN or reverse proxy configured to store and revalidate `no-cache` responses, stops storing them. This closes a leak: the ETag does not depend on the user, so such a cache could receive a `304` for one user and serve the page it stored for another.
