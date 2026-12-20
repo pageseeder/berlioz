@@ -15,6 +15,7 @@
  */
 package org.pageseeder.berlioz.servlet;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -78,7 +79,7 @@ public final class HttpContentRequest extends HttpRequestWrapper implements Cont
    *
    * @throws IllegalArgumentException If the request is <code>null</code>.
    */
-  protected HttpContentRequest(CoreHttpRequest core, Map<String, String> parameters,
+  protected HttpContentRequest(CoreHttpRequest core, Map<String, List<String>> parameters,
       BerliozGenerator generator, Service service, int order) {
     super(core, parameters);
     this.generator = Objects.requireNonNull(generator, "The generator is required");

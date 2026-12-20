@@ -2,7 +2,6 @@ package org.pageseeder.berlioz.servlet;
 
 import org.junit.jupiter.api.Test;
 import org.pageseeder.berlioz.furi.URIPattern;
-import org.pageseeder.berlioz.furi.URIResolveResult;
 import org.pageseeder.berlioz.furi.URIResolver;
 import org.pageseeder.berlioz.util.Redaction;
 
@@ -11,6 +10,7 @@ import javax.servlet.ServletInputStream;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletRequestWrapper;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -75,23 +75,43 @@ class HttpRequestWrapperTest {
     assertEquals("/api/users", HttpRequestWrapper.getBerliozPath(req));
   }
 
+  // toParameters()
+
   @Test
-  void testToParameters_nativeRepeatedBodyParameter_firstValueWins() {
-    HttpServletRequest base = ServletTestSupport.request()
+  void testToParameters_repeatedParameter_keepsAllValues() {
+    HttpServletRequest req = ServletTestSupport.request().parameter("task", "1", "2").build();
+    assertEquals(List.of("1", "2"), toParameters(req, "/tasks", "/tasks").get("task"));
+  }
+
+  @Test
+  void testToParameters_uriVariable_replacesAllValues() {
+    // The URI variable has the same value as the first one submitted
+    HttpServletRequest req = ServletTestSupport.request().parameter("task", "1", "2").build();
+    assertEquals(List.of("1"), toParameters(req, "/tasks/{task}", "/tasks/1").get("task"));
+  }
+
+  @Test
+  void testToParameters_queryBody_valuesFollowThoseOfQueryString() {
+    HttpServletRequest req = ServletTestSupport.request()
+        .method("QUERY")
+        .query("q=url").parameter("q", "url")
+        .contentType("application/x-www-form-urlencoded")
+        .body("q=first&q=last&page=2")
+        .build();
+    Map<String, List<String>> parameters = toParameters(req, "/search", "/search");
+    assertEquals(List.of("url", "first", "last"), parameters.get("q"));
+    assertEquals(List.of("2"), parameters.get("page"));
+  }
+
+  @Test
+  void testToParameters_nativeQueryBody_isNotParsedAgain() {
+    HttpServletRequest req = ServletTestSupport.request()
         .method("QUERY")
         .contentType("application/x-www-form-urlencoded")
         .body("q=raw-body-should-be-ignored")
+        .parameter("q", "first", "last")
         .build();
-    HttpServletRequest req = new HttpServletRequestWrapper(base) {
-      @Override
-      public Map<String, String[]> getParameterMap() {
-        return Map.of("q", new String[]{"first", "last"});
-      }
-    };
-    URIPattern pattern = new URIPattern("/search");
-    URIResolveResult result = new URIResolver("/search").resolve(pattern);
-
-    assertEquals("first", HttpRequestWrapper.toParameters(req, result).get("q"));
+    assertEquals(List.of("first", "last"), toParameters(req, "/search", "/search").get("q"));
   }
 
   @Test
@@ -107,9 +127,11 @@ class HttpRequestWrapperTest {
         throw new AssertionError("The body must not be read");
       }
     };
-    URIResolveResult result = new URIResolver("/search").resolve(new URIPattern("/search"));
+    assertEquals(Map.of("page", List.of("2")), toParameters(ErrorRequest.wrapIfError(req), "/search", "/search"));
+  }
 
-    assertEquals(Map.of("page", "2"), HttpRequestWrapper.toParameters(ErrorRequest.wrapIfError(req), result));
+  private static Map<String, List<String>> toParameters(HttpServletRequest req, String pattern, String path) {
+    return HttpRequestWrapper.toParameters(req, new URIResolver(path).resolve(new URIPattern(pattern)));
   }
 
   @Test

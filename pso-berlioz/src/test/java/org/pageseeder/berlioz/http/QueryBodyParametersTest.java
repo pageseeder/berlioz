@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -55,23 +56,23 @@ class QueryBodyParametersTest {
         .body("q=hello+world&page=2")
         .build();
 
-    Map<String, String> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parse(req);
 
-    assertEquals("hello world", params.get("q"));
-    assertEquals("2", params.get("page"));
+    assertEquals(List.of("hello world"), params.get("q"));
+    assertEquals(List.of("2"), params.get("page"));
   }
 
   @Test
-  void testParse_repeatedBodyParameter_firstValueWins() {
+  void testParse_repeatedBodyParameter_keepsValuesInOrder() {
     HttpServletRequest req = HttpTestSupport.request()
         .method("QUERY")
         .contentType("application/x-www-form-urlencoded")
         .body("q=first&q=last")
         .build();
 
-    Map<String, String> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parse(req);
 
-    assertEquals("first", params.get("q"));
+    assertEquals(List.of("first", "last"), params.get("q"));
     assertEquals(1, params.size());
   }
 
@@ -101,9 +102,9 @@ class QueryBodyParametersTest {
         .body("q=hello")
         .build();
 
-    Map<String, String> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parse(req);
 
-    assertEquals("hello", params.get("q"));
+    assertEquals(List.of("hello"), params.get("q"));
   }
 
   @Test
@@ -119,9 +120,9 @@ class QueryBodyParametersTest {
         .body("q=hello")
         .build();
 
-    Map<String, String> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parse(req);
 
-    assertEquals("hello", params.get("q"));
+    assertEquals(List.of("hello"), params.get("q"));
   }
 
   @Test
@@ -136,9 +137,9 @@ class QueryBodyParametersTest {
         .body("q=hello")
         .build();
 
-    Map<String, String> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parse(req);
 
-    assertEquals("hello", params.get("q"));
+    assertEquals(List.of("hello"), params.get("q"));
   }
 
   @Test
@@ -151,9 +152,9 @@ class QueryBodyParametersTest {
         .body("q=hello")
         .build();
 
-    Map<String, String> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parse(req);
 
-    assertEquals("hello", params.get("q"));
+    assertEquals(List.of("hello"), params.get("q"));
   }
 
   @Test
@@ -207,10 +208,10 @@ class QueryBodyParametersTest {
         .body(formParameters(1_000, false))
         .build();
 
-    Map<String, String> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parse(req);
 
     assertEquals(1_000, params.size());
-    assertEquals("999", params.get("p999"));
+    assertEquals(List.of("999"), params.get("p999"));
   }
 
   @Test
@@ -282,9 +283,9 @@ class QueryBodyParametersTest {
         .body("q=hello")
         .build();
 
-    Map<String, String> params = QueryBodyParameters.parse(req);
+    Map<String, List<String>> params = QueryBodyParameters.parse(req);
 
-    assertEquals("hello", params.get("q"));
+    assertEquals(List.of("hello"), params.get("q"));
   }
 
   private static Stream<Arguments> utf8CharsetCases() {

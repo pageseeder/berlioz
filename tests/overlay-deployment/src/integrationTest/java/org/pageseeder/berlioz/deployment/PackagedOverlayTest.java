@@ -255,10 +255,12 @@ class PackagedOverlayTest {
     start(false);
     String body = refuse(404, "field=value", false).body();
     Document xml = xml(body);
-    NodeList parameters = ((Element) xml.getElementsByTagName("http-parameters").item(0)).getElementsByTagName("parameter");
-    assertEquals(2, parameters.getLength(), body);
-    assertEquals("1", parameters.item(0).getTextContent(), body);
-    assertEquals("2", parameters.item(1).getTextContent(), body);
+    for (String parent : List.of("http-parameters", "parameters")) {
+      NodeList parameters = ((Element) xml.getElementsByTagName(parent).item(0)).getElementsByTagName("parameter");
+      assertEquals(2, parameters.getLength(), body);
+      assertEquals("1", parameters.item(0).getTextContent(), body);
+      assertEquals("2", parameters.item(1).getTextContent(), body);
+    }
     assertFalse(body.contains("field"), body);
   }
 

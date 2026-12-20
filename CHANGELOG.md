@@ -12,10 +12,12 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 - The log shows file paths relative to `[webinf]` or `[appdata]`, as the startup report does, and to `[webroot]` for files elsewhere in the web application, such as bundled scripts and styles. Files outside these folders, messages at `DEBUG` level, exception messages and stack traces, and the `Root` line of the startup report keep full paths.
 - The built-in JSON writer is reported at `INFO` (`Using the built-in JSON writer`), like the other JSON providers, instead of a warning that no JSON implementation was found: it is a supported choice.
 - `Xml.parse` logs `Parsing file` at `DEBUG` instead of `INFO`, as it is logged for every file parsed. See [logging](docs/guide/logging.md#files-parsed) to switch it on.
+- `QueryBodyParameters.parse` returns every value of each parameter, as a `Map<String, List<String>>`, instead of only the first.
 
 ### Fixed
 
 - An error page keeps the status of the original error when the body of the request that failed cannot be read. On Jetty 12, the error page of a `POST` sent with `Expect: 100-continue` could answer `500`, and that of a form over the size limit of the container `400`.
+- `Request.parameterValues`, and the deprecated `ContentRequest.getParameterValues`, return every value of a repeated parameter, as documented, instead of only the first. This includes the form body of a `QUERY` request, whose values follow those of the query string. `getParameter` still returns the first value, and a URI variable or a parameter configured on the generator still replaces the values submitted with the same name. The `GetParameters` generator now outputs every value.
 
 ## [0.14.8] — 2026-12-14
 

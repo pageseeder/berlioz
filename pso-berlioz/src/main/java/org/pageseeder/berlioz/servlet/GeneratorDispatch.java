@@ -40,6 +40,7 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,7 +53,7 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.5
+ * @version 0.14.9
  * @since 0.13.2
  */
 final class GeneratorDispatch {
@@ -92,7 +93,8 @@ final class GeneratorDispatch {
    * Creates the list of per-generator HTTP requests for a matched service.
    */
   static List<HttpContentRequest> configure(CoreHttpRequest core, MatchingService match) {
-    Map<String, String> common = HttpRequestWrapper.toParameters(core.request(), match.result());
+    Map<String, List<String>> common = HttpRequestWrapper.toParameters(core.request(), match.result());
+    Map<String, String> firstValues = null; // only needed for generators with configured parameters
     Service service = match.service();
     List<HttpContentRequest> requests = new ArrayList<>();
     int order = 0;
@@ -101,15 +103,27 @@ final class GeneratorDispatch {
       if (pconfig.isEmpty()) {
         requests.add(new HttpContentRequest(core, common, generator, service, order));
       } else {
-        Map<String, String> specific = new HashMap<>(common);
+        if (firstValues == null) firstValues = firstValues(common);
+        Map<String, List<String>> specific = new LinkedHashMap<>(common);
         for (Parameter p : pconfig) {
-          specific.put(p.name(), p.value(common));
+          specific.put(p.name(), List.of(p.value(firstValues)));
         }
         requests.add(new HttpContentRequest(core, specific, generator, service, order));
       }
       order++;
     }
     return requests;
+  }
+
+  /**
+   * Returns the first value of each parameter, used to resolve the parameters configured on a generator.
+   */
+  private static Map<String, String> firstValues(Map<String, List<String>> parameters) {
+    Map<String, String> first = new HashMap<>();
+    parameters.forEach((name, values) -> {
+      if (!values.isEmpty()) first.put(name, values.get(0));
+    });
+    return first;
   }
 
   /**

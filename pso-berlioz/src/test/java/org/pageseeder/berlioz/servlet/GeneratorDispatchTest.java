@@ -4,12 +4,20 @@ import org.junit.jupiter.api.Test;
 import org.pageseeder.berlioz.BerliozErrorID;
 import org.pageseeder.berlioz.BerliozException;
 import org.pageseeder.berlioz.content.BerliozGenerator;
+import org.pageseeder.berlioz.content.MatchingService;
+import org.pageseeder.berlioz.content.Parameter;
+import org.pageseeder.berlioz.content.Service;
+import org.pageseeder.berlioz.content.ServiceTestHelper;
 import org.pageseeder.berlioz.error.InvalidParameterException;
 import org.pageseeder.berlioz.error.UpstreamException;
 import org.pageseeder.berlioz.content.Response;
+import org.pageseeder.berlioz.furi.URIPattern;
+import org.pageseeder.berlioz.furi.URIResolver;
 import org.pageseeder.berlioz.generator.NoContent;
 
+import java.io.File;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -38,6 +46,26 @@ class GeneratorDispatchTest {
   void frameworkHeaders_doesNotContainCustomHeader() {
     assertFalse(GeneratorDispatch.FRAMEWORK_HEADERS.contains("X-Custom-Header"));
     assertFalse(GeneratorDispatch.FRAMEWORK_HEADERS.contains("Content-Type"));
+  }
+
+  // configure ------------------------------------------------------------------------------------
+
+  @Test
+  void configure_configuredParameter_replacesValuesAndKeepsOrder() {
+    Service service = ServiceTestHelper.buildWithParameters("tasks", new NoContent(),
+        new Parameter("alpha", "configured"), new Parameter("added", "{zeta}"));
+    URIPattern pattern = new URIPattern("/tasks");
+    MatchingService match = new MatchingService(service, pattern, new URIResolver("/tasks").resolve(pattern));
+    CoreHttpRequest core = new CoreHttpRequest(
+        ServletTestSupport.request().parameter("zeta", "1", "2").parameter("alpha", "3", "4").parameter("mid", "5").build(),
+        ServletTestSupport.response().build(), new HttpEnvironment(new File("."), new File("."), "no-cache"));
+
+    HttpContentRequest request = GeneratorDispatch.configure(core, match).get(0);
+
+    assertEquals(List.of("zeta", "alpha", "mid", "added"), List.copyOf(request.parameterNames()));
+    assertEquals(List.of("1", "2"), request.parameterValues("zeta"));
+    assertEquals(List.of("configured"), request.parameterValues("alpha"));
+    assertEquals(List.of("1"), request.parameterValues("added"));
   }
 
   // toBerliozException ---------------------------------------------------------------------------

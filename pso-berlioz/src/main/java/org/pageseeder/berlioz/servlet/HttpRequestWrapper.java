@@ -16,12 +16,13 @@
 package org.pageseeder.berlioz.servlet;
 
 import java.text.ParseException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
 import java.util.Enumeration;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -87,9 +88,9 @@ public abstract class HttpRequestWrapper implements ContentRequest {
   private final Location location;
 
   /**
-   * Maps parameter names to their values.
+   * Maps parameter names to all their values, in order.
    */
-  private final Map<String, String> parameters;
+  private final Map<String, List<String>> parameters;
 
   // Constructors
   // ----------------------------------------------------------------------------------------------
@@ -102,7 +103,7 @@ public abstract class HttpRequestWrapper implements ContentRequest {
    *
    * @throws NullPointerException If the request is <code>null</code>.
    */
-  HttpRequestWrapper(CoreHttpRequest core, Map<String, String> parameters) {
+  HttpRequestWrapper(CoreHttpRequest core, Map<String, List<String>> parameters) {
     Objects.requireNonNull(core, "Cannot construct wrapper around null request.");
     this.req = core.request();
     this.res = core.response();
@@ -120,10 +121,8 @@ public abstract class HttpRequestWrapper implements ContentRequest {
 
   @Override
   public final @Nullable String getParameter(String name) {
-    String value = this.parameters.get(name);
-    if (value == null) {
-      value = this.req.getParameter(name);
-    }
+    List<String> values = this.parameters.get(name);
+    String value = values != null && !values.isEmpty() ? values.get(0) : this.req.getParameter(name);
     return ("".equals(value))? null : value;
   }
 
@@ -140,10 +139,10 @@ public abstract class HttpRequestWrapper implements ContentRequest {
 
   @Override
   public final List<String> parameterValues(String name) {
-    String value = this.parameters.get(name);
-    if (value != null) return Collections.singletonList(value);
-    String[] values = this.req.getParameterValues(name);
-    return values != null ? Arrays.asList(values) : Collections.emptyList();
+    List<String> values = this.parameters.get(name);
+    if (values != null) return Collections.unmodifiableList(values);
+    String[] submitted = this.req.getParameterValues(name);
+    return submitted != null ? Arrays.asList(submitted) : Collections.emptyList();
   }
 
   @Override
@@ -160,11 +159,8 @@ public abstract class HttpRequestWrapper implements ContentRequest {
   @Deprecated(since = "0.13.1")
   @SuppressWarnings("java:S1133")
   public final String @Nullable [] getParameterValues(String name) {
-    String value = this.parameters.get(name);
-    if (value != null)
-      return new String[]{value};
-    else
-      return this.req.getParameterValues(name);
+    List<String> values = this.parameters.get(name);
+    return values != null ? values.toArray(new String[0]) : this.req.getParameterValues(name);
   }
 
   /**
@@ -342,9 +338,10 @@ public abstract class HttpRequestWrapper implements ContentRequest {
   /**
    * Configure this request wrapper for the specified service match.
    *
-   * <p>Precedence when the same parameter name is supplied more than once, lowest to highest:
-   * {@link QueryBodyParameters QUERY body parameters}, the URL query string, then URI template
-   * path variables. Neither the URL query string nor HTTP itself define what should happen when a
+   * <p>Every value of a repeated parameter is kept, in order: those of the URL query string come
+   * before those of the body, including {@link QueryBodyParameters QUERY body parameters}, so the
+   * first value is that of the query string. A URI template path variable replaces all the values
+   * submitted with the same name. Neither the URL query string nor HTTP itself define what should happen when a
    * name appears in more than one of these sources — this ordering is a Berlioz policy choice, not
    * a requirement of any standard; see {@link QueryBodyParameters} for the QUERY-body case
    * specifically.
@@ -357,21 +354,28 @@ public abstract class HttpRequestWrapper implements ContentRequest {
    *
    * @return A map of the parameters for the specified request and results
    */
-  protected static Map<String, String> toParameters(HttpServletRequest req, URIResolveResult results) {
-    // Load QUERY method body parameters first (lowest precedence); a no-op for methods other than
-    // QUERY, non-form bodies, and engines that already expose them through getParameterMap()
-    Map<String, String> body = ErrorRequest.isError(req) ? Map.of() : QueryBodyParameters.parse(req);
-    Map<String, String> parameters = new HashMap<>(body);
-    // Load all HTTP parameters from the Query String first
-    Map<String, String[]> map = req.getParameterMap();
-    for (Entry<String, String[]> entry : map.entrySet()) {
-      parameters.put(entry.getKey(), entry.getValue()[0]);
+  protected static Map<String, List<String>> toParameters(HttpServletRequest req, URIResolveResult results) {
+    // Read the QUERY method body parameters first, as a malformed request is reported there; a no-op
+    // for methods other than QUERY, non-form bodies, and engines that already expose them through
+    // getParameterMap()
+    Map<String, List<String>> body = ErrorRequest.isError(req) ? Map.of() : QueryBodyParameters.parse(req);
+    Map<String, List<String>> parameters = new LinkedHashMap<>();
+    // Load all HTTP parameters
+    for (Entry<String, String[]> entry : req.getParameterMap().entrySet()) {
+      parameters.put(entry.getKey(), Arrays.asList(entry.getValue()));
     }
+    // Add the QUERY method body parameters after those of the query string; the values are only
+    // copied when a name is in both
+    body.forEach((name, values) -> parameters.merge(name, values, (first, last) -> {
+      List<String> all = new ArrayList<>(first);
+      all.addAll(last);
+      return all;
+    }));
     // Load all URL parameters (takes precedence over HTTP parameters)
     for (String name : results.names()) {
       Object o = results.get(name);
       if (o != null) {
-        parameters.put(name, o.toString());
+        parameters.put(name, List.of(o.toString()));
       }
     }
     return parameters;

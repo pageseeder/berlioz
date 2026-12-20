@@ -20,6 +20,12 @@ public final class ServiceTestHelper {
     return b.build();
   }
 
+  public static Service buildWithParameters(String id, BerliozGenerator generator, Parameter... parameters) {
+    Service.Builder b = new Service.Builder().id(id).group("g").rule(highestRule()).add(generator);
+    for (Parameter parameter : parameters) b.parameter(parameter);
+    return b.build();
+  }
+
   public static ServiceStatusRule highestRule() {
     return ServiceStatusRule.DEFAULT_RULE;
   }

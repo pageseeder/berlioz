@@ -21,7 +21,9 @@ import java.io.InputStream;
 import java.net.URLDecoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
@@ -45,9 +47,8 @@ import org.pageseeder.berlioz.error.ProblemDetails;
  * automatically, with no configuration change required.
  *
  * <p>Reading the body does consume it, so a {@code QUERY} generator that wants to read a
- * {@code application/x-www-form-urlencoded} body itself (e.g. for multi-valued fields, which this
- * class collapses to the first value, matching {@code HttpRequestWrapper}'s existing behaviour for
- * query-string and POST parameters) will find it already drained. A generator using any other
+ * {@code application/x-www-form-urlencoded} body itself will find it already drained. Every value
+ * of a repeated field is kept, as for query-string and POST parameters. A generator using any other
  * content type is untouched.
  *
  * <p>The body is always decoded as UTF-8; a declared {@code charset} parameter other than UTF-8
@@ -56,16 +57,15 @@ import org.pageseeder.berlioz.error.ProblemDetails;
  *
  * <p><b>Precedence when a name appears in both the URL and the body:</b> neither RFC 3986/9110
  * (the URI and HTTP standards, which treat a query string as an opaque string with no defined
- * "parameter" concept) nor the HTTP QUERY method draft (which treats the body as ordinary,
- * media-type-defined content and says nothing about reconciling it with the URI's query
- * component) specify an answer. This is a Berlioz policy choice, not a standard requirement: the
- * caller ({@link org.pageseeder.berlioz.servlet.HttpRequestWrapper#toParameters}) merges these
- * body parameters first, so same-named URL query-string parameters — and, above those, URI
- * template path variables — always take precedence.
+ * "parameter" concept) nor RFC 10008 (the HTTP QUERY method, whose section 2 leaves whether and how
+ * the URI's query component affects the result to the resource) specify an answer. This is a Berlioz policy choice, not a standard requirement: the
+ * caller ({@link org.pageseeder.berlioz.servlet.HttpRequestWrapper#toParameters}) adds these
+ * values after those of the URL query string, the order the Servlet API defines for {@code POST},
+ * so the first value is that of the query string. URI template path variables replace both.
  *
  * @author Christophe Lauret
  *
- * @version 0.14.1
+ * @version 0.14.9
  * @since 0.14.1
  */
 public final class QueryBodyParameters {
@@ -90,12 +90,12 @@ public final class QueryBodyParameters {
    * body parameters through {@link HttpServletRequest#getParameterMap()}.
    *
    * @param req the HTTP servlet request
-   * @return the body parameters, or an empty map when none of the above apply
+   * @return all the values of each body parameter, in order, or an empty map when none of the above apply
    * @throws HttpException with status 400 if the form body cannot be read or decoded, or a
    *                       non-UTF-8 charset is declared, or status 413 if it exceeds the
    *                       supported byte or parameter-count limits
    */
-  public static Map<String, String> parse(HttpServletRequest req) {
+  public static Map<String, List<String>> parse(HttpServletRequest req) {
     if (!"QUERY".equalsIgnoreCase(req.getMethod())) return Map.of();
     String rawContentType = req.getContentType();
     if (rawContentType == null) return Map.of();
@@ -240,11 +240,11 @@ public final class QueryBodyParameters {
   }
 
   /**
-   * Decodes an {@code application/x-www-form-urlencoded} string into a name-value map, collapsing
-   * repeated names to their first value.
+   * Decodes an {@code application/x-www-form-urlencoded} string into a map of names to all their
+   * values, in order.
    */
-  private static Map<String, String> decode(@Nullable String encoded) {
-    Map<String, String> result = new LinkedHashMap<>();
+  private static Map<String, List<String>> decode(@Nullable String encoded) {
+    Map<String, List<String>> result = new LinkedHashMap<>();
     if (encoded == null || encoded.isEmpty()) return result;
     int count = 0;
     int start = 0;
@@ -257,7 +257,7 @@ public final class QueryBodyParameters {
               + MAX_FORM_PARAMETERS + " parameters");
         }
         String[] pair = parsePair(encoded, start, end);
-        result.putIfAbsent(pair[0], pair[1]);
+        result.computeIfAbsent(pair[0], name -> new ArrayList<>()).add(pair[1]);
       }
       if (end == encoded.length()) break;
       start = end + 1;

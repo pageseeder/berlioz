@@ -14,6 +14,8 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.Map;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -56,6 +58,31 @@ class HttpContentRequestTest {
 
     CoreHttpRequest core = new CoreHttpRequest(req, res, env);
     request = new HttpContentRequest(core, Collections.emptyMap(), generator, service, 0);
+  }
+
+  // Parameters
+
+  @Test
+  @SuppressWarnings("deprecation") // the deprecated method returns the same values
+  void testParameterValues_returnsEveryValue() {
+    HttpContentRequest repeated = withParameters(Map.of("task", List.of("1", "2")));
+    assertEquals(List.of("1", "2"), repeated.parameterValues("task"));
+    assertArrayEquals(new String[]{"1", "2"}, repeated.getParameterValues("task"));
+    assertEquals("1", repeated.getParameter("task"));
+    assertEquals(List.of(), repeated.parameterValues("other"));
+  }
+
+  @Test
+  void testParameterValues_emptyValue() {
+    HttpContentRequest empty = withParameters(Map.of("task", List.of("")));
+    assertEquals(List.of(""), empty.parameterValues("task"));
+    assertNull(empty.getParameter("task"));
+  }
+
+  private HttpContentRequest withParameters(Map<String, List<String>> parameters) {
+    HttpEnvironment env = new HttpEnvironment(tmp.toFile(), tmp.toFile(), "no-cache");
+    CoreHttpRequest core = new CoreHttpRequest(request.getHttpRequest(), request.getHttpResponse(), env);
+    return new HttpContentRequest(core, parameters, generator, service, 0);
   }
 
   // Initial state

@@ -93,7 +93,7 @@ public final class ServletTestSupport {
     private byte[] body = new byte[0];
     private ServletContext servletContext = null;
     private final Map<String, String> headers = new LinkedHashMap<>();
-    private final Map<String, String> parameters = new LinkedHashMap<>();
+    private final Map<String, String[]> parameters = new LinkedHashMap<>();
     private final Map<String, Object> attributes = new LinkedHashMap<>();
     private RequestDispatcher dispatcher = null;
 
@@ -109,7 +109,7 @@ public final class ServletTestSupport {
     public RequestBuilder remoteAddr(String v)  { this.remoteAddr = v; return this; }
     public RequestBuilder servletContext(ServletContext v) { this.servletContext = v; return this; }
     public RequestBuilder header(String n, String v)    { this.headers.put(n, v); return this; }
-    public RequestBuilder parameter(String n, String v) { this.parameters.put(n, v); return this; }
+    public RequestBuilder parameter(String n, String... v) { this.parameters.put(n, v); return this; }
     public RequestBuilder attribute(String n, Object v) { this.attributes.put(n, v); return this; }
     public RequestBuilder dispatcher(RequestDispatcher d) { this.dispatcher = d; return this; }
     public RequestBuilder contentType(String v) { this.contentType = v; return this; }
@@ -139,17 +139,13 @@ public final class ServletTestSupport {
             return Collections.enumeration(val != null ? List.of(val) : Collections.emptyList());
           }
           case "getHeaderNames":  return Collections.enumeration(headers.keySet());
-          case "getParameter":    return parameters.get(args[0]);
+          case "getParameter": {
+            String[] val = parameters.get(args[0]);
+            return val != null ? val[0] : null;
+          }
           case "getParameterNames": return Collections.enumeration(parameters.keySet());
-          case "getParameterValues": {
-            String val = parameters.get(args[0]);
-            return val != null ? new String[]{val} : null;
-          }
-          case "getParameterMap": {
-            Map<String, String[]> map = new LinkedHashMap<>();
-            parameters.forEach((k, v) -> map.put(k, new String[]{v}));
-            return map;
-          }
+          case "getParameterValues": return parameters.get(args[0]);
+          case "getParameterMap":    return new LinkedHashMap<>(parameters);
           case "getContentType":       return contentType;
           case "getContentLength":     return body.length;
           case "getContentLengthLong": return (long) body.length;

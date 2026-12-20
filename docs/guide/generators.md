@@ -52,6 +52,8 @@ String sort    = req.parameter("sort").oneOf("name", "date", "title").required()
 
 `ParameterSpec<T>` defines a parameter once so that several generators can reuse it.
 
+For a repeated parameter, such as `?task=1&task=2`, `getParameter` and `parameter` use the first value and `parameterValues` returns them all, in order. The values of the query string come before those of a form body. A URI variable, or a parameter configured on the generator, replaces all the values submitted with the same name. A generator cannot tell whether a value comes from the query string or the body, so clients should not use the same name in both.
+
 ## Errors
 
 Throw an `HttpException`, such as `InvalidParameterException` or `UpstreamException`, or return `Response.problem(…)`. Berlioz turns it into an RFC 9457 Problem Details response; see [error handling](error-handling.md).
