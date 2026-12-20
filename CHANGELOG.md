@@ -13,7 +13,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Changed
 
-- While an error is rendered, Berlioz exposes only the parameters of the query string, parsed from the query string itself, and no longer reads the parameters of the request that failed, which could read its body. Error pages, including the `http-parameters` of the legacy error format, no longer show the fields of a submitted form, and a filter that changes parameters only affects them if it also overrides `getQueryString()`. See the [upgrade guide](docs/upgrading.md#upgrading-to-0149).
+- While an error is rendered, Berlioz exposes only the parameters of the query string, parsed from the query string itself, and no longer reads the parameters of the request that failed, which could read its body. Error pages, including the `http-parameters` of the legacy error format, no longer show the fields of a submitted form. A filter that removes or sanitizes parameters must apply the same changes to the value returned by `getQueryString()` and to the `javax.servlet.forward.query_string` attribute when present. See the [upgrade guide](docs/upgrading.md#upgrading-to-0149).
 - The log shows file paths relative to `[webinf]` or `[appdata]`, as the startup report does, and to `[webroot]` for files elsewhere in the web application, such as bundled scripts and styles. Files outside these folders, messages at `DEBUG` level, exception messages and stack traces, and the `Root` line of the startup report keep full paths.
 - The built-in JSON writer is reported at `INFO` (`Using the built-in JSON writer`), like the other JSON providers, instead of a warning that no JSON implementation was found: it is a supported choice.
 - `Xml.parse` logs `Parsing file` at `DEBUG` instead of `INFO`, as it is logged for every file parsed. See [logging](docs/guide/logging.md#files-parsed) to switch it on.
@@ -21,7 +21,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 ### Fixed
 
 - An error page keeps the status of the original error when the body of the request that failed cannot be read. On Jetty 12, the error page of a `POST` sent with `Expect: 100-continue` could answer `500`, and that of a form over the size limit of the container `400`.
-- `Request.parameterValues`, and the deprecated `ContentRequest.getParameterValues`, return every value of a repeated parameter, as documented, instead of only the first. This includes the form body of a `QUERY` request, whose values follow those of the query string. `getParameter` still returns the first value, and a URI variable or a parameter configured on the generator still replaces the values submitted with the same name. The `GetParameters` generator now outputs every value.
+- `Request.parameterValues`, and the deprecated `ContentRequest.getParameterValues`, return every value of a repeated parameter, as documented, instead of only the first. This includes the form body of a `QUERY` request, whose values follow those of the query string. `getParameter` still returns the first value, and a URI variable or a parameter configured on the generator still replaces the values submitted with the same name. The `GetParameters` generator now outputs repeated values, subject to its existing limits of 50 distinct names and 20 values per name.
 - A redirect or relocation filter whose `config` path is not valid for the file system has no effect, as its warning at startup says. The requests through the filter failed.
 
 ## [0.14.8] — 2026-12-14

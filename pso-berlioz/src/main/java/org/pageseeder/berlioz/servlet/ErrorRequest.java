@@ -27,16 +27,17 @@ import org.jspecify.annotations.Nullable;
  * <p>The parameters are therefore always parsed from the query string, and those of the wrapped
  * request are never read, whether Berlioz or the container handles the error.
  *
- * <p>This is deliberate: the changes that an application filter makes to the parameters do not
- * apply, unless it also overrides {@link HttpServletRequest#getQueryString()}. They cannot be
- * merged here, as the Servlet API does not tell whether a value comes from the query string or from
- * the form: a form field could be exposed. See {@code docs/decisions/0021}.
+ * <p>A filter that sanitizes parameters must also sanitize the value returned by
+ * {@link HttpServletRequest#getQueryString()} and the {@link RequestDispatcher#FORWARD_QUERY_STRING}
+ * attribute when present. Merging filtered request parameters could expose form fields because the
+ * Servlet API does not distinguish them from query parameters. See {@code docs/decisions/0021}.
  *
  * <p>When the location of the error page has its own query string, its parameters come first,
  * followed by those of the request that failed, the order used by servlet containers.
  *
- * <p>The query string is decoded as UTF-8, and parameters that cannot be decoded are left out, as
- * are those after the first 1,000: the limits of the container do not apply.
+ * <p>Decoding skips parameters with malformed percent escapes and replaces invalid UTF-8 byte
+ * sequences with the Unicode replacement character. Only the first 1,000 parameters across both
+ * query strings are considered, including repeated and malformed ones.
  *
  * @author Christophe Lauret
  *
@@ -93,8 +94,8 @@ final class ErrorRequest extends HttpServletRequestWrapper {
   }
 
   /**
-   * Returns the query string of the request that failed if the location of the error page replaced
-   * it with its own; {@code null} otherwise, as it is then the query string of the request.
+   * Returns the original query string if present and different from the current one,
+   * or {@code null} otherwise.
    */
   private static @Nullable String getOriginalQuery(HttpServletRequest req) {
     Object original = req.getAttribute(RequestDispatcher.FORWARD_QUERY_STRING);

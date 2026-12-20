@@ -16,9 +16,9 @@ A first version parsed the query string only when the container dispatched the e
 
 ## Decision
 
-- **While an error is rendered, the parameters are always parsed from the query string** (`getQueryString()`, and the original query string when the location of an error page replaced it). The parameter methods of the request that failed are never called.
+- **While an error is rendered, the parameters are always parsed from the query string** returned by `getQueryString()`. If `javax.servlet.forward.query_string` contains a different query string, its parameters follow those of the current query string. The parameter methods of the request that failed are never called.
 - **The rule is the same** whether Berlioz or the container handles the error, whatever the dispatcher type.
-- **Changes that a filter makes only to the parameter methods are ignored.** A filter that also overrides `getQueryString()` is respected.
+- **Changes that a filter makes only to the parameter methods are ignored.** A filter that removes or sanitizes parameters must apply the same changes to the value returned by `getQueryString()` and to the `javax.servlet.forward.query_string` attribute when present.
 - **No deprecated opt-out restores the former behavior.** This is an exception to [ADR 0004](0004-secure-defaults-with-deprecated-opt-outs.md), separate from that of [ADR 0018](0018-trust-forwarded-headers-only-by-opt-in.md): the former behavior is the defect itself. An opt-out would read the body of the request that failed again, so it could replace the status of the original error and expose form fields.
 
 ## Consequences
