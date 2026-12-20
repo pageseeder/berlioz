@@ -270,31 +270,29 @@ class PackagedOverlayTest {
     assertFalse(body.contains("field"), body);
   }
 
-  @Test void internalErrorKeepsParametersChangedByFilter() throws Exception {
+  @Test void internalErrorExposesOnlyQueryStringParameters() throws Exception {
     start(false);
     // The legacy format with full details lists the parameters
     Path config = Path.of(application.getServletContext().getRealPath("/WEB-INF/config/config.properties"));
     Files.writeString(config, "\nberlioz.errors.problem=false\nberlioz.errors.detail=full\n", StandardOpenOption.APPEND);
     get("/overlay.xml?berlioz-reload=config");
-    String path = "/sanitised/missing.xml?removed=raw-removed&changed=raw-changed&task=1";
-    HttpResponse<String> response = post(path, "field=form-value", false);
+    HttpResponse<String> response = post("/missing.xml?task=1&task=2", "task=form-value&field=form-value", false);
     String body = response.body();
     assertEquals(404, response.statusCode(), body);
     NodeList parameters = ((Element) xml(body).getElementsByTagName("http-parameters").item(0)).getElementsByTagName("parameter");
-    Map<String, String> values = new LinkedHashMap<>();
+    List<String> values = new ArrayList<>();
     for (int i = 0; i < parameters.getLength(); i++) {
       Element parameter = (Element) parameters.item(i);
-      values.put(parameter.getAttribute("name"), parameter.getAttribute("value"));
+      values.add(parameter.getAttribute("name") + "=" + parameter.getAttribute("value"));
     }
-    assertEquals(Map.of("changed", "clean", "task", "1"), values, body);
+    assertEquals(List.of("task=1", "task=2"), values, body);
   }
 
   @Test void internalErrorKeepsStatusWhenClientExpectsContinue() throws Exception {
     start(false);
-    // Reading the parameters of the query string makes the container ask for the form
-    assertMissingWithUnreadForm("/missing.xml?task=1", true);
-    // Without any, nothing reads the form
-    assertMissingWithUnreadForm("/missing.xml", false);
+    // Rendering the error must not make the container ask for the form, with or without a query string
+    assertMissingWithUnreadForm("/missing.xml?task=1");
+    assertMissingWithUnreadForm("/missing.xml");
   }
 
   @Test void internalErrorKeepsStatusWhenFormIsOverContainerLimit() throws Exception {
@@ -308,8 +306,8 @@ class PackagedOverlayTest {
     assertEquals(404, response.statusCode(), response.body());
   }
 
-  /** Posts a form to a missing service, sending the body only if the server asks for it. */
-  private void assertMissingWithUnreadForm(String path, boolean expectRead) throws IOException {
+  /** Posts a form to a missing service, and checks that the server answers without asking for the body. */
+  private void assertMissingWithUnreadForm(String path) throws IOException {
     String form = "field=form-value";
     try (Socket socket = new Socket(base.getHost(), base.getPort())) {
       socket.setSoTimeout(10_000);
@@ -321,15 +319,7 @@ class PackagedOverlayTest {
       out.flush();
       InputStream in = socket.getInputStream();
       String head = readHead(in);
-      assertEquals(expectRead, head.startsWith("HTTP/1.1 100 "), head);
-      if (expectRead) {
-        out.write(form.getBytes(StandardCharsets.US_ASCII));
-        out.flush();
-        head = readHead(in);
-      }
       assertTrue(head.startsWith("HTTP/1.1 404 "), head);
-      String body = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-      assertFalse(body.contains("form-value"), body);
     }
   }
 

@@ -22,7 +22,4 @@
   <servlet-mapping><servlet-name>AutoError</servlet-name><url-pattern>*.auto</url-pattern></servlet-mapping>
   <error-page><error-code>409</error-code><location>/error-page.auto?extra=1&amp;task=9</location></error-page>
   <error-page><error-code>411</error-code><location>/error-page.xml?extra=1&amp;task=9</location></error-page>
-  <!-- Changes the parameters of requests that fail within Berlioz. -->
-  <filter><filter-name>Sanitising</filter-name><filter-class>org.pageseeder.berlioz.fixture.SanitisingFilter</filter-class></filter>
-  <filter-mapping><filter-name>Sanitising</filter-name><url-pattern>/sanitised/*</url-pattern></filter-mapping>
 </web-app>

@@ -383,10 +383,6 @@ class ErrorHandlerServletTest {
         .header("X-Api_Key", "api-key-secret")
         .header("X-Request-ID", "request-42")
         .query("password=parameter-secret&access_token=token-secret&private-key=private-key-secret&q=visible-query")
-        .parameter("password", "parameter-secret")
-        .parameter("access_token", "token-secret")
-        .parameter("private-key", "private-key-secret")
-        .parameter("q", "visible-query")
         .build();
     ServletTestSupport.ResponseRecorder res = ServletTestSupport.response();
 

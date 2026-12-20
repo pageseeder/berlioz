@@ -84,7 +84,7 @@ The path split into the part matched against the URI pattern (`info`) and the pa
 
 ## `http-parameters`
 
-The HTTP parameters, from the query string or a form body. Parameters with the same name are listed in the order they were sent. The order of different names is not specified. Very long names are skipped, and very long values are truncated, with `truncated="true"`.
+The HTTP parameters, from the query string or a form body. While an error is rendered, they only come from the query string, see [error handling](../guide/error-handling.md). Parameters with the same name are listed in the order they were sent. The order of different names is not specified. Very long names are skipped, and very long values are truncated, with `truncated="true"`.
 
 ```xml
 <http-parameters>
