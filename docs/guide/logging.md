@@ -17,6 +17,20 @@ LOGGER.debug("Loading {}", id);
 LOGGER.warn("Unable to read {}", path, ex);
 ```
 
+## File paths
+
+Berlioz logs the path of a file relative to the folder of the application that contains it: `[webinf]`, `[appdata]`, or `[webroot]` for the rest of the web application, such as `[webinf]/config/services.xml`. Files outside these folders, messages at `DEBUG` level, and the messages and stack traces of exceptions show full paths, as may files reached through a symbolic link. Messages about selecting, loading or reloading a stylesheet show, at every level, its path from `WEB-INF` without a label, such as `/xslt/html/default.xsl`, or its `classpath:` reference.
+
+## Files parsed
+
+To see when the application reads an XML file from disk rather than from a cache, set the logger of the `Xml` class to `DEBUG`. With Logback:
+
+```xml
+<logger name="org.pageseeder.berlioz.xml.Xml" level="DEBUG"/>
+```
+
+Each call to `Xml.parse` with a file then logs `Parsing file` and its location. Other ways of reading a file, such as `XmlCopier`, do not log this message.
+
 ## Configuration by mode
 
 When Logback is on the classpath, Berlioz configures it at startup from the first file found among:
