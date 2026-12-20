@@ -145,6 +145,8 @@ routeError() called
 
 **Request parameters:** while an error is rendered, only the parameters of the query string are available to services, stylesheets and the legacy error format. Berlioz does not read the body of the request that failed, as it may be unreadable and the container would then replace the status of the original error.
 
+**`QUERY` requests on Jetty:** when a `QUERY` request fails with an error sent to the container, Jetty (10 and 12) answers with the right status but its own error page, as it does not use the `<error-page>` declarations of `web.xml` for this method. Tomcat 9 uses them.
+
 ### 3.3 XSLT Failure Path
 
 When XSLT transformation fails, `BerliozServlet` routes a 500 error with a `BerliozErrorID` such as `berlioz-transform-not-found` or `berlioz-transform-dynamic-error`. The `ErrorHandlerServlet` picks up that ID and includes it in the error document type URI as `urn:berlioz:problem:<id-without-prefix>`.
