@@ -29,7 +29,7 @@ import java.util.Locale;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.0
+ * @version 0.14.9
  * @since 0.12.0
  */
 public class Xml {
@@ -145,7 +145,7 @@ public class Xml {
     if (xml.isDirectory())
       throw new BerliozException("Cannot parse a directory");
     URI uri = xml.toURI();
-    LOGGER.info("Parsing file {}", uri);
+    LOGGER.debug("Parsing file {}", uri);
     parse(handler, new InputSource(uri.toString()), validate, true);
   }
 
