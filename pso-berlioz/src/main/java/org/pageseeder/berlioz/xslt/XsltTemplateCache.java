@@ -44,6 +44,7 @@ import javax.xml.transform.stream.StreamSource;
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.BerliozOption;
 import org.pageseeder.berlioz.GlobalSettings;
+import org.pageseeder.berlioz.util.FilePaths;
 import org.pageseeder.berlioz.util.SHA256;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -293,6 +294,7 @@ public final class XsltTemplateCache {
    * when the stylesheet is compiled. Once the directory is created, the next check in
    * {@code auto} mode sees its files and reloads the stylesheet.</p>
    */
+  @SuppressWarnings("java:S2629")
   static long maxLastModified(@Nullable Path dir) {
     if (dir == null) return 0L;
     try (Stream<Path> stream = Files.walk(dir)) {
@@ -309,7 +311,7 @@ public final class XsltTemplateCache {
       return 0L;
     } catch (IOException | UncheckedIOException ex) {
       // Files.walk reports errors met while iterating as UncheckedIOException
-      LOGGER.warn("Unable to scan template directory {}", dir, ex);
+      LOGGER.warn("Unable to scan template directory {}", FilePaths.forLog(dir), ex);
       return 0L;
     }
   }
@@ -328,12 +330,13 @@ public final class XsltTemplateCache {
    * Computes the ETag for the template directory by hashing the path, size, and last-modified
    * of every file. Falls back to hashing the fallback URL string if the main file is absent.
    */
+  @SuppressWarnings("java:S2629")
   private static @Nullable String computeFileEtag(Path templates, @Nullable URL fallback) {
     if (!Files.exists(templates)) {
       if (fallback != null) return SHA256.hash(fallback.toString());
       LOGGER.error("Unable to find XSLT stylesheet '{}'.", templates.getFileName());
       LOGGER.error("Create a stylesheet at the path below:");
-      LOGGER.error("{}", templates);
+      LOGGER.error("{}", FilePaths.forLog(templates));
       return null;
     }
     Path parent = templates.getParent();
@@ -397,6 +400,7 @@ public final class XsltTemplateCache {
   /**
    * Compiles a stylesheet from {@code stylepath}, using {@code fallback} if the file is absent.
    */
+  @SuppressWarnings("java:S2629")
   private static Templates toTemplatesFromFile(Path stylepath, @Nullable URL fallback) throws TransformerException {
     try (InputStream in = Files.newInputStream(stylepath)) {
       Source source = new StreamSource(in);
@@ -407,10 +411,10 @@ public final class XsltTemplateCache {
       return newTemplates(factory, source, listener);
     } catch (NoSuchFileException ex) {
       if (fallback != null) {
-        LOGGER.warn("Unable to find template file: {} — using fallback {}", stylepath, fallback);
+        LOGGER.warn("Unable to find template file: {} — using fallback {}", FilePaths.forLog(stylepath), fallback);
         return compileFallback(fallback);
       }
-      LOGGER.warn("Unable to find template file: {}", stylepath);
+      LOGGER.warn("Unable to find template file: {}", FilePaths.forLog(stylepath));
       throw new TransformerConfigurationException(
           "Unable to find stylesheet: " + StylesheetLocation.forFile(stylepath).logicalPath(), ex);
     } catch (IOException ex) {
