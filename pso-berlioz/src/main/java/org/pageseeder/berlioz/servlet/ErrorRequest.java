@@ -24,6 +24,9 @@ import org.jspecify.annotations.Nullable;
  * {@code 100 Continue} or when the form is over the size limit of the container, and the container
  * would then replace the status of the original error.
  *
+ * <p>When the location of the error page has its own query string, its parameters come first,
+ * followed by those of the request that failed, the order used by servlet containers.
+ *
  * <p>The query string is decoded as UTF-8, and parameters that cannot be decoded are left out.
  *
  * @author Christophe Lauret
@@ -37,7 +40,7 @@ final class ErrorRequest extends HttpServletRequestWrapper {
 
   private ErrorRequest(HttpServletRequest req) {
     super(req);
-    this.parameters = parse(req.getQueryString());
+    this.parameters = parse(req.getQueryString(), getOriginalQuery(req));
   }
 
   /**
@@ -77,15 +80,29 @@ final class ErrorRequest extends HttpServletRequestWrapper {
     return values != null ? values.clone() : null;
   }
 
-  private static Map<String, String[]> parse(@Nullable String query) {
-    if (query == null || query.isEmpty()) return Map.of();
+  /**
+   * Returns the query string of the request that failed if the location of the error page replaced
+   * it with its own; {@code null} otherwise, as it is then the query string of the request.
+   */
+  private static @Nullable String getOriginalQuery(HttpServletRequest req) {
+    Object original = req.getAttribute(RequestDispatcher.FORWARD_QUERY_STRING);
+    return original instanceof String && !original.equals(req.getQueryString()) ? (String) original : null;
+  }
+
+  private static Map<String, String[]> parse(@Nullable String query, @Nullable String original) {
     Map<String, List<String>> values = new LinkedHashMap<>();
-    for (String pair : query.split("&")) {
-      if (!pair.isEmpty()) addParameter(values, pair);
-    }
+    addParameters(values, query);
+    addParameters(values, original);
     Map<String, String[]> parameters = new LinkedHashMap<>();
     values.forEach((name, list) -> parameters.put(name, list.toArray(new String[0])));
     return parameters;
+  }
+
+  private static void addParameters(Map<String, List<String>> values, @Nullable String query) {
+    if (query == null) return;
+    for (String pair : query.split("&")) {
+      if (!pair.isEmpty()) addParameter(values, pair);
+    }
   }
 
   private static void addParameter(Map<String, List<String>> values, String pair) {

@@ -217,6 +217,24 @@ class PackagedOverlayTest {
     }
   }
 
+  @Test void errorPageWithQueryKeepsStatusAndOriginalParameters() throws Exception {
+    start(false);
+    for (int status : new int[]{409, 411}) {
+      HttpResponse<String> response = refuse(status, "field=value", true);
+      String body = response.body();
+      assertEquals(status, response.statusCode(), body);
+      Element header = (Element) xml(body).getElementsByTagName("http-parameters").item(0);
+      assertNotNull(header, body);
+      NodeList parameters = header.getElementsByTagName("parameter");
+      List<String> values = new ArrayList<>();
+      for (int i = 0; i < parameters.getLength(); i++) {
+        Element parameter = (Element) parameters.item(i);
+        values.add(parameter.getAttribute("name") + "=" + parameter.getTextContent());
+      }
+      assertEquals(List.of("extra=1", "task=9", "task=1", "task=2"), values, body);
+    }
+  }
+
   @Test void errorPageKeepsStatusThroughRedirectFilter() throws Exception {
     start(false);
     HttpResponse<String> response = refuse(423, "field=value", true);
