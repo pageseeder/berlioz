@@ -1,13 +1,8 @@
 package org.pageseeder.berlioz.util;
 
 import java.io.File;
-import java.io.IOException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.GlobalSettings;
@@ -18,7 +13,8 @@ import org.pageseeder.berlioz.GlobalSettings;
  * application data folder, and {@code [webroot]} for the files elsewhere in the web application.
  *
  * <p>The path of a file outside these folders is written in full, as is every path before
- * {@link GlobalSettings} is set up.
+ * {@link GlobalSettings} is set up. Paths are compared as they are written, without accessing the
+ * file system, so a file reached through a symbolic link may also be written in full.
  *
  * @author Christophe Lauret
  *
@@ -35,11 +31,19 @@ public final class FilePaths {
    * Returns the path of the file to write to the log.
    *
    * @param file the file
-   * @return the path relative to the deepest folder of the application that contains it, such as
-   *         {@code [webinf]/config/services.xml}, or its absolute path; control characters are escaped
+   * @return the path relative to the folder of the application that contains it, such as
+   *         {@code [webinf]/config/services.xml}, or its absolute path; control characters are escaped.
+   *         A path that the file system does not allow is returned as it was given, but escaped
    */
   public static String forLog(File file) {
-    return forLog(file.toPath());
+    Path path;
+    try {
+      path = file.toPath();
+    } catch (InvalidPathException ex) {
+      // Logging must not fail, nor hide the problem being reported
+      return escape(file.getPath());
+    }
+    return forLog(path);
   }
 
   /**
@@ -50,80 +54,39 @@ public final class FilePaths {
    */
   public static String forLog(Path file) {
     Path path = file.toAbsolutePath().normalize();
-    String labelled = path.toString();
-    for (Folder folder : folders()) {
-      if (path.startsWith(folder.path)) {
-        String relative = folder.path.relativize(path).toString().replace('\\', '/');
-        labelled = relative.isEmpty() ? folder.label : folder.label + '/' + relative;
-        break;
-      }
-    }
-    return SafeStrings.forLog(labelled, labelled.length());
+    String labelled = toLabelledPath(path);
+    return escape(labelled != null ? labelled : path.toString());
   }
 
-  /**
-   * Returns the message to write to the log, where the folders of the application are replaced by
-   * their label, whether they are written as a path or as a {@code file:} URL.
-   *
-   * @param message the message, such as that of an exception
-   * @return the message, or an empty string if it is {@code null}
-   */
-  public static String inMessage(@Nullable String message) {
-    if (message == null) return "";
-    String result = message;
-    for (Folder folder : folders()) {
-      result = folder.pattern().matcher(result).replaceAll(Matcher.quoteReplacement(folder.label));
-    }
-    return result;
+  /** @return the path relative to a folder of the application, or {@code null} if it is in none */
+  private static @Nullable String toLabelledPath(Path path) {
+    File webInfFolder = GlobalSettings.getWebInf();
+    File appDataFolder = GlobalSettings.getAppData();
+    if (webInfFolder == null || appDataFolder == null) return null;
+    Path webInf = webInfFolder.toPath().toAbsolutePath().normalize();
+    Path appData = appDataFolder.toPath().toAbsolutePath().normalize();
+    // Either folder may be inside the other
+    boolean inAppData = isInside(path, appData);
+    if (inAppData && appData.getNameCount() > webInf.getNameCount()) return label("[appdata]", appData, path);
+    if (isInside(path, webInf)) return label("[webinf]", webInf, path);
+    if (inAppData) return label("[appdata]", appData, path);
+    Path root = webInf.getParent();
+    if (root != null && webInf.endsWith(WEBINF_NAME) && isInside(path, root)) return label("[webroot]", root, path);
+    return null;
   }
 
-  /** @return the folders of the application, the deepest first as one may be inside another */
-  private static List<Folder> folders() {
-    File webInf = GlobalSettings.getWebInf();
-    if (webInf == null) return List.of();
-    List<Folder> folders = new ArrayList<>();
-    addFolder(folders, webInf, "[webinf]");
-    File appData = GlobalSettings.getAppData();
-    if (appData != null) addFolder(folders, appData, "[appdata]");
-    File root = webInf.getAbsoluteFile().getParentFile();
-    if (root != null && WEBINF_NAME.equals(webInf.getName())) addFolder(folders, root, "[webroot]");
-    // The sort is stable: WEB-INF comes first when it is also the application data folder
-    folders.sort(Comparator.comparingInt((Folder folder) -> folder.path.getNameCount()).reversed());
-    return folders;
+  private static boolean isInside(Path path, Path folder) {
+    // The root of the file system contains every file
+    return folder.getNameCount() > 0 && path.startsWith(folder);
   }
 
-  /** Adds the folder, and its canonical path if it is different, such as through a symbolic link. */
-  private static void addFolder(List<Folder> folders, File file, String label) {
-    Path absolute = file.toPath().toAbsolutePath().normalize();
-    // The root of the filesystem contains every file
-    if (absolute.getNameCount() == 0) return;
-    folders.add(new Folder(absolute, label));
-    try {
-      Path canonical = file.getCanonicalFile().toPath();
-      if (!canonical.equals(absolute) && canonical.getNameCount() > 0) folders.add(new Folder(canonical, label));
-    } catch (IOException ex) {
-      // The absolute path is used
-    }
+  private static String label(String label, Path folder, Path path) {
+    if (path.equals(folder)) return label;
+    return label + '/' + folder.relativize(path).toString().replace(File.separatorChar, '/');
   }
 
-  /** A folder of the application and the label that replaces it. */
-  private static final class Folder {
-
-    private final Path path;
-    private final String label;
-
-    private Folder(Path path, String label) {
-      this.path = path;
-      this.label = label;
-    }
-
-    /** Matches the whole folder only: not within a longer path, nor a sibling sharing its prefix. */
-    private Pattern pattern() {
-      String uriPath = this.path.toUri().getRawPath();
-      if (uriPath.endsWith("/")) uriPath = uriPath.substring(0, uriPath.length() - 1);
-      return Pattern.compile("(?:file:(?://)?" + Pattern.quote(uriPath)
-          + "|(?<![\\w.~/\\\\-])" + Pattern.quote(this.path.toString()) + ")(?![\\w~-]|\\.\\w)");
-    }
+  private static String escape(String path) {
+    return SafeStrings.forLog(path, path.length());
   }
 
 }

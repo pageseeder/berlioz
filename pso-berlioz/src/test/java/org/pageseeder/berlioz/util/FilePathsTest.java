@@ -9,8 +9,12 @@ import org.pageseeder.berlioz.InitEnvironment;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -56,14 +60,22 @@ class FilePathsTest {
   }
 
   @Test
+  void forLog_webInfInsideAppData() {
+    GlobalSettings.setup(InitEnvironment.create(this.webInf.toFile()).appData(this.temporary.toFile()));
+    assertEquals("[webinf]/a.xml", FilePaths.forLog(this.webInf.resolve("a.xml")));
+    assertEquals("[appdata]/a.xml", FilePaths.forLog(this.temporary.resolve("a.xml")));
+  }
+
+  @Test
   void forLog_appDataSameAsWebInf() {
     GlobalSettings.setup(this.webInf.toFile());
     assertEquals("[webinf]/a.xml", FilePaths.forLog(this.webInf.resolve("a.xml")));
   }
 
   @Test
-  void forLog_canonicalPath() throws IOException {
-    assertEquals("[webinf]/a.xml", FilePaths.forLog(this.webInf.toRealPath().resolve("a.xml")));
+  void forLog_symbolicLinkKeepsFullPath() throws IOException {
+    Path link = Files.createSymbolicLink(this.temporary.resolve("link").toAbsolutePath(), this.webInf);
+    assertEquals(link.resolve("a.xml").toString(), FilePaths.forLog(link.resolve("a.xml")));
   }
 
   @Test
@@ -85,24 +97,35 @@ class FilePathsTest {
   }
 
   @Test
-  void inMessage_replacesPathsAndUrls() {
-    Path file = this.webInf.resolve("a.xsl");
-    assertEquals("Cannot read [webinf]/a.xsl (No such file)",
-        FilePaths.inMessage("Cannot read " + file + " (No such file)"));
-    assertEquals("Error; SystemID: [webinf]/a.xsl; Line#: 3",
-        FilePaths.inMessage("Error; SystemID: " + file.toUri() + "; Line#: 3"));
-    assertEquals("jar:[webinf]/lib/a.jar!/b.xsl",
-        FilePaths.inMessage("jar:" + this.webInf.resolve("lib/a.jar").toFile().toURI() + "!/b.xsl"));
-    assertEquals("In [webroot].", FilePaths.inMessage("In " + this.root + "."));
+  void forLog_invalidPathIsEscaped() {
+    File invalid = new File(this.webInf.toFile(), "a\0b.xml");
+    assertEquals(this.webInf + File.separator + "a\\u0000b.xml", FilePaths.forLog(invalid));
   }
 
   @Test
-  void inMessage_keepsOtherFolders() {
-    String sibling = "Cannot read " + this.appData + "2/a.xml";
-    assertEquals(sibling, FilePaths.inMessage(sibling));
-    String nested = "Cannot read /other" + this.appData + "/a.xml";
-    assertEquals(nested, FilePaths.inMessage(nested));
-    assertEquals("", FilePaths.inMessage(null));
+  void forLog_otherFileSystem() throws IOException {
+    URI jar = URI.create("jar:" + this.temporary.resolve("a.jar").toUri());
+    try (FileSystem files = FileSystems.newFileSystem(jar, Map.of("create", "true"))) {
+      assertEquals("/a.xml", FilePaths.forLog(files.getPath("/a.xml")));
+    }
+  }
+
+  @Test
+  void forLog_followsGlobalSettings() throws IOException {
+    Path file = this.appData.resolve("a.xml");
+    assertEquals("[appdata]/a.xml", FilePaths.forLog(file));
+
+    // Only the application data folder changes
+    Path other = Files.createDirectories(this.temporary.resolve("other"));
+    GlobalSettings.setup(InitEnvironment.create(this.webInf.toFile()).appData(other.toFile()));
+    assertEquals("[appdata]/a.xml", FilePaths.forLog(other.resolve("a.xml")));
+    assertEquals(file.toAbsolutePath().toString(), FilePaths.forLog(file));
+
+    // Only the WEB-INF folder changes
+    Path webInf2 = Files.createDirectories(this.temporary.resolve("app2/WEB-INF"));
+    GlobalSettings.setup(InitEnvironment.create(webInf2.toFile()).appData(other.toFile()));
+    assertEquals("[webinf]/a.xml", FilePaths.forLog(webInf2.resolve("a.xml")));
+    assertEquals("[webroot]/a.css", FilePaths.forLog(webInf2.resolveSibling("a.css")));
   }
 
 }
