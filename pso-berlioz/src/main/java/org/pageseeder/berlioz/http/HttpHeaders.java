@@ -432,7 +432,7 @@ public final class HttpHeaders { // NO_UCD
    *   Forwarded: for=192.0.2.60;proto=http;by=203.0.113.43, for="[2001:db8:cafe::17]:4711"
    * }</pre>
    *
-   * @see <a href="https://datatracker.ietf.org/doc/html/rfc7239#section-4">Forwarded HTTP Extension - 4 Forwarded HTTP Header Field</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc7239#section-4">RFC 7239 - 4 Forwarded HTTP Header Field</a>
    * @since 0.14.5
    */
   public static final String FORWARDED = "Forwarded";
@@ -896,87 +896,99 @@ public final class HttpHeaders { // NO_UCD
   public static final String WWW_AUTHENTICATE = "WWW-Authenticate";
 
   /**
-   * 'x-forwarded-by' request header (HTTP reverse proxy).
+   * 'X-Forwarded-By' request header (HTTP reverse proxy, non-standard, rarely used).
    *
-   * <p>Augmented BNF:</p>
-   * <pre>
-   *   by= IP[:PORT]
-   * </pre>
+   * <p>The address of the proxy interface that received the request. It is the de facto
+   * counterpart of the {@code by} parameter of the standard {@link #FORWARDED} header.</p>
    *
    * <p>Example:</p>
    * <pre>
-   *   by=192.1968.1.1
+   *   X-Forwarded-By: 203.0.113.43
+   *   X-Forwarded-By: 203.0.113.43:8080
    * </pre>
    *
-   * or
-   *
-   * <pre>
-   *   by=192.1968.1.1:80
-   * </pre>
-   *
-   * @see <a href="https://datatracker.ietf.org/doc/html/rfc7239#section-5.1">Forwarded HTTP Extension - 5.1 Forwarded By</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc7239#section-5.1">RFC 7239 - 5.1 Forwarded By</a>
    */
   public static final String X_FORWARDED_BY = "X-Forwarded-By";
 
   /**
-   * 'x-forwarded-for' request header (HTTP reverse proxy).
+   * 'X-Forwarded-For' request header (HTTP reverse proxy, non-standard).
    *
-   * <p>Augmented BNF:</p>
+   * <p>The address of the client, followed by the address of each proxy the request went
+   * through, except the last one, whose address is the remote address of the connection. Each
+   * proxy appends to the list, so every value but the last one can be set by the client: only
+   * trust the addresses added by proxies under your control.</p>
+   *
+   * <p>Syntax:</p>
    * <pre>
-   *   for=[protocol-name]
+   *   X-Forwarded-For: &lt;client&gt;, &lt;proxy1&gt;, &lt;proxy2&gt;
+   * </pre>
+   * <p>Examples:</p>
+   * <pre>
+   *   X-Forwarded-For: 203.0.113.195
+   *   X-Forwarded-For: 203.0.113.195, 198.51.100.178
+   *   X-Forwarded-For: 2001:db8:85a3:8d3:1319:8a2e:370:7348
    * </pre>
    *
-   * <p>Example:</p>
-   * <pre>
-   *   for=https
-   * </pre>
+   * <p>The standard {@link #FORWARDED} header carries the same information in its {@code for}
+   * parameter.</p>
    *
-   * @see <a href="https://datatracker.ietf.org/doc/html/rfc7239#section-5.2">Forwarded HTTP Extension - 5.2 Forwarded For</a>
+   * @see <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For">MDN - X-Forwarded-For</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc7239#section-5.2">RFC 7239 - 5.2 Forwarded For</a>
    */
   public static final String X_FORWARDED_FOR = "X-Forwarded-For";
 
   /**
-   * 'x-forwarded-proto' request header (HTTP reverse proxy).
+   * 'X-Forwarded-Host' request header (HTTP reverse proxy, non-standard).
    *
-   * <p>Augmented BNF:</p>
-   * <pre>{@code
-   *   host=( host [ ":" port ] )
-   * }</pre>
+   * <p>The original {@code Host} requested by the client, before the proxy changed it. It is an
+   * ordinary request header that any client can send: Berlioz only uses it when
+   * {@code berlioz.redirect.trust-forwarded-headers} is enabled.</p>
    *
-   * <p>Example:</p>
-   * <pre>{@code
-   *   host=example.com
-   * }</pre>
+   * <p>Syntax:</p>
+   * <pre>
+   *   X-Forwarded-Host: &lt;host&gt;[:&lt;port&gt;]
+   * </pre>
+   * <p>Examples:</p>
+   * <pre>
+   *   X-Forwarded-Host: example.com
+   *   X-Forwarded-Host: example.com:8443
+   * </pre>
    *
-   * or
+   * <p>The standard {@link #FORWARDED} header carries the same information in its {@code host}
+   * parameter.</p>
    *
-   * <pre>{@code
-   *   host=example.com:443
-   * }</pre>
-   *
-   * @see <a href="https://datatracker.ietf.org/doc/html/rfc7239#section-5.3">Forwarded HTTP Extension - 5.3 Forwarded Host</a>
+   * @see <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-Host">MDN - X-Forwarded-Host</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc7239#section-5.3">RFC 7239 - 5.3 Forwarded Host</a>
    */
   public static final String X_FORWARDED_HOST = "X-Forwarded-Host";
 
   /**
-   * 'x-forwarded-proto' request header (HTTP reverse proxy).
+   * 'X-Forwarded-Proto' request header (HTTP reverse proxy, non-standard).
    *
-   * <p>Augmented BNF:</p>
+   * <p>The scheme the client used to connect to the proxy, typically {@code https} when the proxy
+   * terminates TLS. It is an ordinary request header that any client can send: Berlioz only uses
+   * it when {@code berlioz.redirect.trust-forwarded-headers} is enabled.</p>
+   *
+   * <p>Syntax:</p>
    * <pre>
-   *   proto=[protocol-name]
+   *   X-Forwarded-Proto: &lt;scheme&gt;
    * </pre>
-   *
    * <p>Example:</p>
    * <pre>
-   *   proto=https
+   *   X-Forwarded-Proto: https
    * </pre>
    *
-   * @see <a href="https://datatracker.ietf.org/doc/html/rfc7239#section-5.4">Forwarded HTTP Extension - 5.4 Forwarded Proto</a>
+   * <p>The standard {@link #FORWARDED} header carries the same information in its {@code proto}
+   * parameter.</p>
+   *
+   * @see <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-Proto">MDN - X-Forwarded-Proto</a>
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc7239#section-5.4">RFC 7239 - 5.4 Forwarded Proto</a>
    */
   public static final String X_FORWARDED_PROTO = "X-Forwarded-Proto";
 
   /**
-   * 'x-real-ip' request header (HTTP reverse proxy, non-standard).
+   * 'X-Real-IP' request header (HTTP reverse proxy, non-standard).
    *
    * <p>The address of the client as seen by the proxy, commonly set by nginx.</p>
    *
