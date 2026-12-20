@@ -18,6 +18,10 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 - The built-in JSON writer is reported at `INFO` (`Using the built-in JSON writer`), like the other JSON providers, instead of a warning that no JSON implementation was found: it is a supported choice.
 - `Xml.parse` logs `Parsing file` at `DEBUG` instead of `INFO`, as it is logged for every file parsed. See [logging](docs/guide/logging.md#files-parsed) to switch it on.
 
+### Deprecated
+
+- `HttpHeaders.CONTENT_MD5`, `HttpHeaders.PRAGMA` and `HttpHeaders.WARNING`, to be removed in 1.0. `Content-MD5` was removed from HTTP by RFC 7231, `Pragma` is deprecated and `Warning` obsoleted by RFC 9111. Use `Cache-Control` instead of `Pragma`, and the `Content-Digest` or `Repr-Digest` fields of RFC 9530 instead of `Content-MD5`.
+
 ### Fixed
 
 - An error page keeps the status of the original error when the body of the request that failed cannot be read. On Jetty 12, the error page of a `POST` sent with `Expect: 100-continue` could answer `500`, and that of a form over the size limit of the container `400`.
