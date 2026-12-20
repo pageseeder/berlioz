@@ -42,6 +42,23 @@ class ErrorRequestTest {
   }
 
   @Test
+  void leavesOutParametersOverLimit() {
+    HttpServletRequest atLimit = error("a=1&".repeat(999) + "last=1", "field");
+    assertEquals(999, atLimit.getParameterValues("a").length);
+    assertEquals("1", atLimit.getParameter("last"));
+    HttpServletRequest overLimit = error("a=1&".repeat(1_000) + "last=1", "field");
+    assertEquals(1_000, overLimit.getParameterValues("a").length);
+    assertNull(overLimit.getParameter("last"));
+  }
+
+  @Test
+  void errorPageWithQuery_limitIsShared() {
+    HttpServletRequest req = forwarded("extra=1", "task=1&".repeat(1_000));
+    assertEquals("1", req.getParameter("extra"));
+    assertEquals(999, req.getParameterValues("task").length);
+  }
+
+  @Test
   void noQueryString_hasNoParameters() {
     assertTrue(error(null, "field").getParameterMap().isEmpty());
     assertTrue(error("", "field").getParameterMap().isEmpty());

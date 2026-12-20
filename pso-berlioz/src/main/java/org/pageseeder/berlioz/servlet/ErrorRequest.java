@@ -36,7 +36,8 @@ import org.slf4j.LoggerFactory;
  * <p>When the location of the error page has its own query string, its parameters come first,
  * followed by those of the request that failed, the order used by servlet containers.
  *
- * <p>When parsed here, the query string is decoded as UTF-8, and parameters that cannot be decoded are left out.
+ * <p>When parsed here, the query string is decoded as UTF-8, and parameters that cannot be decoded
+ * are left out, as are those after the first 1,000: the limits of the container do not apply.
  *
  * @author Christophe Lauret
  *
@@ -46,6 +47,9 @@ import org.slf4j.LoggerFactory;
 final class ErrorRequest extends HttpServletRequestWrapper {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(ErrorRequest.class);
+
+  /** Bounds the parameters parsed, including repeated and malformed ones; the others are left out. */
+  private static final int MAX_PARAMETERS = 1_000;
 
   private final Map<String, String[]> parameters;
 
@@ -135,18 +139,32 @@ final class ErrorRequest extends HttpServletRequestWrapper {
 
   private static Map<String, String[]> parse(@Nullable String query, @Nullable String original) {
     Map<String, List<String>> values = new LinkedHashMap<>();
-    addParameters(values, query);
-    addParameters(values, original);
+    int remaining = addParameters(values, query, MAX_PARAMETERS);
+    addParameters(values, original, remaining);
     Map<String, String[]> parameters = new LinkedHashMap<>();
     values.forEach((name, list) -> parameters.put(name, list.toArray(new String[0])));
     return parameters;
   }
 
-  private static void addParameters(Map<String, List<String>> values, @Nullable String query) {
-    if (query == null) return;
-    for (String pair : query.split("&")) {
-      if (!pair.isEmpty()) addParameter(values, pair);
+  /**
+   * Adds the parameters of the query string, up to the limit.
+   *
+   * @return the number of parameters that can still be added
+   */
+  private static int addParameters(Map<String, List<String>> values, @Nullable String query, int limit) {
+    if (query == null) return limit;
+    int remaining = limit;
+    int start = 0;
+    while (start < query.length() && remaining > 0) {
+      int end = query.indexOf('&', start);
+      if (end < 0) end = query.length();
+      if (end > start) {
+        addParameter(values, query.substring(start, end));
+        remaining--;
+      }
+      start = end + 1;
     }
+    return remaining;
   }
 
   private static void addParameter(Map<String, List<String>> values, String pair) {
