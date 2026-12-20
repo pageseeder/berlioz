@@ -12,7 +12,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Changed
 
-- While an error is rendered, Berlioz exposes only the parameters of the query string, and no longer reads the body of the request that failed. Error pages, including the `http-parameters` of the legacy error format, no longer show the fields of a submitted form. See the [upgrade guide](docs/upgrading.md#upgrading-to-0149).
+- While an error is rendered, Berlioz exposes only the parameters of the query string, and no longer reads the body of the request that failed when the container dispatches the error. Error pages, including the `http-parameters` of the legacy error format, no longer show the fields of a submitted form. See the [upgrade guide](docs/upgrading.md#upgrading-to-0149).
 - The log shows file paths relative to `[webinf]` or `[appdata]`, as the startup report does, and to `[webroot]` for files elsewhere in the web application, such as bundled scripts and styles. Files outside these folders, messages at `DEBUG` level, exception messages and stack traces, and the `Root` line of the startup report keep full paths.
 - The built-in JSON writer is reported at `INFO` (`Using the built-in JSON writer`), like the other JSON providers, instead of a warning that no JSON implementation was found: it is a supported choice.
 - `Xml.parse` logs `Parsing file` at `DEBUG` instead of `INFO`, as it is logged for every file parsed. See [logging](docs/guide/logging.md#files-parsed) to switch it on.

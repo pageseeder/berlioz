@@ -353,7 +353,7 @@ public final class BerliozServlet extends HttpServlet {
   private void process(HttpServletRequest request, HttpServletResponse res, HttpMethod method, boolean includeContent)
       throws IOException {
 
-    // The body of a request that failed must not be read while rendering its error
+    // The fields in the body of a request that failed are not exposed while rendering its error
     HttpServletRequest req = ErrorRequest.wrapIfError(request);
 
     // Use Berlioz config locally

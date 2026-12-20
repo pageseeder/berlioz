@@ -346,7 +346,7 @@ public abstract class HttpRequestWrapper implements ContentRequest {
    * a requirement of any standard; see {@link QueryBodyParameters} for the QUERY-body case
    * specifically.
    *
-   * <p>While an error is rendered, only the query string is used and the body is not read, see
+   * <p>While an error is rendered, only the parameters of the query string are used, see
    * {@link ErrorRequest}.
    *
    * @param req     The HTTP servlet request.

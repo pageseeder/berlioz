@@ -110,7 +110,39 @@ class ErrorRequestTest {
       }
     });
     assertEquals("clean", req.getParameter("xsl-a"));
+    assertArrayEquals(new String[]{"clean"}, req.getParameterValues("xsl-a"));
+    assertArrayEquals(new String[]{"clean"}, req.getParameterMap().get("xsl-a"));
     assertNull(req.getParameter("other"));
+  }
+
+  @Test
+  void internalError_keepsChangesOfFilterOverridingOnlyGetParameterMap() {
+    HttpServletRequest req = ErrorRequest.wrapIfError(new HttpServletRequestWrapper(
+        internal("xsl-a=raw&removed=raw").parameter("xsl-a", "raw").parameter("removed", "raw").build()) {
+      @Override
+      public Map<String, String[]> getParameterMap() {
+        return Map.of("xsl-a", new String[]{"clean"});
+      }
+    });
+    assertEquals("clean", req.getParameter("xsl-a"));
+    assertArrayEquals(new String[]{"clean"}, req.getParameterValues("xsl-a"));
+    assertArrayEquals(new String[]{"clean"}, req.getParameterMap().get("xsl-a"));
+    assertEquals(List.of("xsl-a"), Collections.list(req.getParameterNames()));
+    assertNull(req.getParameter("removed"));
+  }
+
+  @Test
+  void internalError_leavesOutParameterRemovedOnlyFromGetParameter() {
+    HttpServletRequest req = ErrorRequest.wrapIfError(new HttpServletRequestWrapper(
+        internal("xsl-a=raw").parameter("xsl-a", "raw").build()) {
+      @Override
+      public String getParameter(String name) {
+        return null;
+      }
+    });
+    assertNull(req.getParameter("xsl-a"));
+    assertNull(req.getParameterValues("xsl-a"));
+    assertTrue(req.getParameterMap().isEmpty());
   }
 
   @Test

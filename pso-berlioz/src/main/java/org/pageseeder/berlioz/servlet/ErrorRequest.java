@@ -31,7 +31,11 @@ import org.slf4j.LoggerFactory;
  * <p>When the container dispatches the error, the parameters are therefore parsed from the query
  * string. Otherwise, the error is rendered within the request that failed, and the parameters are
  * those of that request, so that the changes made by an application filter are kept. They are still
- * limited to the names in the query string, and there are none if they cannot be read.
+ * limited to the names in the query string, and there are none if they cannot be read. If the query
+ * string has parameters, this may read a form body that was not read yet.
+ *
+ * <p>The parameters are read once, when the request is wrapped, so that every method returns the
+ * same values even if a filter changes only some of them.
  *
  * <p>When the location of the error page has its own query string, its parameters come first,
  * followed by those of the request that failed, the order used by servlet containers.
@@ -53,14 +57,11 @@ final class ErrorRequest extends HttpServletRequestWrapper {
 
   private final Map<String, String[]> parameters;
 
-  /** Whether the container dispatched the error, so the parameters of the request must not be read. */
-  private final boolean dispatched;
-
   private ErrorRequest(HttpServletRequest req) {
     super(req);
-    this.dispatched = req.getDispatcherType() == DispatcherType.ERROR;
     Map<String, String[]> query = parse(req.getQueryString(), getOriginalQuery(req));
-    this.parameters = this.dispatched ? query : readParameters(req, query);
+    // The parameters of the request must not be read when the container dispatches the error
+    this.parameters = req.getDispatcherType() == DispatcherType.ERROR ? query : readParameters(req, query);
   }
 
   /**
@@ -81,9 +82,7 @@ final class ErrorRequest extends HttpServletRequestWrapper {
   @Override
   public @Nullable String getParameter(String name) {
     String[] values = this.parameters.get(name);
-    if (values == null) return null;
-    // A filter may only override this method
-    return this.dispatched ? values[0] : super.getParameter(name);
+    return values != null ? values[0] : null;
   }
 
   @Override
@@ -124,9 +123,13 @@ final class ErrorRequest extends HttpServletRequestWrapper {
       Map<String, String[]> submitted = req.getParameterMap();
       query.forEach((name, expected) -> {
         String[] values = submitted.get(name);
-        if (values != null && values.length > 0) {
-          parameters.put(name, Arrays.copyOf(values, Math.min(values.length, expected.length)));
-        }
+        String first = req.getParameter(name);
+        // Left out if a filter removed it from either
+        if (values == null || values.length == 0 || first == null) return;
+        String[] kept = Arrays.copyOf(values, Math.min(values.length, expected.length));
+        // A filter may only override getParameter: its value is used unless it is the original one
+        if (!first.equals(expected[0])) kept[0] = first;
+        parameters.put(name, kept);
       });
     } catch (RuntimeException ex) {
       // The exception depends on the container. The query string is not used instead, as it would

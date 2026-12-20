@@ -14,6 +14,9 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +31,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Exercises real packaged deployment: the runner cannot load Berlioz or fixture classes. */
 @Timeout(60)
 class PackagedOverlayTest {
+  /** An address outside the control network: Berlioz does not look for control parameters, which would read the form. */
+  private static final String WITHOUT_CONTROL = "203.0.113.1";
+
   @TempDir Path temporary;
   private Server server;
   private WebAppContext application;
@@ -281,6 +287,61 @@ class PackagedOverlayTest {
       values.put(parameter.getAttribute("name"), parameter.getAttribute("value"));
     }
     assertEquals(Map.of("changed", "clean", "task", "1"), values, body);
+  }
+
+  @Test void internalErrorKeepsStatusWhenClientExpectsContinue() throws Exception {
+    start(false);
+    // Reading the parameters of the query string makes the container ask for the form
+    assertMissingWithUnreadForm("/missing.xml?task=1", true);
+    // Without any, nothing reads the form
+    assertMissingWithUnreadForm("/missing.xml", false);
+  }
+
+  @Test void internalErrorKeepsStatusWhenFormIsOverContainerLimit() throws Exception {
+    start(false);
+    application.setMaxFormContentSize(100);
+    HttpResponse<String> response = client.send(HttpRequest.newBuilder(base.resolve("/missing.xml?task=1"))
+        .version(HttpClient.Version.HTTP_1_1).timeout(Duration.ofSeconds(10))
+        .header("Content-Type", "application/x-www-form-urlencoded").header("X-Forwarded-For", WITHOUT_CONTROL)
+        .POST(HttpRequest.BodyPublishers.ofString("field=" + "x".repeat(1_000))).build(),
+        HttpResponse.BodyHandlers.ofString());
+    assertEquals(404, response.statusCode(), response.body());
+  }
+
+  /** Posts a form to a missing service, sending the body only if the server asks for it. */
+  private void assertMissingWithUnreadForm(String path, boolean expectRead) throws IOException {
+    String form = "field=form-value";
+    try (Socket socket = new Socket(base.getHost(), base.getPort())) {
+      socket.setSoTimeout(10_000);
+      OutputStream out = socket.getOutputStream();
+      out.write(("POST " + path + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
+          + "X-Forwarded-For: " + WITHOUT_CONTROL + "\r\nExpect: 100-continue\r\n"
+          + "Content-Type: application/x-www-form-urlencoded\r\nContent-Length: " + form.length() + "\r\n\r\n")
+          .getBytes(StandardCharsets.US_ASCII));
+      out.flush();
+      InputStream in = socket.getInputStream();
+      String head = readHead(in);
+      assertEquals(expectRead, head.startsWith("HTTP/1.1 100 "), head);
+      if (expectRead) {
+        out.write(form.getBytes(StandardCharsets.US_ASCII));
+        out.flush();
+        head = readHead(in);
+      }
+      assertTrue(head.startsWith("HTTP/1.1 404 "), head);
+      String body = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+      assertFalse(body.contains("form-value"), body);
+    }
+  }
+
+  /** Reads the status line and headers of a response, up to the empty line. */
+  private static String readHead(InputStream in) throws IOException {
+    StringBuilder head = new StringBuilder();
+    while (head.indexOf("\r\n\r\n") < 0) {
+      int c = in.read();
+      if (c < 0) break;
+      head.append((char) c);
+    }
+    return head.toString();
   }
 
   /** Posts a form that is refused with the status before its body is read. */
