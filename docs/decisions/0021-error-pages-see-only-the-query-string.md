@@ -19,10 +19,12 @@ A first version parsed the query string only when the container dispatched the e
 - **While an error is rendered, the parameters are always parsed from the query string** (`getQueryString()`, and the original query string when the location of an error page replaced it). The parameter methods of the request that failed are never called.
 - **The rule is the same** whether Berlioz or the container handles the error, whatever the dispatcher type.
 - **Changes that a filter makes only to the parameter methods are ignored.** A filter that also overrides `getQueryString()` is respected.
+- **No deprecated opt-out restores the former behavior.** This is an exception to [ADR 0004](0004-secure-defaults-with-deprecated-opt-outs.md), separate from that of [ADR 0018](0018-trust-forwarded-headers-only-by-opt-in.md): the former behavior is the defect itself. An opt-out would read the body of the request that failed again, so it could replace the status of the original error and expose form fields.
 
 ## Consequences
 
 - Form fields are never exposed by the parameters of an error page, and rendering an error does not read the body through them.
 - A query parameter that a filter removed or sanitized only in the parameter methods appears on error pages as submitted, including `xsl-` parameters passed to stylesheets. This is a known and accepted limit, not a defect: the values come from the URL of the client, the XML header already contains the raw `query-string`, and stylesheets must escape request input anyway. The legacy error format still redacts the values of parameters with a sensitive name.
 - An error page that needs a submitted form value must receive it through a request attribute, set before the error.
+- Applications that relied on the former behavior must adapt when they upgrade to 0.14.9, as they cannot switch it back on. The [upgrade guide](../upgrading.md#upgrading-to-0149) describes what to change.
 - Merging the parameters of the request again would bring back the two problems above.
