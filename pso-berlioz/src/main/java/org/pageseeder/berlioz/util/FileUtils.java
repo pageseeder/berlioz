@@ -110,6 +110,7 @@ public final class FileUtils {
    *
    * @return The path to the file from the root.
    */
+  @SuppressWarnings("java:S2629")
   public static @Nullable String path(File root, File file) {
     try {
       Path from = root.getCanonicalFile().toPath();
@@ -120,7 +121,7 @@ public final class FileUtils {
       } else
         throw new IllegalArgumentException("Cannot determine the path between the specified files.");
     } catch (IOException | SecurityException ex) {
-      LOGGER.warn("Unable to compute path between {} and {}", root, file, ex);
+      LOGGER.warn("Unable to compute path between {} and {}", FilePaths.forLog(root), FilePaths.forLog(file), ex);
       return null;
     }
   }
@@ -140,13 +141,14 @@ public final class FileUtils {
     }
   }
 
+  @SuppressWarnings("java:S2629")
   private static @Nullable InputStream getMediaTypesInputStream() throws FileNotFoundException {
     File file = new File(GlobalSettings.getWebInf(), "config/mime.properties");
     if (file.exists()) {
-      LOGGER.info("Loading MIME properties from {}", file.getAbsolutePath());
+      LOGGER.info("Loading MIME properties from {}", FilePaths.forLog(file));
       return new FileInputStream(file);
     } else {
-      LOGGER.info("Loading MIME properties from Berlioz JAR {}", file.getAbsolutePath());
+      LOGGER.info("Loading MIME properties from Berlioz JAR {}", FilePaths.forLog(file));
       return FileUtils.class.getResourceAsStream("/mime.properties");
     }
   }

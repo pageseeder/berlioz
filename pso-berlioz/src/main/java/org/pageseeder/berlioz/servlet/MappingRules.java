@@ -27,6 +27,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.config.ConfigException;
 import org.pageseeder.berlioz.config.IgnoredRule;
+import org.pageseeder.berlioz.util.FilePaths;
 import org.pageseeder.berlioz.util.Redaction;
 import org.pageseeder.berlioz.util.SafeStrings;
 import org.slf4j.Logger;
@@ -153,13 +154,14 @@ final class MappingRules<C> {
     }
   }
 
+  @SuppressWarnings("java:S2629")
   private Loaded<C> load(File f, long generation) {
     try {
       C config = this.loader.load(f);
       int count = this.rules.apply(config).size();
       if (count == 0) {
         this.logger.warn("Filter '{}': {} configuration {} has no rules - filter will have no effect",
-            this.filterName, this.type, f.getAbsolutePath());
+            this.filterName, this.type, FilePaths.forLog(f));
       } else {
         this.logger.info("Filter '{}': loaded {} configuration: {} rules found", this.filterName, this.type, count);
       }

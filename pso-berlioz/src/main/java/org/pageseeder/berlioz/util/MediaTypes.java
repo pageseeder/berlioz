@@ -90,13 +90,14 @@ public final class MediaTypes {
     }
   }
 
+  @SuppressWarnings("java:S2629")
   private static @Nullable InputStream getMediaTypesInputStream() throws IOException {
     File file = new File(GlobalSettings.getWebInf(), "config/mediatypes.properties");
     if (file.exists()) {
-      LOGGER.info("Loading MIME properties from {}", file.getAbsolutePath());
+      LOGGER.info("Loading MIME properties from {}", FilePaths.forLog(file));
       return Files.newInputStream(file.toPath());
     } else {
-      LOGGER.info("Loading MIME properties from Berlioz JAR, could not find {}", file.getAbsolutePath());
+      LOGGER.info("Loading MIME properties from Berlioz JAR, could not find {}", FilePaths.forLog(file));
       return MediaTypes.class.getResourceAsStream("/mime.properties");
     }
   }

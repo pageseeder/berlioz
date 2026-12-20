@@ -133,10 +133,12 @@ final class MappingFilters {
       logger.warn("Filter '{}': missing 'config' init-parameter - filter will have no effect", filterName);
       return null;
     }
-    File file = new File(new File(ServletContexts.root(config.getServletContext()), "WEB-INF"), parameter);
+    File webInf = new File(ServletContexts.root(config.getServletContext()), "WEB-INF");
+    File file = new File(webInf, parameter);
     if (!file.exists()) {
+      // Filters are initialized before the global settings, so the folder is given
       logger.warn("Filter '{}': 'config' init-parameter points to non existing file {} - filter will have no effect",
-          filterName, file.getAbsolutePath());
+          filterName, AppInitializer.toLabelledPath(file, null, webInf));
     }
     return file;
   }

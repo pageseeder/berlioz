@@ -25,6 +25,7 @@ import java.util.Map.Entry;
 
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.BerliozException;
+import org.pageseeder.berlioz.util.FilePaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xml.sax.Attributes;
@@ -270,16 +271,17 @@ public final class XmlCopier extends DefaultHandler implements ContentHandler, L
    * @return <code>true</code> if the copy was done successfully;
    *         <code>false</code> otherwise.
    */
+  @SuppressWarnings("java:S2629")
   public static boolean copyTo(File file, XmlWriter xml, boolean includeDetails) {
     try {
       copy(file, xml);
       return true;
     } catch (UncheckedIOException ex) {
-      LOGGER.warn("Could not find {}", file.toURI());
+      LOGGER.warn("Could not find {}", FilePaths.forLog(file));
       writeNotFound(xml, file.getName());
       return false;
     } catch (XmlParseException ex) {
-      LOGGER.warn("An error was reported by the parser while parsing {}", file.toURI());
+      LOGGER.warn("An error was reported by the parser while parsing {}", FilePaths.forLog(file));
       handleError(xml, ex, includeDetails, file.getName());
       return false;
     }

@@ -26,6 +26,7 @@ import javax.xml.parsers.SAXParser;
 
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.BerliozException;
+import org.pageseeder.berlioz.util.FilePaths;
 import org.pageseeder.xmlwriter.XML.NamespaceAware;
 import org.pageseeder.xmlwriter.XMLStringWriter;
 import org.pageseeder.xmlwriter.XMLWriter;
@@ -236,6 +237,7 @@ public final class XMLCopy extends DefaultHandler implements ContentHandler, Lex
    *
    * @throws IOException should an error occur when writing the XML.
    */
+  @SuppressWarnings("java:S2629")
   public static boolean copyTo(File file, XMLWriter xml) throws IOException {
     boolean ok = false;
     // load
@@ -255,12 +257,12 @@ public final class XMLCopy extends DefaultHandler implements ContentHandler, Lex
 
       // the parser reported an error
       } catch (BerliozException ex) {
-        LOGGER.warn("An error was reported by the parser while parsing {}", file.toURI());
+        LOGGER.warn("An error was reported by the parser while parsing {}", FilePaths.forLog(file));
         handleError(xml, ex);
       }
     // the file does not exist
     } else {
-      LOGGER.warn("Could not find {}", file.toURI());
+      LOGGER.warn("Could not find {}", FilePaths.forLog(file));
       xml.openElement("no-data");
       xml.attribute("error", "file-not-found");
       xml.closeElement();
