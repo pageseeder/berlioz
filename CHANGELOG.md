@@ -25,6 +25,9 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Fixed
 
+- `Response` and `HttpException` now compare header names case-insensitively for lookup and replacement. The last name and value win even when XML or JSON generators use different capitalization for the same header.
+- `MockContentRequest` now treats an empty scalar parameter as absent, like the servlet request wrapper. `parameterValues` still preserves empty strings. A missing or empty date now returns `null`.
+- The `ParameterSpec` Javadoc now uses the available terminal methods and explains when defaults apply.
 - An error page keeps the status of the original error when the body of the request that failed cannot be read. On Jetty 12, the error page of a `POST` sent with `Expect: 100-continue` could answer `500`, and that of a form over the size limit of the container `400`.
 - `Request.parameterValues`, and the deprecated `ContentRequest.getParameterValues`, return every value of a repeated parameter, as documented, instead of only the first. This includes the form body of a `QUERY` request, whose values follow those of the query string. `getParameter` still returns the first value, and a URI variable or a parameter configured on the generator still replaces the values submitted with the same name. The `GetParameters` generator now outputs repeated values, subject to its existing limits of 50 distinct names and 20 values per name.
 - A redirect or relocation filter whose `config` path is not valid for the file system has no effect, as its warning at startup says. The requests through the filter failed.
