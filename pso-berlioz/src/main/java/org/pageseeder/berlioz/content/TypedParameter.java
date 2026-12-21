@@ -31,7 +31,7 @@ import org.pageseeder.berlioz.error.InvalidParameterException;
  * <p>Three states are possible:
  * <ul>
  *   <li><b>Present and valid</b> — {@code parsedValue} is non-null.</li>
- *   <li><b>Absent</b> — the parameter was not submitted; {@code parsedValue} and {@code formatError} are null.</li>
+ *   <li><b>Absent</b> — both {@code parsedValue} and {@code formatError} are null.</li>
  *   <li><b>Present but invalid</b> — the parameter was submitted but could not be parsed or failed a constraint;
  *       {@code parsedValue} is null and {@code formatError} is set.</li>
  * </ul>
@@ -44,7 +44,8 @@ import org.pageseeder.berlioz.error.InvalidParameterException;
  *   <li>{@link #matching(Predicate, String)} — marks a value that fails a predicate as invalid ({@link InvalidParameterException.Reason#NOT_ALLOWED}).</li>
  * </ul>
  *
- * <p>Terminal methods — behavior by state:
+ * <p>{@link Request#parameter(String)} treats a missing or empty value as absent.
+ * All terminal methods return the resolved value when valid.
  * <table class="striped">
  *   <caption>Terminal method behavior by parameter state</caption>
  *   <tr><th>Terminal</th>          <th>Absent</th>       <th>Invalid</th></tr>
