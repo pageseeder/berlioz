@@ -53,6 +53,26 @@ final class HttpExceptionTest {
   }
 
   @Test
+  void header_replacesIgnoringCaseAndPreservesPreviousSnapshot() {
+    HttpException ex = new HttpException("busy", 503) {}.header("Retry-After", "30");
+    Map<String, String> original = ex.headers();
+    ex.header("retry-after", "60");
+
+    assertEquals("30", original.get("RETRY-AFTER"));
+    assertEquals(1, ex.headers().size());
+    assertEquals("60", ex.headers().get("Retry-After"));
+  }
+
+  @Test
+  void header_keepsLastNameSpelling() {
+    HttpException ex = new HttpException("busy", 503) {}
+        .header("retry-after", "30")
+        .header("Retry-After", "60");
+
+    assertEquals(Map.of("Retry-After", "60"), Map.copyOf(ex.headers()));
+  }
+
+  @Test
   void header_multipleNames_allPresent() {
     HttpException ex = new HttpException("busy", 503) {}
         .header("Retry-After", "30")

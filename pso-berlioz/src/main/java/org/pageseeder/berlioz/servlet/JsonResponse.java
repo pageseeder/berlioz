@@ -18,9 +18,9 @@ package org.pageseeder.berlioz.servlet;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -74,7 +74,7 @@ public final class JsonResponse {
   private boolean serverTiming;
   private final GeneratorOutcome outcome = new GeneratorOutcome();
   private final Map<Integer, String> etags = new HashMap<>();
-  private final Map<String, String> responseHeaders = new LinkedHashMap<>();
+  private final Map<String, String> responseHeaders = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
   private final Map<String, String> responseHeadersView = Collections.unmodifiableMap(this.responseHeaders);
 
   /**

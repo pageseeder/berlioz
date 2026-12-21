@@ -399,6 +399,18 @@ class JsonResponseTest {
   }
 
   @Test
+  void getHeaders_lastGeneratorWinsIgnoringCase() {
+    JsonGenerator first = (req, out) -> Response.ok().header("X-Custom", "one");
+    JsonGenerator second = (req, out) -> Response.ok().header("x-custom", "two");
+    Service service = ServiceTestHelper.build("multi", ServiceTestHelper.highestRule(), first, second);
+    JsonResponse response = new JsonResponse(req(), res(), config, matchFor(service), false);
+
+    response.generate();
+
+    assertEquals(Map.of("x-custom", "two"), Map.copyOf(response.getHeaders()));
+  }
+
+  @Test
   void getHeaders_returnsUnmodifiableView() {
     Service service = singleGenerator(new NoContent());
     JsonResponse jr = new JsonResponse(req(), res(), config, matchFor(service), false);

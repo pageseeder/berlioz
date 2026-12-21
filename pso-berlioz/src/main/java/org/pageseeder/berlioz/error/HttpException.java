@@ -20,9 +20,10 @@ import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.http.HttpResponses;
 import org.pageseeder.berlioz.http.HttpStatusCodes;
 
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 
 /**
  * Base class for exceptions that short-circuit generator execution with a specific HTTP status code.
@@ -141,7 +142,7 @@ public abstract class HttpException extends RuntimeException {
    * on a 503 or 429 signal. Unlike {@link ProblemDetails}, which stays body-only per RFC 9457,
    * this is where transport-level metadata belongs.
    *
-   * <p>If this name was already set, the previous value is replaced (last-call-wins). Only
+   * <p>Names are compared case-insensitively and the last value wins. Only
    * headers this exception genuinely owns belong here — headers managed by the framework
    * ({@code Content-Type}, {@code Content-Length}, {@code Date}, {@code Cache-Control}) are set
    * by the servlet layer and should not be set here.</p>
@@ -163,15 +164,12 @@ public abstract class HttpException extends RuntimeException {
       throw new IllegalArgumentException("Invalid HTTP header name");
     if (!HttpResponses.isValidHeaderValue(value))
       throw new IllegalArgumentException("Invalid HTTP header value for: " + name);
+    Map<String, String> merged = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     Map<String, String> current = this.headers;
-    if (current == null) {
-      // Common case: a single header. Map.of() avoids any hash table allocation.
-      this.headers = Map.of(name, value);
-    } else {
-      Map<String, String> merged = new HashMap<>(current);
-      merged.put(name, value);
-      this.headers = Map.copyOf(merged);
-    }
+    if (current != null) merged.putAll(current);
+    merged.remove(name); // keep the spelling of the last name, not only its value
+    merged.put(name, value);
+    this.headers = Collections.unmodifiableMap(merged);
     return this;
   }
 

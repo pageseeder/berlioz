@@ -600,6 +600,18 @@ class XmlResponseTest {
   }
 
   @Test
+  void getHeaders_lastGeneratorWinsIgnoringCase() throws IOException {
+    XmlGenerator first = (req, out) -> Response.ok().header("X-Custom", "one");
+    XmlGenerator second = (req, out) -> Response.ok().header("x-custom", "two");
+    Service service = ServiceTestHelper.build("multi", ServiceTestHelper.highestRule(), first, second);
+    XmlResponse response = new XmlResponse(req(), res(), config, matchFor(service), false);
+
+    response.generate();
+
+    assertEquals(Map.of("x-custom", "two"), Map.copyOf(response.getHeaders()));
+  }
+
+  @Test
   void getHeaders_returnsUnmodifiableView() {
     Service service = singleGenerator(new NoContent());
     XmlResponse xr = new XmlResponse(req(), res(), config, matchFor(service), false);

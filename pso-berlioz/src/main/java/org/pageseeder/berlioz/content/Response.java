@@ -30,7 +30,7 @@ import java.util.*;
  *
  * <h2>Headers</h2>
  *
- * <p>{@link #header(String, String)} follows replace semantics: if the same name is set
+ * <p>{@link #header(String, String)} compares names case-insensitively. If a name is set
  * twice within one {@code Response} chain, the last value wins. The same rule applies when
  * merging headers across multiple generators in a service.</p>
  *
@@ -151,19 +151,14 @@ public final class Response {
   public Response header(String name, String value) {
     Objects.requireNonNull(name, "name");
     Objects.requireNonNull(value, "value");
-    if (!HttpResponses.isValidHeaderName(name))
-      throw new IllegalArgumentException("Invalid HTTP header name");
-    if (!HttpResponses.isValidHeaderValue(value))
-      throw new IllegalArgumentException("Invalid HTTP header value for: " + name);
-    Map<String, String> copy = new LinkedHashMap<>(this.headers);
-    copy.put(name, value);
-    return new Response(this.status, this.statusCode, this.redirectLocation, this.problem, Map.copyOf(copy));
+    return headers(Map.of(name, value));
   }
 
   /**
    * Returns a copy of this response with all supplied headers merged into it.
    *
-   * <p>The supplied headers replace existing values with the same name. All names and values are
+   * <p>Names are compared case-insensitively. The last value in the supplied map's iteration
+   * order replaces any earlier value for that name. All names and values are
    * validated before a new response is created.
    *
    * @param headers the headers to merge
@@ -173,6 +168,8 @@ public final class Response {
   public Response headers(Map<String, String> headers) {
     Objects.requireNonNull(headers, "headers");
     if (headers.isEmpty()) return this;
+    Map<String, String> copy = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    copy.putAll(this.headers);
     headers.forEach((name, value) -> {
       Objects.requireNonNull(name, "name");
       Objects.requireNonNull(value, "value");
@@ -180,10 +177,10 @@ public final class Response {
         throw new IllegalArgumentException("Invalid HTTP header name");
       if (!HttpResponses.isValidHeaderValue(value))
         throw new IllegalArgumentException("Invalid HTTP header value for: " + name);
+      copy.remove(name); // keep the spelling of the last name, not only its value
+      copy.put(name, value);
     });
-    Map<String, String> copy = new LinkedHashMap<>(this.headers);
-    copy.putAll(headers);
-    return new Response(this.status, this.statusCode, this.redirectLocation, this.problem, Map.copyOf(copy));
+    return new Response(this.status, this.statusCode, this.redirectLocation, this.problem, Collections.unmodifiableMap(copy));
   }
 
   // --- Accessors -------------------------------------------------------------------------------

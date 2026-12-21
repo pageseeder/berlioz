@@ -19,9 +19,9 @@ import java.io.IOException;
 import java.io.StringWriter;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -99,7 +99,7 @@ public final class XmlResponse {
    * Response headers accumulated from generator {@link Response} objects (last-writer-wins).
    * Applied via {@code HttpServletResponse.setHeader}.
    */
-  private final Map<String, String> responseHeaders = new LinkedHashMap<>();
+  private final Map<String, String> responseHeaders = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
   private final Map<String, String> responseHeadersView = Collections.unmodifiableMap(this.responseHeaders);
 
   private boolean serverTiming;

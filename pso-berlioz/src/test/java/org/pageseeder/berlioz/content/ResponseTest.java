@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.pageseeder.berlioz.error.ProblemDetails;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 final class ResponseTest {
@@ -228,6 +229,46 @@ final class ResponseTest {
 
     Assertions.assertEquals(1, r.headers().size());
     Assertions.assertEquals("two", r.headers().get("X-Test"));
+  }
+
+  @Test
+  void testHeader_replacesAndLooksUpIgnoringCase() {
+    Response original = Response.ok().header("X-Test", "one");
+    Response updated = original.header("x-test", "two");
+
+    Assertions.assertEquals("one", original.headers().get("X-TEST"));
+    Assertions.assertEquals(1, updated.headers().size());
+    Assertions.assertEquals("two", updated.headers().get("X-Test"));
+  }
+
+  @Test
+  void testHeader_keepsLastNameSpelling() {
+    Response r = Response.ok().header("x-custom", "one").header("X-Custom", "two");
+
+    Assertions.assertEquals(Map.of("X-Custom", "two"), Map.copyOf(r.headers()));
+  }
+
+  @Test
+  void testHeader_nullNameOrValueThrowsWithMessage() {
+    NullPointerException name = Assertions.assertThrows(NullPointerException.class,
+        () -> Response.ok().header(null, "v"));
+    NullPointerException value = Assertions.assertThrows(NullPointerException.class,
+        () -> Response.ok().header("X-Test", null));
+
+    Assertions.assertEquals("name", name.getMessage());
+    Assertions.assertEquals("value", value.getMessage());
+  }
+
+  @Test
+  void testHeaders_lastEntryInIterationOrderWinsIgnoringCase() {
+    Map<String, String> additions = new LinkedHashMap<>();
+    additions.put("x-test", "two");
+    additions.put("X-TEST", "three");
+    Response updated = Response.ok().header("X-Test", "one").headers(additions);
+    additions.clear();
+
+    Assertions.assertEquals(1, updated.headers().size());
+    Assertions.assertEquals("three", updated.headers().get("X-test"));
   }
 
   @Test

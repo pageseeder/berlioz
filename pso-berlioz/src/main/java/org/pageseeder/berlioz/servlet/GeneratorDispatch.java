@@ -166,6 +166,7 @@ final class GeneratorDispatch {
         LOGGER.warn("Generator {} set header '{}' which is managed by the framework — ignoring",
             generator.getClass().getName(), name);
       } else {
+        target.remove(name); // keep the spelling of the last name, not only its value
         target.put(name, value);
       }
     });
