@@ -77,8 +77,10 @@ public class MockContentRequest implements ContentRequest{
 
   @Override
   public Date getDateParameter(String name) {
+    String value = getParameter(name);
+    if (value == null) return null;
     try {
-      return ISO8601.parseAuto(this.getParameter(name));
+      return ISO8601.parseAuto(value);
     } catch (ParseException ex) {
       return null;
     }
@@ -118,13 +120,14 @@ public class MockContentRequest implements ContentRequest{
 
   @Override
   public String getParameter(String name) {
-    return this.http.getParameter(name);
+    String value = this.http.getParameter(name);
+    return "".equals(value) ? null : value;
   }
 
   @Override
   public String getParameter(String name, String fallback) {
     String value = getParameter(name);
-    return (value == null || "".equals(value))? fallback : value;
+    return value == null ? fallback : value;
   }
 
   @Override

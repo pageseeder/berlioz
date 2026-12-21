@@ -115,6 +115,36 @@ class MockContentRequestTest {
   // --- parameter() fluent API -----------------------------------------------
 
   @Test
+  void emptyScalarIsAbsentButRawValueIsPreserved() {
+    MockContentRequest request = new MockContentRequest();
+    request.setParameter("q", "");
+
+    Assertions.assertNull(request.getParameter("q"));
+    Assertions.assertEquals("fallback", request.getParameter("q", "fallback"));
+    Assertions.assertEquals(List.of(""), request.parameterValues("q"));
+    TypedParameter<String> value = request.parameter("q").asString();
+    InvalidParameterException error = Assertions.assertThrows(InvalidParameterException.class, value::required);
+    Assertions.assertEquals(InvalidParameterException.Reason.REQUIRED, error.getReason());
+  }
+
+  @Test
+  void whitespaceIsPreserved() {
+    MockContentRequest request = new MockContentRequest();
+    request.setParameter("q", " ");
+
+    Assertions.assertEquals(" ", request.parameter("q").asString().required());
+  }
+
+  @Test
+  void missingAndEmptyDatesReturnNull() {
+    MockContentRequest request = new MockContentRequest();
+    Assertions.assertNull(request.getParameter("from"));
+    Assertions.assertNull(request.getDateParameter("from"));
+    request.setParameter("from", "");
+    Assertions.assertNull(request.getDateParameter("from"));
+  }
+
+  @Test
   void parameter_asInt_defaultValue() {
     MockContentRequest request = new MockContentRequest();
     request.setParameter("page", "3");
