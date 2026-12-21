@@ -20,7 +20,7 @@ This page describes where Berlioz is heading and the status of each release. Wha
 
 The 0.13 line introduced output-aware generators, direct JSON responses, and RFC 9457 Problem Details. The 0.14 line moved Berlioz to secure defaults and made it easier to package and operate: reusable overlays as ordinary JARs, runtime diagnostics, and finer administration controls.
 
-The next release, 0.14.9, is a maintenance release that fixes error pages and repeated parameters, and tidies up logging. The remaining 0.14.x work is configuration validation. After that, we will assess readiness for 1.0, which completes the core runtime (raw output, content negotiation, authorization guards) and removes the APIs deprecated during 0.14.
+The 0.14.9 maintenance release fixes error handling, repeated parameters and HTTP header replacement. The next 0.14.x release focuses on configuration validation. After that, we will assess readiness for 1.0, which completes the core runtime (raw output, content negotiation, authorization guards) and removes the APIs deprecated during 0.14.
 
 ## Release Plan
 
@@ -36,26 +36,16 @@ The next release, 0.14.9, is a maintenance release that fixes error pages and re
 | 0.14.6 | Fixes and diagnostics for admin tools | Released 2026-11-13 |
 | 0.14.7 | Redirect hardening and safe logging | Released 2026-12-06 |
 | 0.14.8 | Console improvements | Released 2026-12-14 |
-| **0.14.9** | **Error page, parameter and logging fixes** | **Next** |
-| 0.14.x | Configuration requirements and validation | Planned |
+| 0.14.9 | Error pages, repeated parameters, HTTP headers and logging | Released 2026-12-21 |
+| **0.14.x** | **Configuration requirements and validation** | **Next** |
 | 1.0 | Core runtime completion; removal of 0.14 deprecations | Planned |
 | 1.1+ | Optional integrations, additional formats, Jakarta | Exploratory |
 
-### 0.14.8: Console Improvements
+### 0.14.9: Request handling and logging
 
-Color the startup and shutdown banner, and the Logback fallback console pattern, when the `berlioz.color` system property is `always`, as set by the berlioz-dev Gradle plugin for local development ([theme 20](docs/design/20-console-colors.md)).
+Error pages now read parameters only from the query string, so an unreadable request body cannot mask the original error. Generators can read every value of a repeated parameter. When several generators set the same response header with different capitalization, the last name and value win.
 
-Make the startup and shutdown report consistent and easier to scan: one status line per section, warnings distinguished from errors, a final line with the outcome and problem count, and `quiet`, `normal` and `verbose` levels selected with `berlioz.console`. The Config section reports settings that differ from their defaults and warns about relaxed security settings. Overlays are listed by name; legacy overlays, unpacked from `WEB-INF/overlays/`, are deprecated and reported as warnings ([theme 21](docs/design/21-startup-console.md)).
-
-### 0.14.9: Error Page, Parameter And Logging Fixes
-
-Keep the status of the original error when the body of the failed request cannot be read. On Jetty 12, the error page of a `POST` sent with `Expect: 100-continue` can answer `500`, and that of a form over the container's size limit `400`. While an error is rendered, Berlioz will expose only the query string parameters and no longer read the request body.
-
-Return every value of a repeated parameter from `Request.parameterValues`, as documented, instead of only the first. `getParameter` still returns the first value, and URI variables and parameters configured on a generator still take precedence.
-
-Report the built-in JSON writer at `INFO`, like the other JSON providers, instead of warning that no JSON library was found: it is a supported choice, not a problem to fix.
-
-Log file paths relative to `[webinf]` or `[appdata]`, as the startup report does, and to `[webroot]` for files elsewhere in the web application, such as bundled scripts and styles. Files outside these folders, exception stack traces and the `Root` line of the startup report keep full paths.
+Log messages use application-relative paths where possible. The built-in JSON writer is reported at `INFO` and XML file parsing at `DEBUG`. See the [upgrade guide](docs/upgrading.md#upgrading-to-0149) for changes to filters, generators and log monitoring.
 
 ### 0.14.x: Configuration Requirements And Validation
 

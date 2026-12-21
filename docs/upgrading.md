@@ -6,7 +6,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes. Wi
 
 ## Planned removals in 1.0
 
-These are deprecated in 0.14 and will be removed in 1.0. Each logs a warning when used.
+These features are deprecated in 0.14 and scheduled for removal in 1.0. Check startup logs and compiler warnings for uses in your application.
 
 | Deprecated | Since | Replacement |
 |---|---|---|
@@ -24,9 +24,14 @@ These are deprecated in 0.14 and will be removed in 1.0. Each logs a warning whe
 | `HttpLocation.toBaseURL(HttpServletRequest)` | 0.14.7 | `HttpRequests.baseURL(HttpServletRequest)`, or a path such as `/next` for a same-origin redirect |
 | Legacy overlays (archives in `WEB-INF/overlays/` unpacked at startup) | 0.14.8 | [Overlays](guide/overlays.md): ordinary JAR dependencies |
 | `berlioz.console=legacy` (0.14.7 startup console text; prints no warning, so that the text is unchanged) | 0.14.8 | The new format, at `quiet`, `normal` or `verbose` |
+| `HttpHeaders.CONTENT_MD5` | 0.14.9 | `Content-Digest` or `Repr-Digest` as appropriate (RFC 9530) |
+| `HttpHeaders.PRAGMA` | 0.14.9 | `Cache-Control` for cache directives |
+| `HttpHeaders.WARNING` | 0.14.9 | Remove uses of the obsolete `Warning` field |
 
 ## Upgrading to 0.14.9
 
+- Header names are case-insensitive in `Response` and `HttpException`. If generators set both `X-Trace` and `x-trace`, only the last spelling and value remain. For bulk updates with conflicting names, the last entry in map iteration order wins.
+- Tests using `MockContentRequest` now see `null` for an empty scalar parameter. Use `parameterValues` to distinguish an empty value from a missing parameter.
 - `Request.parameterValues` returns every value of a repeated parameter, such as `["1", "2"]` for `?task=1&task=2`; it returned only the first. Check that generators calling it, or the deprecated `getParameterValues`, handle several values: use `getParameter` for a parameter that has only one. A generator that validates the value of `getParameter` and then uses `parameterValues` must validate every value, as a client can add others. Stylesheets that use the output of `GetParameters` may find several `parameter` elements with the same name.
 - Error pages only have access to the parameters of the query string, not to the fields of a submitted form. This applies to services, stylesheets (`http-parameters`, `xsl-` parameters) and the legacy error format, whenever Berlioz renders an error. If an error page needs a submitted value, copy it to a request attribute before sending the error.
 - A filter that removes or sanitizes parameters must apply the same changes to the value returned by `getQueryString()` and to the `javax.servlet.forward.query_string` attribute when present. Otherwise, a forwarded request can restore a value the filter removed. Error pages ignore changes made only in `getParameter`, `getParameterMap` and similar methods. See [error handling](guide/error-handling.md).

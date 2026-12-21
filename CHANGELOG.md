@@ -6,6 +6,13 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ## [Unreleased]
 
+## [0.14.9] — 2026-12-21
+
+Error pages preserve the original status when the request body cannot be read.
+Generators receive all values of repeated parameters, and response headers
+are matched case-insensitively. See the [upgrade guide](docs/upgrading.md#upgrading-to-0149)
+for changes to error pages, filters and logging.
+
 ### Added
 
 - `QueryBodyParameters.parseAll` returns every value of each parameter in the body of a `QUERY` request, as a `Map<String, List<String>>`. `parse` still returns only the first value of each.
@@ -387,7 +394,8 @@ Output-aware generators and the response model.
 
 For 0.13.0 and earlier, see the [release tags](https://github.com/pageseeder/berlioz/tags).
 
-[Unreleased]: https://github.com/pageseeder/berlioz/compare/v0.14.8...HEAD
+[Unreleased]: https://github.com/pageseeder/berlioz/compare/v0.14.9...HEAD
+[0.14.9]: https://github.com/pageseeder/berlioz/compare/v0.14.8...v0.14.9
 [0.14.8]: https://github.com/pageseeder/berlioz/compare/v0.14.7...v0.14.8
 [0.14.7]: https://github.com/pageseeder/berlioz/compare/v0.14.6...v0.14.7
 [0.14.6]: https://github.com/pageseeder/berlioz/compare/v0.14.5...v0.14.6
