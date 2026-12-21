@@ -9,6 +9,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 ### Added
 
 - `QueryBodyParameters.parseAll` returns every value of each parameter in the body of a `QUERY` request, as a `Map<String, List<String>>`. `parse` still returns only the first value of each.
+- `HttpHeaders` constants for common standard headers: `Accept-Patch`, `Authentication-Info`, `Content-Disposition`, `Content-Security-Policy`, `Content-Security-Policy-Report-Only`, `Cookie`, `Cross-Origin-Embedder-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Deprecation`, `Link`, `Origin`, `Permissions-Policy`, `Referrer-Policy`, `Sec-Fetch-Dest`, `Sec-Fetch-Mode`, `Sec-Fetch-Site`, `Set-Cookie`, `Strict-Transport-Security`, `Sunset`, `X-Content-Type-Options` and `X-Frame-Options`.
 - `FilePaths.forLog` returns the path of a file to write to the log, relative to `[webinf]`, `[appdata]` or `[webroot]` when the file is in one of these folders.
 
 ### Changed

@@ -37,6 +37,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.config.MovedLocationPattern;
 import org.pageseeder.berlioz.config.RelocationConfig;
+import org.pageseeder.berlioz.http.HttpHeaders;
 import org.pageseeder.berlioz.util.Redaction;
 import org.pageseeder.berlioz.util.SafeStrings;
 import org.slf4j.Logger;
@@ -193,7 +194,7 @@ public final class RelocationFilter implements Filter {
         // And relocate
         RequestDispatcher dispatcher = req.getRequestDispatcher(to);
         if (dispatcher != null) {
-          res.setHeader("Content-Location", to);
+          res.setHeader(HttpHeaders.CONTENT_LOCATION, to);
           dispatcher.forward(req, res);
           return;
         } else {

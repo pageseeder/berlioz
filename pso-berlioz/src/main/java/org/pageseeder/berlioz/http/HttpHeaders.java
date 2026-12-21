@@ -121,6 +121,25 @@ public final class HttpHeaders { // NO_UCD
   public static final String ACCEPT_LANGUAGE = "Accept-Language";
 
   /**
+   * 'Accept-Patch' response header.
+   *
+   * <p>The patch document formats the resource accepts with the {@code PATCH} method.</p>
+   *
+   * <p>ABNF:</p>
+   * <pre>{@code
+   *   Accept-Patch = 1#media-type
+   * }</pre>
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Accept-Patch: application/merge-patch+json, application/json-patch+json
+   * }</pre>
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc5789#section-3.1">RFC 5789 - 3.1 Accept-Patch</a>
+   * @since 0.14.9
+   */
+  public static final String ACCEPT_PATCH = "Accept-Patch";
+
+  /**
    * 'Accept-Ranges' response header.
    *
    * <p>ABNF:</p>
@@ -169,6 +188,21 @@ public final class HttpHeaders { // NO_UCD
    * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-10.2.1">RFC 9110 - 10.2.1 Allow</a>
    */
   public static final String ALLOW = "Allow";
+
+  /**
+   * 'Authentication-Info' response header.
+   *
+   * <p>Information about a successful authentication, defined by the authentication scheme.</p>
+   *
+   * <p>ABNF:</p>
+   * <pre>{@code
+   *   Authentication-Info = #auth-param
+   * }</pre>
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-11.6.3">RFC 9110 - 11.6.3 Authentication-Info</a>
+   * @since 0.14.9
+   */
+  public static final String AUTHENTICATION_INFO = "Authentication-Info";
 
   /**
    * 'Authorization' request header.
@@ -226,6 +260,29 @@ public final class HttpHeaders { // NO_UCD
    * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-7.6.1">RFC 9110 - 7.6.1 Connection</a>
    */
   public static final String CONNECTION = "Connection";
+
+  /**
+   * 'Content-Disposition' response header.
+   *
+   * <p>Whether the content is displayed {@code inline} or downloaded as an {@code attachment},
+   * and the name of the file to save it as.</p>
+   *
+   * <p>ABNF:</p>
+   * <pre>{@code
+   *   content-disposition = "Content-Disposition" ":" disposition-type *( ";" disposition-parm )
+   *   disposition-type    = "inline" | "attachment" | disp-ext-type
+   * }</pre>
+   * <p>Examples:</p>
+   * <pre>{@code
+   *   Content-Disposition: inline
+   *   Content-Disposition: attachment; filename="report.pdf"
+   *   Content-Disposition: attachment; filename="resume.pdf"; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf
+   * }</pre>
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc6266#section-4">RFC 6266 - 4 Header Field Definition</a>
+   * @since 0.14.9
+   */
+  public static final String CONTENT_DISPOSITION = "Content-Disposition";
 
   /**
    * 'Content-Encoding' representation header.
@@ -332,6 +389,40 @@ public final class HttpHeaders { // NO_UCD
   public static final String CONTENT_RANGE = "Content-Range";
 
   /**
+   * 'Content-Security-Policy' response header.
+   *
+   * <p>The policy restricting the resources a page may load and the actions it may perform, which
+   * mitigates cross-site scripting and clickjacking.</p>
+   *
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-rAnd0m'; frame-ancestors 'none'
+   * }</pre>
+   *
+   * @see org.pageseeder.berlioz.security.ContentSecurityPolicy
+   * @see <a href="https://www.w3.org/TR/CSP3/#csp-header">W3C - Content Security Policy Level 3 - Content-Security-Policy</a>
+   * @since 0.14.9
+   */
+  public static final String CONTENT_SECURITY_POLICY = "Content-Security-Policy";
+
+  /**
+   * 'Content-Security-Policy-Report-Only' response header.
+   *
+   * <p>A policy that is reported but not enforced, to test a policy before enforcing it with
+   * {@link #CONTENT_SECURITY_POLICY}.</p>
+   *
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Content-Security-Policy-Report-Only: default-src 'self'; report-to csp-endpoint
+   * }</pre>
+   *
+   * @see org.pageseeder.berlioz.security.ContentSecurityPolicy
+   * @see <a href="https://www.w3.org/TR/CSP3/#cspro-header">W3C - Content Security Policy Level 3 - Content-Security-Policy-Report-Only</a>
+   * @since 0.14.9
+   */
+  public static final String CONTENT_SECURITY_POLICY_REPORT_ONLY = "Content-Security-Policy-Report-Only";
+
+  /**
    * 'Content-Type' representation header.
    *
    * <p>ABNF:</p>
@@ -350,6 +441,79 @@ public final class HttpHeaders { // NO_UCD
   public static final String CONTENT_TYPE = "Content-Type";
 
   /**
+   * 'Cookie' request header.
+   *
+   * <p>The cookies the user agent stores for the request URI, as name-value pairs. Its value is
+   * sensitive and is redacted from logs and diagnostics.</p>
+   *
+   * <p>ABNF:</p>
+   * <pre>{@code
+   *   cookie-header = "Cookie:" OWS cookie-string OWS
+   *   cookie-string = cookie-pair *( ";" SP cookie-pair )
+   * }</pre>
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Cookie: SID=31d4d96e407aad42; lang=en-US
+   * }</pre>
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc6265#section-5.4">RFC 6265 - 5.4 The Cookie Header</a>
+   * @since 0.14.9
+   */
+  public static final String COOKIE = "Cookie";
+
+  /**
+   * 'Cross-Origin-Embedder-Policy' response header.
+   *
+   * <p>Whether the document may load cross-origin resources that do not explicitly grant it
+   * permission. With {@link #CROSS_ORIGIN_OPENER_POLICY}, it makes a document cross-origin isolated.</p>
+   *
+   * <p>Values: {@code unsafe-none} (default), {@code require-corp}, {@code credentialless}.</p>
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Cross-Origin-Embedder-Policy: require-corp
+   * }</pre>
+   *
+   * @see <a href="https://html.spec.whatwg.org/multipage/browsers.html#the-coep-headers">HTML Standard - The Cross-Origin-Embedder-Policy headers</a>
+   * @since 0.14.9
+   */
+  public static final String CROSS_ORIGIN_EMBEDDER_POLICY = "Cross-Origin-Embedder-Policy";
+
+  /**
+   * 'Cross-Origin-Opener-Policy' response header.
+   *
+   * <p>Whether the document shares its browsing context group with cross-origin documents that it
+   * opens or that open it.</p>
+   *
+   * <p>Values: {@code unsafe-none} (default), {@code same-origin-allow-popups}, {@code same-origin},
+   * {@code noopener-allow-popups}.</p>
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Cross-Origin-Opener-Policy: same-origin
+   * }</pre>
+   *
+   * @see <a href="https://html.spec.whatwg.org/multipage/browsers.html#the-coop-headers">HTML Standard - The Cross-Origin-Opener-Policy headers</a>
+   * @since 0.14.9
+   */
+  public static final String CROSS_ORIGIN_OPENER_POLICY = "Cross-Origin-Opener-Policy";
+
+  /**
+   * 'Cross-Origin-Resource-Policy' response header.
+   *
+   * <p>The origins allowed to load the resource with a {@code no-cors} request, such as an image
+   * or a script.</p>
+   *
+   * <p>Values: {@code same-origin}, {@code same-site}, {@code cross-origin}.</p>
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Cross-Origin-Resource-Policy: same-site
+   * }</pre>
+   *
+   * @see <a href="https://fetch.spec.whatwg.org/#cross-origin-resource-policy-header">Fetch Standard - Cross-Origin-Resource-Policy</a>
+   * @since 0.14.9
+   */
+  public static final String CROSS_ORIGIN_RESOURCE_POLICY = "Cross-Origin-Resource-Policy";
+
+  /**
    * 'Date' response header.
    *
    * <p>ABNF:</p>
@@ -364,6 +528,26 @@ public final class HttpHeaders { // NO_UCD
    * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-6.6.1">RFC 9110 - 6.6.1 Date</a>
    */
   public static final String DATE = "Date";
+
+  /**
+   * 'Deprecation' response header.
+   *
+   * <p>That the resource is deprecated, or will be from the given date, as a structured field date
+   * in seconds since the epoch. See {@link #SUNSET} for when it stops responding.</p>
+   *
+   * <p>ABNF:</p>
+   * <pre>{@code
+   *   Deprecation = sf-date
+   * }</pre>
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Deprecation: @1688169599
+   * }</pre>
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc9745#section-2">RFC 9745 - 2 The Deprecation HTTP Response Header Field</a>
+   * @since 0.14.9
+   */
+  public static final String DEPRECATION = "Deprecation";
 
   /**
    * 'ETag' response header.
@@ -573,6 +757,28 @@ public final class HttpHeaders { // NO_UCD
   public static final String LAST_MODIFIED = "Last-Modified";
 
   /**
+   * 'Link' response header.
+   *
+   * <p>Typed links from the resource to other resources, such as the pages of a collection or a
+   * stylesheet to preload.</p>
+   *
+   * <p>ABNF:</p>
+   * <pre>{@code
+   *   Link       = #link-value
+   *   link-value = "<" URI-Reference ">" *( OWS ";" OWS link-param )
+   * }</pre>
+   * <p>Examples:</p>
+   * <pre>{@code
+   *   Link: <https://example.com/articles?page=2>; rel="next"
+   *   Link: </style.css>; rel="preload"; as="style"
+   * }</pre>
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc8288#section-3">RFC 8288 - 3 Link Serialisation in HTTP Headers</a>
+   * @since 0.14.9
+   */
+  public static final String LINK = "Link";
+
+  /**
    * 'Location' response header.
    *
    * <p>The value may be a relative reference, resolved against the target URI of the request.</p>
@@ -607,6 +813,46 @@ public final class HttpHeaders { // NO_UCD
    * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-7.6.2">RFC 9110 - 7.6.2 Max-Forwards</a>
    */
   public static final String MAX_FORWARDS = "Max-Forwards";
+
+  /**
+   * 'Origin' request header.
+   *
+   * <p>The origin of the request: the scheme, host and port of the page that initiated it, or
+   * {@code null} when the origin is hidden. Browsers send it with cross-origin requests and with
+   * {@code POST} requests, so it helps protect against cross-site request forgery.</p>
+   *
+   * <p>ABNF:</p>
+   * <pre>{@code
+   *   origin              = "Origin:" OWS origin-list-or-null OWS
+   *   origin-list-or-null = %x6E %x75 %x6C %x6C / origin-list
+   * }</pre>
+   * <p>Examples:</p>
+   * <pre>{@code
+   *   Origin: https://example.com
+   *   Origin: null
+   * }</pre>
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc6454#section-7">RFC 6454 - 7 The HTTP Origin Header Field</a>
+   * @see <a href="https://fetch.spec.whatwg.org/#origin-header">Fetch Standard - Origin header</a>
+   * @since 0.14.9
+   */
+  public static final String ORIGIN = "Origin";
+
+  /**
+   * 'Permissions-Policy' response header.
+   *
+   * <p>The browser features, such as the camera or geolocation, that the document and the frames
+   * it embeds may use, as a structured field dictionary.</p>
+   *
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Permissions-Policy: geolocation=(), camera=(), fullscreen=(self)
+   * }</pre>
+   *
+   * @see <a href="https://www.w3.org/TR/permissions-policy/#permissions-policy-http-header-field">W3C - Permissions Policy - The Permissions-Policy HTTP Header Field</a>
+   * @since 0.14.9
+   */
+  public static final String PERMISSIONS_POLICY = "Permissions-Policy";
 
   /**
    * 'Pragma' request header.
@@ -700,6 +946,25 @@ public final class HttpHeaders { // NO_UCD
   public static final String REFERER = "Referer";
 
   /**
+   * 'Referrer-Policy' response header.
+   *
+   * <p>How much of the URL of the document the browser sends in the {@link #REFERER} header of the
+   * requests it makes.</p>
+   *
+   * <p>Values: {@code no-referrer}, {@code no-referrer-when-downgrade}, {@code same-origin},
+   * {@code origin}, {@code strict-origin}, {@code origin-when-cross-origin},
+   * {@code strict-origin-when-cross-origin} (browser default), {@code unsafe-url}.</p>
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Referrer-Policy: strict-origin-when-cross-origin
+   * }</pre>
+   *
+   * @see <a href="https://www.w3.org/TR/referrer-policy/#referrer-policy-header">W3C - Referrer Policy - Referrer-Policy header</a>
+   * @since 0.14.9
+   */
+  public static final String REFERRER_POLICY = "Referrer-Policy";
+
+  /**
    * 'Retry-After' response header.
    *
    * <p>ABNF:</p>
@@ -716,6 +981,58 @@ public final class HttpHeaders { // NO_UCD
    * @see <a href="https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3">RFC 9110 - 10.2.3 Retry-After</a>
    */
   public static final String RETRY_AFTER = "Retry-After";
+
+  /**
+   * 'Sec-Fetch-Dest' request header.
+   *
+   * <p>How the response will be used, such as a {@code document}, an {@code image} or a
+   * {@code script}. Browsers set it on every request and scripts cannot change it, but any other client can send any
+   * value: use it to reject unexpected requests, never to grant access.</p>
+   *
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Sec-Fetch-Dest: document
+   * }</pre>
+   *
+   * @see <a href="https://www.w3.org/TR/fetch-metadata/#sec-fetch-dest-header">W3C - Fetch Metadata Request Headers - Sec-Fetch-Dest</a>
+   * @since 0.14.9
+   */
+  public static final String SEC_FETCH_DEST = "Sec-Fetch-Dest";
+
+  /**
+   * 'Sec-Fetch-Mode' request header.
+   *
+   * <p>The mode of the request: {@code cors}, {@code navigate}, {@code no-cors},
+   * {@code same-origin} or {@code websocket}. Browsers set it on every request and scripts cannot change it, but any other client can send any
+   * value: use it to reject unexpected requests, never to grant access.</p>
+   *
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Sec-Fetch-Mode: navigate
+   * }</pre>
+   *
+   * @see <a href="https://www.w3.org/TR/fetch-metadata/#sec-fetch-mode-header">W3C - Fetch Metadata Request Headers - Sec-Fetch-Mode</a>
+   * @since 0.14.9
+   */
+  public static final String SEC_FETCH_MODE = "Sec-Fetch-Mode";
+
+  /**
+   * 'Sec-Fetch-Site' request header.
+   *
+   * <p>The relationship between the origin of the request and the target: {@code same-origin},
+   * {@code same-site}, {@code cross-site}, or {@code none} when the user initiated it, for
+   * example by typing the URL. Browsers set it on every request and scripts cannot change it, but any other client can send any
+   * value: use it to reject unexpected requests, never to grant access.</p>
+   *
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Sec-Fetch-Site: same-origin
+   * }</pre>
+   *
+   * @see <a href="https://www.w3.org/TR/fetch-metadata/#sec-fetch-site-header">W3C - Fetch Metadata Request Headers - Sec-Fetch-Site</a>
+   * @since 0.14.9
+   */
+  public static final String SEC_FETCH_SITE = "Sec-Fetch-Site";
 
   /**
    * 'Server' response header.
@@ -739,6 +1056,68 @@ public final class HttpHeaders { // NO_UCD
    * @see <a href="https://www.w3.org/TR/server-timing/">W3 Server-Timing</a>
    */
   public static final String SERVER_TIMING = "Server-Timing";
+
+  /**
+   * 'Set-Cookie' response header.
+   *
+   * <p>A cookie for the user agent to store. A response may contain several {@code Set-Cookie}
+   * headers, which must not be combined into one. Its value is sensitive and is redacted from logs
+   * and diagnostics.</p>
+   *
+   * <p>ABNF:</p>
+   * <pre>{@code
+   *   set-cookie-header = "Set-Cookie:" SP set-cookie-string
+   *   set-cookie-string = cookie-pair *( ";" SP cookie-av )
+   * }</pre>
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Set-Cookie: SID=31d4d96e407aad42; Path=/; Secure; HttpOnly
+   * }</pre>
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc6265#section-4.1">RFC 6265 - 4.1 Set-Cookie</a>
+   * @since 0.14.9
+   */
+  public static final String SET_COOKIE = "Set-Cookie";
+
+  /**
+   * 'Strict-Transport-Security' response header.
+   *
+   * <p>That the browser must only connect to the host over HTTPS, for {@code max-age} seconds.
+   * Browsers ignore it on responses sent over HTTP.</p>
+   *
+   * <p>ABNF:</p>
+   * <pre>{@code
+   *   Strict-Transport-Security = "Strict-Transport-Security" ":" [ directive ] *( ";" [ directive ] )
+   *   directive                 = directive-name [ "=" directive-value ]
+   * }</pre>
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Strict-Transport-Security: max-age=31536000; includeSubDomains
+   * }</pre>
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc6797#section-6.1">RFC 6797 - 6.1 Strict-Transport-Security HTTP Response Header Field</a>
+   * @since 0.14.9
+   */
+  public static final String STRICT_TRANSPORT_SECURITY = "Strict-Transport-Security";
+
+  /**
+   * 'Sunset' response header.
+   *
+   * <p>When the resource is expected to stop responding. See {@link #DEPRECATION}.</p>
+   *
+   * <p>ABNF:</p>
+   * <pre>{@code
+   *   Sunset = HTTP-date
+   * }</pre>
+   * <p>Example:</p>
+   * <pre>{@code
+   *   Sunset: Thu, 31 Dec 2026 23:59:59 GMT
+   * }</pre>
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc8594#section-3">RFC 8594 - 3 The Sunset HTTP Response Header Field</a>
+   * @since 0.14.9
+   */
+  public static final String SUNSET = "Sunset";
 
   /**
    * 'TE' request header.
@@ -896,17 +1275,38 @@ public final class HttpHeaders { // NO_UCD
   public static final String WWW_AUTHENTICATE = "WWW-Authenticate";
 
   /**
-   * 'X-Forwarded-By' request header (HTTP reverse proxy, non-standard, rarely used).
+   * 'X-Content-Type-Options' response header.
    *
-   * <p>The address of the proxy interface that received the request. It is the de facto
-   * counterpart of the {@code by} parameter of the standard {@link #FORWARDED} header.</p>
+   * <p>With {@code nosniff}, the browser uses the {@link #CONTENT_TYPE} of the response instead of
+   * guessing it from the content, and blocks scripts and stylesheets with the wrong type.</p>
+   *
+   * <p>Example:</p>
+   * <pre>{@code
+   *   X-Content-Type-Options: nosniff
+   * }</pre>
+   *
+   * @see <a href="https://fetch.spec.whatwg.org/#x-content-type-options-header">Fetch Standard - X-Content-Type-Options</a>
+   * @since 0.14.9
+   */
+  public static final String X_CONTENT_TYPE_OPTIONS = "X-Content-Type-Options";
+
+  /**
+   * 'X-Forwarded-By' request header (HTTP reverse proxy, non-standard).
+   *
+   * <p>Common reverse proxies and load balancers do not send this header. It is mostly set by
+   * Tomcat's {@code RemoteIpValve} and {@code RemoteIpFilter}: after processing
+   * {@code X-Forwarded-For}, they list the trusted proxies the request went through in this header,
+   * the default name of their {@code proxiesHeader} setting.</p>
    *
    * <p>Example:</p>
    * <pre>
-   *   X-Forwarded-By: 203.0.113.43
-   *   X-Forwarded-By: 203.0.113.43:8080
+   *   X-Forwarded-By: 192.0.2.10, 192.0.2.11
    * </pre>
    *
+   * <p>The standard {@link #FORWARDED} header has a related {@code by} parameter, which identifies
+   * the interface of the proxy that received the request.</p>
+   *
+   * @see <a href="https://tomcat.apache.org/tomcat-9.0-doc/config/valve.html#Remote_IP_Valve">Tomcat - Remote IP Valve</a>
    * @see <a href="https://www.rfc-editor.org/rfc/rfc7239#section-5.1">RFC 7239 - 5.1 Forwarded By</a>
    */
   public static final String X_FORWARDED_BY = "X-Forwarded-By";
@@ -986,6 +1386,25 @@ public final class HttpHeaders { // NO_UCD
    * @see <a href="https://www.rfc-editor.org/rfc/rfc7239#section-5.4">RFC 7239 - 5.4 Forwarded Proto</a>
    */
   public static final String X_FORWARDED_PROTO = "X-Forwarded-Proto";
+
+  /**
+   * 'X-Frame-Options' response header.
+   *
+   * <p>Whether the document may be displayed in a frame, to protect against clickjacking. The
+   * {@code frame-ancestors} directive of {@link #CONTENT_SECURITY_POLICY} supersedes it; it is still
+   * sent for browsers that do not support that directive.</p>
+   *
+   * <p>Values: {@code DENY}, {@code SAMEORIGIN}.</p>
+   * <p>Example:</p>
+   * <pre>{@code
+   *   X-Frame-Options: DENY
+   * }</pre>
+   *
+   * @see <a href="https://www.rfc-editor.org/rfc/rfc7034#section-2">RFC 7034 - 2 X-Frame-Options Header</a>
+   * @see <a href="https://html.spec.whatwg.org/multipage/document-lifecycle.html#the-x-frame-options-header">HTML Standard - The X-Frame-Options header</a>
+   * @since 0.14.9
+   */
+  public static final String X_FRAME_OPTIONS = "X-Frame-Options";
 
   /**
    * 'X-Real-IP' request header (HTTP reverse proxy, non-standard).

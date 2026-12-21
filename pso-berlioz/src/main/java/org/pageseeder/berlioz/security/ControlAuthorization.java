@@ -21,6 +21,7 @@ import javax.servlet.http.HttpServletRequest;
 
 import org.pageseeder.berlioz.BerliozOption;
 import org.pageseeder.berlioz.GlobalSettings;
+import org.pageseeder.berlioz.http.HttpHeaders;
 
 /**
  * Determines whether a request is authorized to invoke Berlioz control parameters (e.g.
@@ -104,7 +105,7 @@ public final class ControlAuthorization {
     // by a bare "Authorization: Berlioz " header, reopening the exact bug being fixed.
     if (controlKey.isEmpty()) return false;
     // NB: use equals (not endsWith) to prevent a suffix like "Berlioz xyzSECRET" from matching "SECRET"
-    Enumeration<String> headers = req.getHeaders("Authorization");
+    Enumeration<String> headers = req.getHeaders(HttpHeaders.AUTHORIZATION);
     while (headers.hasMoreElements()) {
       if (headers.nextElement().equals("Berlioz " + controlKey)) return true;
     }

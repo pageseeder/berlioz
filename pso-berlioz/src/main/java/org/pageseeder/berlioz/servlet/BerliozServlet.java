@@ -719,7 +719,7 @@ public final class BerliozServlet extends HttpServlet {
       }
       res.reset();
       res.setStatus(status.code());
-      res.setHeader("Location", res.encodeRedirectURL(url));
+      res.setHeader(HttpHeaders.LOCATION, res.encodeRedirectURL(url));
     } else {
       LOGGER.warn("Blocked unsafe redirect URL: {}", SafeStrings.urlForLog(url)); // NOSONAR warn is normally enabled
       routeError(req, res, HttpServletResponse.SC_BAD_REQUEST, "Invalid redirect URL", null);

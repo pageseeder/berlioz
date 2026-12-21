@@ -455,7 +455,7 @@ public final class ErrorHandlerServlet extends HttpServlet {
     res.setContentType("text/plain;charset=UTF-8");
     ServletOutputStream out = res.getOutputStream();
     out.close();
-    res.setIntHeader("Content-Length", 0);
+    res.setIntHeader(HttpHeaders.CONTENT_LENGTH, 0);
     res.flushBuffer();
   }
 

@@ -33,6 +33,7 @@ import org.pageseeder.berlioz.content.MatchingService;
 import org.pageseeder.berlioz.content.Parameter;
 import org.pageseeder.berlioz.content.Response;
 import org.pageseeder.berlioz.content.Service;
+import org.pageseeder.berlioz.http.HttpHeaders;
 import org.pageseeder.berlioz.http.ServerTimingHeader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,17 +74,17 @@ final class GeneratorDispatch {
   static {
     TreeSet<String> s = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
     Collections.addAll(s,
-        "Location",           // use Response.redirect()
-        "ETag",               // use Cacheable interface
-        "Last-Modified",      // framework caching concern
-        "Cache-Control",      // service-level cache="" attribute
-        "Expires",            // framework caching concern
-        "Vary",               // framework content-negotiation concern
-        "Set-Cookie",         // security layer, not generator scope
-        "Content-Encoding",   // compression layer (BerliozOption.HTTP_COMPRESSION)
-        "Transfer-Encoding",  // container concern
-        "Server",             // container concern
-        "Date"                // container concern
+        HttpHeaders.LOCATION,           // use Response.redirect()
+        HttpHeaders.ETAG,               // use Cacheable interface
+        HttpHeaders.LAST_MODIFIED,      // framework caching concern
+        HttpHeaders.CACHE_CONTROL,      // service-level cache="" attribute
+        HttpHeaders.EXPIRES,            // framework caching concern
+        HttpHeaders.VARY,               // framework content-negotiation concern
+        HttpHeaders.SET_COOKIE,         // security layer, not generator scope
+        HttpHeaders.CONTENT_ENCODING,   // compression layer (BerliozOption.HTTP_COMPRESSION)
+        HttpHeaders.TRANSFER_ENCODING,  // container concern
+        HttpHeaders.SERVER,             // container concern
+        HttpHeaders.DATE                // container concern
     );
     FRAMEWORK_HEADERS = Collections.unmodifiableSet(s);
   }
