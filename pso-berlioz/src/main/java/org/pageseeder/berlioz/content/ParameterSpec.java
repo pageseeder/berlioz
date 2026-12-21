@@ -32,7 +32,7 @@ import org.pageseeder.berlioz.Beta;
  * // Defined once, shared across generators
  * interface AppParameters {
  *   ParameterSpec<Integer> PAGE   = ParameterSpec.of("page",   b -> b.asInt().clamp(1, 10000).defaultValue(1));
- *   ParameterSpec<Status>  STATUS = ParameterSpec.of("status", b -> b.asEnum(Status.class).orDefault(Status.ACTIVE));
+ *   ParameterSpec<Status>  STATUS = ParameterSpec.of("status", b -> b.asEnum(Status.class).optional(Status.ACTIVE));
  * }
  *
  * // Used in any generator
@@ -40,9 +40,10 @@ import org.pageseeder.berlioz.Beta;
  * Status status = req.parameter(AppParameters.STATUS);
  * }</pre>
  *
- * <p>The resolver lambda must include a terminal call ({@code .defaultValue()},
- * {@code .required()}, {@code .orDefault()}, or {@code .nullable()}) so that
- * {@link Request#parameter(ParameterSpec)} returns {@code T} directly.
+ * <p>End the resolver with a terminal method so {@link Request#parameter(ParameterSpec)}
+ * returns the resolved value. In the example, {@code defaultValue(1)} handles both missing
+ * and malformed page numbers. {@code optional(Status.ACTIVE)} defaults only a missing status
+ * and rejects an invalid one. See {@link TypedParameter} for all terminal methods.
  *
  * @param <T> the resolved type returned by this spec
  *
@@ -68,7 +69,7 @@ public final class ParameterSpec<T> {
    * @param <T>      the resolved type
    * @param name     the HTTP parameter name
    * @param resolver a function from {@link ParameterBuilder} to {@code T}; must call a terminal
-   *                 method ({@code .defaultValue()}, {@code .required()}, etc.)
+   *                 method such as {@code required()}, {@code optional()} or {@code defaultValue(def)}
    * @return the spec
    */
   public static <T> ParameterSpec<T> of(String name, Function<ParameterBuilder, T> resolver) {
