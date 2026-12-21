@@ -250,10 +250,11 @@ final class ResponseTest {
 
   @Test
   void testHeader_nullNameOrValueThrowsWithMessage() {
+    Response ok = Response.ok();
     NullPointerException name = Assertions.assertThrows(NullPointerException.class,
-        () -> Response.ok().header(null, "v"));
+        () -> ok.header(null, "v"));
     NullPointerException value = Assertions.assertThrows(NullPointerException.class,
-        () -> Response.ok().header("X-Test", null));
+        () -> ok.header("X-Test", null));
 
     Assertions.assertEquals("name", name.getMessage());
     Assertions.assertEquals("value", value.getMessage());
