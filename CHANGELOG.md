@@ -12,6 +12,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 - `@Beta` is retained at runtime, so that administration tools can detect beta generators through reflection. Classes compiled against earlier versions must be recompiled for their own `@Beta` annotations to be visible.
 - `OutputWritable`, `HttpResponses.allow`, `StylesheetLocation.select` and `StylesheetLocation.countClasspathCopies` are no longer beta APIs. Their behavior is unchanged.
 - `Request`, `ParameterBuilder`, `TypedParameter`, `ParameterSpec`, `HttpException`, `InvalidParameterException` and `UpstreamException` are no longer beta APIs.
+- `ProblemExtension` and `ServiceStatusRule`, including `CodeRule` and `SelectType`, are no longer beta APIs. `ServiceStatusRule.Origin` remains beta.
 - `ParameterSpec` and `Request.parameter(ParameterSpec)` accept a nullable type, such as `ParameterSpec<@Nullable LocalDate>`, for specs that end with `optional()`. This only affects null analysis.
 - A custom parser passed to `ParameterBuilder.as` rejects a value by returning `null`, as it does by throwing an exception. The parameter was treated as absent, so `optional()` ignored the invalid value and `required()` reported that the parameter was missing. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
 - `HttpException.getHttpCode()` is now final. Subclasses that override it must pass the status to the superclass constructor, remove the override and recompile. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).

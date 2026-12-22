@@ -28,10 +28,10 @@ import org.pageseeder.berlioz.Beta;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.5
+ * @version 0.14.10
  * @since 0.8
  */
-@Beta public final class ServiceStatusRule {
+public final class ServiceStatusRule {
 
   /**
    * The "name:" selector prefix
@@ -46,7 +46,6 @@ import org.pageseeder.berlioz.Beta;
   /**
    * How the status code is determined.
    */
-  @Beta
   public enum CodeRule {
 
     /** The first selected generator. */
@@ -55,14 +54,13 @@ import org.pageseeder.berlioz.Beta;
     /** The highest code by a selected generator. */
     HIGHEST,
 
-    /** The highest code by a selected generator. */
+    /** The lowest code by a selected generator. */
     LOWEST
   }
 
   /**
    * How the generator should be selected.
    */
-  @Beta
   public enum SelectType {
 
     /** By target. */

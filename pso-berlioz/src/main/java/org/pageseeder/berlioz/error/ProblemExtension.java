@@ -15,7 +15,6 @@
  */
 package org.pageseeder.berlioz.error;
 
-import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.json.JsonWritable;
 import org.pageseeder.berlioz.json.JsonWriter;
 import org.pageseeder.berlioz.output.JsonOutputAdapter;
@@ -36,10 +35,9 @@ import org.pageseeder.berlioz.xml.XmlWriter;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.5
+ * @version 0.13.10
  * @since 0.13.5
  */
-@Beta
 public interface ProblemExtension extends XmlWritable, JsonWritable, OutputWritable {
 
   /**
