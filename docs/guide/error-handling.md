@@ -114,9 +114,12 @@ For **non-direct services**, the problem is serialised as an inline `<problem>` 
 
 For **direct services** (single generator, no envelope), the problem becomes the entire response document. Content type is `application/problem+xml`.
 
-If `ERROR_GENERATOR_CATCH=false`, the output of the service is discarded and the framework calls `routeError()` instead, for every exception. The problem of an `HttpException` is the one in the table above.
+Berlioz forwards permitted response headers set on an `HttpException` via `.header(name, value)`, such as `Retry-After` (see [§4](#4-generator-level-exception-api)).
 
-Response headers set on an `HttpException` via `.header(name, value)` (e.g. `Retry-After`) are carried through onto the actual HTTP response — see [§4](#4-generator-level-exception-api).
+When `berlioz.errors.generator-catch=false`, Berlioz discards the service output and calls `routeError()`. The service's status rules determine the HTTP status.
+
+- If only one generator fails with an `HttpException`, Berlioz returns the problem described in the table above when its status matches the response status. Otherwise, it returns a generic problem.
+- If several generators throw exceptions, Berlioz returns a generic problem for the combined failure. The response omits the individual problems and any headers set on those exceptions.
 
 ### 3.2 Framework-Level Errors (Outside the Pipeline)
 

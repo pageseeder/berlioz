@@ -201,6 +201,10 @@ public abstract class HttpException extends RuntimeException {
    * status of the response. If the status differs, or if this method returns {@code null}, Berlioz
    * logs a warning and uses the problem of the default implementation instead.
    *
+   * <p>Berlioz may call this method more than once while handling the same exception.
+   * Implementations should be inexpensive, have no side effects and return equivalent problems
+   * on each call. Capture values such as an incident ID when constructing the exception.
+   *
    * <p>Do not add an {@code exception} extension here — the framework appends diagnostic detail
    * (class name, message, stack trace) automatically based on {@code berlioz.errors.detail}.
    *
