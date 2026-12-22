@@ -10,7 +10,10 @@ import org.junit.jupiter.api.io.TempDir;
 import org.pageseeder.berlioz.BerliozErrorID;
 import org.pageseeder.berlioz.BerliozOption;
 import org.pageseeder.berlioz.GlobalSettings;
+import org.pageseeder.berlioz.error.DetailLevel;
 import org.pageseeder.berlioz.error.HttpException;
+import org.pageseeder.berlioz.error.ProblemDetails;
+import org.pageseeder.berlioz.error.Problems;
 import org.pageseeder.berlioz.http.HttpHeaders;
 import org.pageseeder.berlioz.util.CollectedError;
 import org.pageseeder.berlioz.util.CompoundBerliozException;
@@ -224,6 +227,44 @@ class ErrorHandlerServletTest {
     assertFalse(ErrorHandlerServlet.BERLIOZ_ERROR_ID.isEmpty());
   }
 
+  // Problem defined by the triggering HttpException
+
+  @Test
+  void toHttpProblem_wrappedHttpException_usesItsProblem() {
+    HttpException signal = HttpException.of(ProblemDetails.of(429).type("urn:example:quota").title("Quota").detail("Daily limit"));
+    ProblemDetails problem = ErrorHandlerServlet.toHttpProblem(429, "Generic", null,
+        new RuntimeException("wrapped", signal), DetailLevel.MINIMAL);
+    assertEquals(signal.toProblem().toJson(), problem.toJson());
+  }
+
+  @Test
+  void toHttpProblem_differentStatus_usesGenericProblem() {
+    HttpException signal = new HttpException("service busy", 503) {};
+    ProblemDetails problem = ErrorHandlerServlet.toHttpProblem(500, "Generic", null,
+        new RuntimeException("wrapped", signal), DetailLevel.MINIMAL);
+    assertEquals(Problems.forHttpError(500, "Generic").toJson(), problem.toJson());
+  }
+
+  @Test
+  void toHttpProblem_problemContradictsException_usesGenericProblem() {
+    HttpException signal = new HttpException("service busy", 503) {
+      @Override
+      public ProblemDetails toProblem() {
+        return ProblemDetails.of(200).title("Contradiction");
+      }
+    };
+    ProblemDetails problem = ErrorHandlerServlet.toHttpProblem(503, "Generic", null, signal, DetailLevel.MINIMAL);
+    assertEquals(Problems.forHttpError(503, "Generic").toJson(), problem.toJson());
+  }
+
+  @Test
+  void toHttpProblem_standardLevel_keepsExceptionDetailOfTheWholeChain() {
+    HttpException signal = new HttpException("service busy", 503) {};
+    ProblemDetails problem = ErrorHandlerServlet.toHttpProblem(503, "Generic", null,
+        new RuntimeException("wrapped", signal), DetailLevel.STANDARD);
+    assertTrue(problem.toJson().contains("\"class\":\"java.lang.RuntimeException\""), problem.toJson());
+  }
+
   // Retry-After (and other) headers carried by the triggering HttpException
 
   @Test
@@ -295,6 +336,28 @@ class ErrorHandlerServletTest {
         () -> assertEquals(Integer.toString(res.content().getBytes(StandardCharsets.UTF_8).length),
             res.header(HttpHeaders.CONTENT_LENGTH)),
         () -> assertNotEquals("0", res.header(HttpHeaders.DATE))
+    );
+  }
+
+  @Test
+  void handle_httpExceptionWithFrameworkHeaders_dropsThem() throws Exception {
+    HttpException signal = new HttpException("service busy", 503) {}
+        .header("location", "https://example.org/")
+        .header("Set-Cookie", "a=b")
+        .header("Retry-After", "30");
+    HttpServletRequest req = ServletTestSupport.request().uri("/test.xml")
+        .attribute(RequestDispatcher.ERROR_STATUS_CODE, 503)
+        .attribute(RequestDispatcher.ERROR_MESSAGE, "Service busy")
+        .attribute(RequestDispatcher.ERROR_EXCEPTION, new RuntimeException("wrapped", signal))
+        .build();
+    ServletTestSupport.ResponseRecorder res = ServletTestSupport.response();
+
+    new ErrorHandlerServlet().handle(req, res.build());
+
+    assertAll(
+        () -> assertNull(res.header("location")),
+        () -> assertNull(res.header("Set-Cookie")),
+        () -> assertEquals("30", res.header("Retry-After"))
     );
   }
 

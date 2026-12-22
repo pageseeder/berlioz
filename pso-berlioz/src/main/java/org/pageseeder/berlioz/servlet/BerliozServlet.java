@@ -43,7 +43,6 @@ import org.pageseeder.berlioz.content.ContentStatus;
 import org.pageseeder.berlioz.content.MatchingService;
 import org.pageseeder.berlioz.error.DetailLevel;
 import org.pageseeder.berlioz.error.HttpException;
-import org.pageseeder.berlioz.error.Problems;
 import org.pageseeder.berlioz.error.ProblemDetails;
 import org.pageseeder.berlioz.content.ServiceLoader;
 import org.pageseeder.berlioz.content.ServiceRegistry;
@@ -106,7 +105,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.9
+ * @version 0.14.10
  * @since 0.7
  */
 public final class BerliozServlet extends HttpServlet {
@@ -944,9 +943,9 @@ public final class BerliozServlet extends HttpServlet {
     // escape hatch (which only restores the legacy XML/HTML output) does not apply to JSON.
     if (error == null && Json.isJsonMediaType(getBerliozConfig().getMediaType())) {
       DetailLevel level = DetailLevel.parse(GlobalSettings.get(BerliozOption.ERROR_DETAIL));
-      ProblemDetails problem = Problems.forHttpError(code, message, extractErrorId(req, ex), ex, level);
+      ProblemDetails problem = ErrorHandlerServlet.toHttpProblem(code, message, extractErrorId(req, ex), ex, level);
       logError(req, code, message, ex, "Berlioz sending problem JSON {} [{}]");
-      writeProblemJson(res, problem, HttpException.headersIn(ex));
+      writeProblemJson(res, problem, GeneratorDispatch.errorHeaders(ex));
       return;
     }
 

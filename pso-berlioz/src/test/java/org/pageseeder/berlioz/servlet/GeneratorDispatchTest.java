@@ -34,6 +34,7 @@ class GeneratorDispatchTest {
     assertTrue(GeneratorDispatch.FRAMEWORK_HEADERS.contains("Cache-Control"));
     assertTrue(GeneratorDispatch.FRAMEWORK_HEADERS.contains("Set-Cookie"));
     assertTrue(GeneratorDispatch.FRAMEWORK_HEADERS.contains("Date"));
+    assertTrue(GeneratorDispatch.FRAMEWORK_HEADERS.contains("Content-Length"));
   }
 
   @Test

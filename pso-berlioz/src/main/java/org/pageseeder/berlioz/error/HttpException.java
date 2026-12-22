@@ -146,9 +146,9 @@ public abstract class HttpException extends RuntimeException {
    * this is where transport-level metadata belongs.
    *
    * <p>Names are compared case-insensitively and the last value wins. Only
-   * headers this exception genuinely owns belong here — headers managed by the framework
-   * ({@code Content-Type}, {@code Content-Length}, {@code Date}, {@code Cache-Control}) are set
-   * by the servlet layer and should not be set here.</p>
+   * headers this exception genuinely owns belong here — headers managed by the framework, such as
+   * {@code Location}, {@code Set-Cookie}, {@code Content-Length} or {@code Cache-Control}, are
+   * ignored, and {@code Content-Type} is replaced by the servlet layer.</p>
    *
    * <p>Each call replaces the field with a new immutable snapshot rather than mutating a shared
    * collection in place — this exception is a request-scoped signal, not a value type, but a

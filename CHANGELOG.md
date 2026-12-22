@@ -14,9 +14,12 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 - `Request`, `ParameterBuilder`, `TypedParameter`, `ParameterSpec` and `InvalidParameterException` are no longer beta APIs.
 - `ParameterSpec` and `Request.parameter(ParameterSpec)` accept a nullable type, such as `ParameterSpec<@Nullable LocalDate>`, for specs that end with `optional()`. This only affects null analysis.
 - A custom parser passed to `ParameterBuilder.as` rejects a value by returning `null`, as it does by throwing an exception. The parameter was treated as absent, so `optional()` ignored the invalid value and `required()` reported that the parameter was missing. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
+- When Berlioz renders the error of an `HttpException` as Problem Details outside the service, as it does with `berlioz.errors.generator-catch=false`, it uses the type, title, detail and extensions defined by the exception. The title was that of the status code, the detail was "The service failed because of errors thrown by generators", and a custom type was replaced by `urn:berlioz:problem:http-signal`. The status and the error page used are unchanged. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
 
 ### Fixed
 
+- The headers of an `HttpException` that are managed by the framework, such as `Location` and `Set-Cookie`, are ignored when Berlioz renders the error outside the service, as they are when `berlioz.errors.generator-catch` is `true`.
+- A `Content-Length` header set by a generator, on a `Response` or an `HttpException`, is ignored with a warning, like other headers managed by the framework. It was sent as is, and a value that did not match the output could truncate or break the response.
 - An `UpstreamException` without a message, such as one created from the message of a cause that has none, is answered with its `502` problem. It caused a `NullPointerException` while the error was handled.
 - The `reason` of an invalid parameter problem no longer depends on the default locale of the server. With a Turkish locale, it was `ınvalıd-format` instead of `invalid-format`.
 

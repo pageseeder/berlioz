@@ -42,7 +42,7 @@ Controls whether generator exceptions are caught by Berlioz or re-thrown.
 |---|---|
 | `false` (see all errors immediately) | `true` (degrade gracefully) |
 
-> **Note:** `HttpException` subclasses (`InvalidParameterException`, `UpstreamException`, custom) are **always** caught and converted regardless of this setting. The flag only affects `Exception`/`BerliozException`.
+> **Note:** this setting applies to every exception thrown by a generator, including `HttpException` and its subclasses (`InvalidParameterException`, `UpstreamException`, custom). An `HttpException` keeps its status code in both modes. With `false`, it goes to the error page instead of the service's stylesheet. Since 0.14.10, when Berlioz renders the error as Problem Details, it uses the type, title, detail and extensions of the exception, as with `true`. If several generators fail, the problem is generic.
 
 ### `berlioz.errors.detail` — `ERROR_DETAIL`
 
@@ -110,7 +110,7 @@ For **non-direct services**, the problem is serialised as an inline `<problem>` 
 
 For **direct services** (single generator, no envelope), the problem becomes the entire response document. Content type is `application/problem+xml`.
 
-If `ERROR_GENERATOR_CATCH=false` and the exception is not an `HttpException`, the exception is re-thrown and the framework calls `routeError()` instead.
+If `ERROR_GENERATOR_CATCH=false`, the output of the service is discarded and the framework calls `routeError()` instead, for every exception. The problem of an `HttpException` is the one in the table above.
 
 Response headers set on an `HttpException` via `.header(name, value)` (e.g. `Retry-After`) are carried through onto the actual HTTP response — see [§4](#4-generator-level-exception-api).
 
@@ -262,7 +262,7 @@ throw HttpException.of(QUOTA_EXCEEDED.detail("Try again later"))
     .header("Retry-After", "60");
 ```
 
-`ProblemDetails` itself stays body-only per RFC 9457; headers are always set through `.header(...)`, never as problem fields. Only set headers a generator genuinely owns — framework-managed headers (`Content-Type`, `Content-Length`, `ETag`, `Cache-Control`, `Date`, `Set-Cookie`) are rejected or overwritten by the servlet layer.
+`ProblemDetails` itself stays body-only per RFC 9457; headers are always set through `.header(...)`, never as problem fields. Only set headers a generator genuinely owns — headers managed by the framework, such as `Location`, `Set-Cookie`, `Content-Length`, `ETag`, `Vary`, `Cache-Control` and `Date`, are ignored whatever the value of `generator-catch`, with a warning in the log when a generator sets them. `Content-Type` is replaced by the servlet layer.
 
 ### Using `ProblemDetails` directly (generator return value)
 

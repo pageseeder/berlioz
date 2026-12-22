@@ -53,7 +53,7 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.9
+ * @version 0.14.10
  * @since 0.13.2
  */
 final class GeneratorDispatch {
@@ -81,6 +81,7 @@ final class GeneratorDispatch {
         HttpHeaders.EXPIRES,            // framework caching concern
         HttpHeaders.VARY,               // framework content-negotiation concern
         HttpHeaders.SET_COOKIE,         // security layer, not generator scope
+        HttpHeaders.CONTENT_LENGTH,     // computed from the final output
         HttpHeaders.CONTENT_ENCODING,   // compression layer (BerliozOption.HTTP_COMPRESSION)
         HttpHeaders.TRANSFER_ENCODING,  // container concern
         HttpHeaders.SERVER,             // container concern
@@ -170,6 +171,19 @@ final class GeneratorDispatch {
         target.put(name, value);
       }
     });
+  }
+
+  /**
+   * Returns the headers of the {@link HttpException} in the cause chain, for a response written by
+   * the error handling, without those that belong to the framework.
+   *
+   * <p>They are dropped silently: {@link #accumulateHeaders} already logged a warning, with the name
+   * of the generator, when the exception was thrown by one.
+   */
+  static Map<String, String> errorHeaders(@Nullable Throwable throwable) {
+    Map<String, String> headers = new HashMap<>(HttpException.headersIn(throwable));
+    headers.keySet().removeIf(FRAMEWORK_HEADERS::contains);
+    return headers;
   }
 
   /**

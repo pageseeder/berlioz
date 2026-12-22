@@ -44,6 +44,8 @@ These features are deprecated in 0.14 and scheduled for removal in 1.0. Check st
   String raw = req.getParameter("category");
   Category category = raw != null ? Category.parse(raw) : null;
   ```
+- With `berlioz.errors.generator-catch=false`, the problem that Berlioz returns for an `HttpException`, such as `InvalidParameterException`, `UpstreamException` or one created with `HttpException.of(…)`, has the type, title, detail and extensions of the exception instead of generic ones. Check the clients and the stylesheet set with `berlioz.errors.stylesheet` if they match the previous text or the type `urn:berlioz:problem:http-signal`. The message of these exceptions is now sent to clients at every `berlioz.errors.detail` level, as it already was with `generator-catch=true`: check that it does not contain internal details. Status codes, `web.xml` error pages, the legacy error format and other exceptions are not affected.
+- Headers managed by the framework, such as `Location`, `Set-Cookie` and `Vary`, are now ignored when set on an `HttpException` with `generator-catch=false`, as they already were with `true`. `Content-Length` is ignored in both modes, including on a `Response`. Look for the warning `set header '…' which is managed by the framework` in the log. To redirect, return `Response.redirect(…)`; to set a cookie, use a filter or servlet.
 
 ## Upgrading to 0.14.9
 

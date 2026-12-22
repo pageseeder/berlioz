@@ -32,6 +32,15 @@ import org.pageseeder.berlioz.http.HttpHeaders;
 import org.pageseeder.berlioz.http.HttpMethod;
 import org.pageseeder.berlioz.security.ControlAuthorization;
 import org.pageseeder.berlioz.xslt.XsltTransformException;
+import org.pageseeder.berlioz.content.JsonGenerator;
+import org.pageseeder.berlioz.content.Request;
+import org.pageseeder.berlioz.content.Response;
+import org.pageseeder.berlioz.content.XmlGenerator;
+import org.pageseeder.berlioz.error.HttpException;
+import org.pageseeder.berlioz.error.InvalidParameterException;
+import org.pageseeder.berlioz.error.ProblemDetails;
+import org.pageseeder.berlioz.json.JsonWriter;
+import org.pageseeder.berlioz.xml.XmlWriter;
 import org.pageseeder.berlioz.servlet.fixtures.CacheableXmlGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.DirectJsonGenerator;
 import org.pageseeder.berlioz.servlet.fixtures.EchoXmlGenerator;
@@ -1086,6 +1095,89 @@ class BerliozServletTest {
     assertEquals(Integer.toString(recorder.content().getBytes(StandardCharsets.UTF_8).length),
         recorder.header(HttpHeaders.CONTENT_LENGTH));
     assertNotEquals("0", recorder.header(HttpHeaders.DATE));
+  }
+
+  @Test
+  void doGet_generatorCatchDisabled_jsonErrorUsesProblemOfException() throws Exception {
+    writeConfig(true);
+    GlobalSettings.setup(this.webInf.toFile());
+    writeServices(service("quota", "get", "/quota", "handler", QuotaJsonGenerator.class.getName()));
+    initServlet(Map.of("content-type", "application/json;charset=utf-8"));
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+    this.servlet.doGet(request("GET", "/quota.json"), recorder.build());
+
+    assertEquals(429, recorder.status);
+    assertEquals("{\"type\":\"urn:example:quota-exceeded\",\"status\":429,\"title\":\"Quota Exceeded\","
+        + "\"detail\":\"Daily limit reached\",\"limit\":\"100\"}", recorder.content());
+  }
+
+  @Test
+  void doGet_generatorCatchDisabled_xmlErrorUsesProblemOfException() throws Exception {
+    writeConfig(true);
+    GlobalSettings.setup(this.webInf.toFile());
+    writeServices(service("invalid", "get", "/invalid", "handler", InvalidParameterXmlGenerator.class.getName()));
+    initServlet(Map.of("content-type", "application/xml;charset=utf-8"));
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+    this.servlet.doGet(request("GET", "/invalid.xml"), recorder.build());
+
+    assertEquals(400, recorder.status);
+    String content = recorder.content();
+    assertTrue(content.contains("<title>Invalid Request Parameter</title>"), content);
+    assertTrue(content.contains("<parameter>page</parameter><reason>required</reason>"), content);
+    assertFalse(content.contains("errors thrown by generators"), content);
+  }
+
+  @Test
+  void doGet_exceptionWithFrameworkHeaders_dropsThemInBothModes() throws Exception {
+    for (boolean generatorCatch : new boolean[]{false, true}) {
+      writeConfig(true);
+      Path config = this.webInf.resolve("config").resolve("config.xml");
+      Files.writeString(config, Files.readString(config)
+          .replace("generator-catch=\"false\"", "generator-catch=\"" + generatorCatch + "\""));
+      GlobalSettings.setup(this.webInf.toFile());
+      GlobalSettings.load();
+      writeServices(service("headers", "get", "/headers", "handler", FrameworkHeadersJsonGenerator.class.getName()));
+      initServlet(Map.of("content-type", "application/json;charset=utf-8"));
+      ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+      this.servlet.doGet(request("GET", "/headers.json"), recorder.build());
+
+      String mode = "generator-catch=" + generatorCatch;
+      assertEquals(503, recorder.status, mode);
+      assertNull(recorder.header("Location"), mode);
+      assertNull(recorder.header("Set-Cookie"), mode);
+      assertNotEquals("5", recorder.header("Content-Length"), mode);
+      assertEquals("30", recorder.header("Retry-After"), mode);
+    }
+  }
+
+  /** Throws an exception with headers that generators must not set. */
+  public static final class FrameworkHeadersJsonGenerator implements JsonGenerator {
+    @Override
+    public Response generate(Request req, JsonWriter json) {
+      throw HttpException.of(ProblemDetails.of(503).title("Busy"))
+          .header("Location", "https://example.org/").header("Set-Cookie", "a=b")
+          .header("Content-Length", "5").header("Retry-After", "30");
+    }
+  }
+
+  /** Throws an application problem with its own type and an extension. */
+  public static final class QuotaJsonGenerator implements JsonGenerator {
+    @Override
+    public Response generate(Request req, JsonWriter json) {
+      throw HttpException.of(ProblemDetails.of(429).type("urn:example:quota-exceeded")
+          .title("Quota Exceeded").detail("Daily limit reached").extension("limit", "100"));
+    }
+  }
+
+  /** Throws a built-in exception. */
+  public static final class InvalidParameterXmlGenerator implements XmlGenerator {
+    @Override
+    public Response generate(Request req, XmlWriter xml) {
+      throw InvalidParameterException.required("page");
+    }
   }
 
   @Test

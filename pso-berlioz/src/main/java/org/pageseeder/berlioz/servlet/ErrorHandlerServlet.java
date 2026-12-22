@@ -42,6 +42,7 @@ import org.pageseeder.berlioz.BerliozOption;
 import org.pageseeder.berlioz.ErrorID;
 import org.pageseeder.berlioz.GlobalSettings;
 import org.pageseeder.berlioz.error.DetailLevel;
+import org.pageseeder.berlioz.error.ExceptionDetail;
 import org.pageseeder.berlioz.error.HttpException;
 import org.pageseeder.berlioz.error.LegacyError;
 import org.pageseeder.berlioz.error.ProblemDetails;
@@ -86,7 +87,7 @@ import org.pageseeder.berlioz.xslt.XsltTransformException;
  * }</pre>
  *
  * @author Christophe Lauret
- * @version 0.14.9
+ * @version 0.14.10
  * @since 0.6
  */
 public final class ErrorHandlerServlet extends HttpServlet {
@@ -619,10 +620,10 @@ public final class ErrorHandlerServlet extends HttpServlet {
 
   /**
    * Returns the response headers carried by the {@link HttpException} that triggered this error,
-   * if the request's error exception is one; empty otherwise.
+   * if the request's error exception is one, without those managed by the framework; empty otherwise.
    */
   private static Map<String, String> resolveExceptionHeaders(HttpServletRequest req) {
-    return HttpException.headersIn(getErrorException(req));
+    return GeneratorDispatch.errorHeaders(getErrorException(req));
   }
 
   /**
@@ -776,7 +777,7 @@ public final class ErrorHandlerServlet extends HttpServlet {
 
   /**
    * Builds the {@link ProblemDetails} for the given error, choosing the XSLT-specific or
-   * generic HTTP problem factory as appropriate.
+   * HTTP problem factory as appropriate.
    */
   private static ProblemDetails toProblemDetails(int code, @Nullable String message,
                                                  @Nullable String berliozErrorId, @Nullable Throwable throwable) {
@@ -785,7 +786,27 @@ public final class ErrorHandlerServlet extends HttpServlet {
       XsltTransformException xslt = (XsltTransformException) throwable;
       return Problems.forXsltError(code, berliozErrorId, xslt.transformerException(), level);
     }
-    return Problems.forHttpError(code, message != null ? message : "", berliozErrorId, throwable, level);
+    return toHttpProblem(code, message != null ? message : "", berliozErrorId, throwable, level);
+  }
+
+  /**
+   * Returns the problem defined by the {@link HttpException} that caused the error, or a generic
+   * problem for the status code if there is none.
+   *
+   * <p>The problem of the exception is only used when its status is the status of the response:
+   * otherwise it describes a different error.
+   */
+  static ProblemDetails toHttpProblem(int code, String message, @Nullable String berliozErrorId,
+                                      @Nullable Throwable throwable, DetailLevel level) {
+    HttpException signal = HttpException.findIn(throwable);
+    if (throwable != null && signal != null && signal.getHttpCode() == code) {
+      ProblemDetails problem = signal.toProblem();
+      if (problem.status() == code) {
+        return level == DetailLevel.MINIMAL ? problem
+            : problem.extension(ExceptionDetail.of(throwable, level == DetailLevel.FULL));
+      }
+    }
+    return Problems.forHttpError(code, message, berliozErrorId, throwable, level);
   }
 
   /**
