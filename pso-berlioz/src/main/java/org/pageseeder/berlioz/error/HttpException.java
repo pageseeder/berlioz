@@ -141,7 +141,7 @@ public abstract class HttpException extends RuntimeException {
   /**
    * @return the HTTP status code that the servlet layer should use for the response
    */
-  public int getHttpCode() {
+  public final int getHttpCode() {
     return this.httpCode;
   }
 
