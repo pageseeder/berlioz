@@ -584,7 +584,6 @@ public enum BerliozOption {
    * @see #CONTROL_NETWORK
    * @since 0.8.3
    */
-  @Beta
   CONTROL_KEY("berlioz.control.key", "",
       "Shared secret authorizing control parameters with an 'Authorization: Berlioz <key>' header"),
 
@@ -664,7 +663,6 @@ public enum BerliozOption {
    * @see org.pageseeder.berlioz.security.ControlNetwork
    * @since 0.14.0
    */
-  @Beta
   CONTROL_NETWORK("berlioz.control.network", "off",
       "Network position from which control parameters are authorized without a key: off, loopback or lan"),
 
