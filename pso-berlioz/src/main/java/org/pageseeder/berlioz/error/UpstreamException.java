@@ -29,12 +29,19 @@ import org.pageseeder.berlioz.content.ContentStatus;
  * <p>The servlet layer catches this exception and maps it to a {@code 502 Bad Gateway}
  * response instead of the default {@code 500 Internal Server Error}.
  *
+ * <p>The message is sent to the client as the {@code detail} of the problem, at every
+ * {@code berlioz.errors.detail} level. Write it for the client and pass the original exception as
+ * the cause, rather than reuse its message, which may be missing or reveal internal details:
+ * <pre>{@code
+ * throw new UpstreamException("Search is temporarily unavailable", "search-api", ex);
+ * }</pre>
+ *
  * <p>The optional {@code upstreamService} field names the dependency that failed, which
  * appears in diagnostic log messages.
  *
  * @author Christophe Lauret
  *
- * @version 0.13.5
+ * @version 0.14.10
  * @since 0.13.3
  */
 @Beta
@@ -50,7 +57,7 @@ public final class UpstreamException extends HttpException {
   /**
    * Creates an exception for an unnamed upstream failure.
    *
-   * @param message a description of the failure
+   * @param message a description of the failure, sent to the client
    */
   public UpstreamException(String message) {
     super(message, 502);
@@ -60,7 +67,7 @@ public final class UpstreamException extends HttpException {
   /**
    * Creates an exception for an unnamed upstream failure, preserving the original cause.
    *
-   * @param message a description of the failure
+   * @param message a description of the failure, sent to the client
    * @param cause   the underlying exception
    */
   public UpstreamException(String message, Throwable cause) {
@@ -71,7 +78,7 @@ public final class UpstreamException extends HttpException {
   /**
    * Creates an exception naming the upstream service that failed.
    *
-   * @param message         a description of the failure
+   * @param message         a description of the failure, sent to the client
    * @param upstreamService a short name identifying the failing dependency (e.g. {@code "PageSeeder"}, {@code "search-api"})
    */
   public UpstreamException(String message, String upstreamService) {
@@ -82,7 +89,7 @@ public final class UpstreamException extends HttpException {
   /**
    * Creates an exception naming the upstream service that failed, preserving the original cause.
    *
-   * @param message         a description of the failure
+   * @param message         a description of the failure, sent to the client
    * @param upstreamService a short name identifying the failing dependency
    * @param cause           the underlying exception
    */
@@ -102,8 +109,9 @@ public final class UpstreamException extends HttpException {
   public ProblemDetails toProblem() {
     ProblemDetails problem = ProblemDetails.of(ContentStatus.BAD_GATEWAY)
         .type("urn:berlioz:problem:upstream-error")
-        .title("Upstream Service Error")
-        .detail(getMessage());
+        .title("Upstream Service Error");
+    String detail = getMessage();
+    if (detail != null) problem = problem.detail(detail);
     return this.upstreamService != null ? problem.extension("upstream-service", this.upstreamService) : problem;
   }
 

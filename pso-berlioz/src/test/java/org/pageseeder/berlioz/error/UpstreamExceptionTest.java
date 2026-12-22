@@ -55,6 +55,16 @@ final class UpstreamExceptionTest {
   }
 
   @Test
+  void toProblem_nullMessage_omitsDetail() {
+    Exception cause = new java.net.SocketTimeoutException();
+    ProblemDetails problem = new UpstreamException(cause.getMessage(), "search-api", cause).toProblem();
+    Assertions.assertEquals(502, problem.status());
+    Assertions.assertEquals("urn:berlioz:problem:upstream-error", problem.type());
+    Assertions.assertNull(problem.detail());
+    Assertions.assertEquals("search-api", problem.extensions().get("upstream-service"));
+  }
+
+  @Test
   void fillInStackTrace_stackTraceIsEmpty() {
     UpstreamException ex = new UpstreamException("down");
     Assertions.assertEquals(0, ex.getStackTrace().length);

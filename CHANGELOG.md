@@ -17,6 +17,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Fixed
 
+- An `UpstreamException` without a message, such as one created from the message of a cause that has none, is answered with its `502` problem. It caused a `NullPointerException` while the error was handled.
 - The `reason` of an invalid parameter problem no longer depends on the default locale of the server. With a Turkish locale, it was `ınvalıd-format` instead of `invalid-format`.
 
 ## [0.14.9] — 2026-12-21

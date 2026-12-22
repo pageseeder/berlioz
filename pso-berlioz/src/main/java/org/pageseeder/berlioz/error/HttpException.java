@@ -36,6 +36,9 @@ import java.util.TreeMap;
  * according to the {@code berlioz.errors.detail} configuration — never based on anything the
  * exception itself decides.
  *
+ * <p>By default, the message is sent to the client as the {@code detail} of the problem, at every
+ * {@code berlioz.errors.detail} level, so it must not contain internal details.
+ *
  * <p>Berlioz provides two built-in subclasses for common cases:
  * <ul>
  *   <li>{@link InvalidParameterException} — 400 Bad Request</li>
@@ -75,7 +78,7 @@ import java.util.TreeMap;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.1
+ * @version 0.14.10
  * @since 0.13.5
  */
 @Beta
@@ -95,7 +98,7 @@ public abstract class HttpException extends RuntimeException {
   /**
    * Creates an HTTP signal exception with the given message and HTTP status code.
    *
-   * @param message  a description of the condition
+   * @param message  a description of the condition, sent to the client by default
    * @param httpCode the HTTP status code to send; must be in the range 400–599
    * @throws IllegalArgumentException if {@code httpCode} is outside 400–599
    */
@@ -107,7 +110,7 @@ public abstract class HttpException extends RuntimeException {
   /**
    * Creates an HTTP signal exception with the given message, HTTP status code, and underlying cause.
    *
-   * @param message  a description of the condition
+   * @param message  a description of the condition, sent to the client by default
    * @param httpCode the HTTP status code to send; must be in the range 400–599
    * @param cause    the exception that triggered this signal
    * @throws IllegalArgumentException if {@code httpCode} is outside 400–599
