@@ -15,6 +15,8 @@
  */
 package org.pageseeder.berlioz.content;
 
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.pageseeder.berlioz.error.InvalidParameterException;
@@ -32,6 +34,9 @@ final class ParameterSpecTest {
 
   private static final ParameterSpec<String> REQUIRED_SLUG =
       ParameterSpec.of("slug", b -> b.asString().required());
+
+  private static final ParameterSpec<LocalDate> FROM =
+      ParameterSpec.of("from", b -> b.asLocalDate().optional());
 
   // --- name() ----------------------------------------------------------------
 
@@ -109,6 +114,23 @@ final class ParameterSpecTest {
   @Test
   void requiredSpec_absent_throws() {
     Assertions.assertThrows(InvalidParameterException.class, () -> resolve(REQUIRED_SLUG, null));
+  }
+
+  // --- nullable spec (optional) ----------------------------------------------
+
+  @Test
+  void nullableSpec_present_returnsValue() {
+    Assertions.assertEquals(LocalDate.of(2026, 12, 22), resolve(FROM, "2026-12-22"));
+  }
+
+  @Test
+  void nullableSpec_absent_returnsNull() {
+    Assertions.assertNull(resolve(FROM, null));
+  }
+
+  @Test
+  void nullableSpec_invalid_throws() {
+    Assertions.assertThrows(InvalidParameterException.class, () -> resolve(FROM, "tomorrow"));
   }
 
   // --- of() null guards ------------------------------------------------------

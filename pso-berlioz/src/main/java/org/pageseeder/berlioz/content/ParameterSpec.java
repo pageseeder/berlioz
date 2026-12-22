@@ -18,6 +18,7 @@ package org.pageseeder.berlioz.content;
 import java.util.Objects;
 import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.Beta;
 
 /**
@@ -45,15 +46,22 @@ import org.pageseeder.berlioz.Beta;
  * and malformed page numbers. {@code optional(Status.ACTIVE)} defaults only a missing status
  * and rejects an invalid one. See {@link TypedParameter} for all terminal methods.
  *
- * @param <T> the resolved type returned by this spec
+ * <p>A spec that ends with {@code optional()} resolves to {@code null} when the parameter is absent.
+ * Declare its type as nullable:
+ *
+ * <pre>{@code
+ * ParameterSpec<@Nullable LocalDate> FROM = ParameterSpec.of("from", b -> b.asLocalDate().optional());
+ * }</pre>
+ *
+ * @param <T> the resolved type returned by this spec; nullable if the spec can resolve to {@code null}
  *
  * @author Christophe Lauret
  *
- * @version 0.13.1
+ * @version 0.14.10
  * @since 0.13.1
  */
 @Beta
-public final class ParameterSpec<T> {
+public final class ParameterSpec<T extends @Nullable Object> {
 
   private final String name;
   private final Function<ParameterBuilder, T> resolver;
@@ -72,7 +80,7 @@ public final class ParameterSpec<T> {
    *                 method such as {@code required()}, {@code optional()} or {@code defaultValue(def)}
    * @return the spec
    */
-  public static <T> ParameterSpec<T> of(String name, Function<ParameterBuilder, T> resolver) {
+  public static <T extends @Nullable Object> ParameterSpec<T> of(String name, Function<ParameterBuilder, T> resolver) {
     Objects.requireNonNull(name, "name");
     Objects.requireNonNull(resolver, "resolver");
     return new ParameterSpec<>(name, resolver);

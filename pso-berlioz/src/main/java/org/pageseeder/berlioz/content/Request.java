@@ -38,7 +38,7 @@ import org.pageseeder.berlioz.Beta;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.5
+ * @version 0.14.10
  * @since 0.13.1
  */
 @Beta
@@ -102,10 +102,10 @@ public interface Request {
    *
    * @param <T>  the resolved type
    * @param spec the parameter spec
-   * @return the resolved value
+   * @return the resolved value; {@code null} only if the spec can resolve to {@code null}
    * @throws org.pageseeder.berlioz.error.InvalidParameterException if the spec's resolver throws (e.g., a required parameter is absent)
    */
-  default <T> T parameter(ParameterSpec<T> spec) {
+  default <T extends @Nullable Object> T parameter(ParameterSpec<T> spec) {
     return spec.resolve(parameter(spec.name()));
   }
 
