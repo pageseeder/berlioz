@@ -60,7 +60,22 @@ The last method decides what to do when a value is missing or invalid: for examp
 
 `ParameterSpec<T>` defines a parameter once so that several generators can reuse it.
 
-For a repeated parameter, such as `?task=1&task=2`, `getParameter` and `parameter` use the first value and `parameterValues` returns them all, in order. The values of the query string come before those of a form body. A URI variable, or a parameter configured on the generator, replaces all the values submitted with the same name. A generator cannot tell whether a value comes from the query string or the body, so clients should not use the same name in both.
+For a repeated parameter such as `?task=1&task=2`, `getParameter` and `parameter` use the first value. An empty first value counts as absent, even if another value follows. `parameterValues` returns all effective values in order, including empty strings, and an empty list for a missing parameter. Validate every value you use.
+
+| Source, in processing order | Effect on values of the same name |
+|---|---|
+| Query string | Keeps all values in order |
+| Form body | Appends values after the query string values |
+| Resolved URI variable | Replaces all submitted values with one value |
+| Configured generator parameter | Replaces all values for this generator alone |
+
+The effective values carry no source labels. All configured placeholders use the first values after URI resolution, before any generator-specific replacements. Use distinct names for resource identifiers and display values. For example, a generator handling `/books/{id}` can declare a separate label.
+
+```xml
+<parameter name="label" value="Book {id}"/>
+```
+
+For `/books/42.xml`, this gives the generator `label=Book 42` and leaves `id=42` available to every generator. If book identifiers must be positive integers, use `req.parameter("id").asLong().inRange(1L, Long.MAX_VALUE).required()`. The overload `required(def)` substitutes a default for invalid input.
 
 ## Errors
 

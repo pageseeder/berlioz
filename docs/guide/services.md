@@ -20,13 +20,24 @@ A service maps one or more URL patterns and an HTTP method to the generators tha
 
 ## URL patterns
 
-Patterns are [URI templates](https://www.rfc-editor.org/rfc/rfc6570) matched against the path, without the extension that selects the output format: `/users/{user}` matches `/users/jsmith.html`, `/users/jsmith.json`, and so on. Patterns such as `/{user}/message/{id}`, `/wiki/{term}` or `/documents{;type,size}/title` are supported. Variables are passed to generators as URI parameters.
+Patterns are [URI templates](https://www.rfc-editor.org/rfc/rfc6570) matched against the entire Berlioz path. For a prefix mapping, Berlioz uses the container's path info whenever it is present, including an empty string. Otherwise it removes the last extension from the servlet path, if any. The context path and query string are outside the match.
 
-A service can declare several `<url>` patterns. When several services match a URL, the most specific pattern wins.
+| Servlet mapping | Request under the `/catalog` context | Berlioz path |
+|---|---|---|
+| `*.html` | `/catalog/books/42.html` | `/books/42` |
+| `*.json` | `/catalog/books/42.json` | `/books/42` |
+| `/api/*` | `/catalog/api/books/42` | `/books/42` |
+| `/api/*` | `/catalog/api/books/42.json` | `/books/42.json` |
+
+Generators can read the matched path from `request.getBerliozPath()` or `request.getLocation().info().path()`. Use `request.getLocation().path()` for the complete request URI path. Resolved variables are available as [request parameters](generators.md#reading-parameters). Other supported patterns include `/{user}/message/{id}`, `/wiki/{term}` and `/documents{;type,size}/title`.
+
+A service can declare several `<url>` patterns. Within the selected HTTP method, the registry checks for an exact entry first. Otherwise it uses `URIResolver.MatchRule.BEST_MATCH`. The matching pattern with the greatest total length of literal text wins, counting text on both sides of variables. For example, `/books/public/{id}` wins over `/books/{category}/{id}` for `/books/public/42`. The first registered pattern wins a tie. Replacing the service for the same method and pattern keeps that pattern's original position.
+
+When calling Furi directly, `URIResolver.find(patterns)` uses the first matching pattern in list order. Pass `MatchRule.BEST_MATCH` explicitly to use the registry's template selection rule.
 
 ## Methods
 
-`method` is one of `get`, `post`, `put`, `patch`, `delete` or `query`. A `get` service also answers `HEAD`. A `POST` request never falls back to a `get` service; map it explicitly.
+`method` is one of `get`, `post`, `put`, `patch`, `delete` or `query`. A `get` service also answers `HEAD`. Map `POST` explicitly. The deprecated `berlioz.http.get-via-post=true` setting enables fallback to `GET` when no `POST` service matches. It is off by default.
 
 ## Groups
 

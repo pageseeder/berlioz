@@ -40,7 +40,7 @@ A `services!<name>.xml` file has a `<services group="…">` root element instead
 
 | Type | Values |
 |---|---|
-| URI pattern | A URI template ([RFC 6570](https://www.rfc-editor.org/rfc/rfc6570)), matched against the path without its extension |
+| URI pattern | A URI template ([RFC 6570](https://www.rfc-editor.org/rfc/rfc6570)) matched against the [Berlioz path](../guide/services.md#url-patterns) |
 | HTTP method | `get`, `put`, `delete`, `post`, `patch`, `query` |
 | Code rule | `highest`, `lowest`, `first` |
 
@@ -94,7 +94,7 @@ Content: `url+`, `response-code?`, then `generator*` or `handler`.
 
 ### `url`
 
-A URI pattern that the service matches.
+The pattern matches the full path info for a prefix mapping when available, otherwise the servlet path without its last extension. The registry selects by HTTP method (`HEAD` uses `GET`) and checks exact entries first. Among matching templates, the greatest total length of literal text wins. Ties follow registration order, which is preserved when a mapping is replaced.
 
 | Attribute | Type | Description |
 |---|---|---|
@@ -124,7 +124,7 @@ Content: `parameter*`.
 
 ### `parameter`
 
-A parameter passed to the generator, for example to rename a request parameter or combine values.
+A parameter replaces all values of the same name for this generator or handler. Placeholders use the first values after URI variables have been applied and before any configured parameters are applied. See [reading parameters](../guide/generators.md#reading-parameters).
 
 | Attribute | Type | Description |
 |---|---|---|

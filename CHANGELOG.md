@@ -8,6 +8,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Changed
 
+- The [services guide](docs/guide/services.md#url-patterns) and [generator guide](docs/guide/generators.md#reading-parameters) clarify path selection, template precedence and how URI variables and generator parameters replace submitted values. Routing and parameter behavior are unchanged.
 - The Javadoc shows `@Beta` on the types and members it applies to. The upgrade guide explains what to expect from beta APIs; see [API stability](docs/upgrading.md#api-stability).
 - `@Beta` is retained at runtime, so that administration tools can detect beta generators through reflection. Classes compiled against earlier versions must be recompiled for their own `@Beta` annotations to be visible.
 - `OutputWritable`, `HttpResponses.allow`, `StylesheetLocation.select` and `StylesheetLocation.countClasspathCopies` are no longer beta APIs. Their behavior is unchanged.
