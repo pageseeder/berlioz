@@ -15,6 +15,8 @@
  */
 package org.pageseeder.berlioz.error;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.content.ContentStatus;
@@ -31,7 +33,7 @@ import org.pageseeder.berlioz.content.ContentStatus;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.5
+ * @version 0.14.10
  * @since 0.13.1
  */
 @Beta
@@ -101,7 +103,7 @@ public final class InvalidParameterException extends HttpException {
         .title("Invalid Request Parameter")
         .detail(getMessage())
         .extension("parameter", this.parameterName)
-        .extension("reason", this.reason.name().toLowerCase().replace('_', '-'));
+        .extension("reason", this.reason.name().toLowerCase(Locale.ROOT).replace('_', '-'));
   }
 
   // --- Factory methods -------------------------------------------------------

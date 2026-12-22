@@ -15,6 +15,8 @@
  */
 package org.pageseeder.berlioz.error;
 
+import java.util.Locale;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -57,6 +59,18 @@ final class InvalidParameterExceptionTest {
     Assertions.assertEquals(InvalidParameterException.Reason.NOT_ALLOWED, ex.getReason());
     Assertions.assertTrue(ex.getMessage().contains("name"));
     Assertions.assertTrue(ex.getMessage().contains("date"));
+  }
+
+  @Test
+  void toProblem_reasonDoesNotDependOnDefaultLocale() {
+    Locale previous = Locale.getDefault();
+    try {
+      Locale.setDefault(new Locale("tr", "TR"));
+      ProblemDetails problem = InvalidParameterException.invalidFormat("page", "abc", "integer").toProblem();
+      Assertions.assertEquals("invalid-format", problem.extensions().get("reason"));
+    } finally {
+      Locale.setDefault(previous);
+    }
   }
 
   @Test

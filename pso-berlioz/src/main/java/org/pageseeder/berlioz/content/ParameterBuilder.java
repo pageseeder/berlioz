@@ -42,7 +42,7 @@ import org.pageseeder.berlioz.error.InvalidParameterException;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.5
+ * @version 0.14.10
  * @since 0.13.1
  */
 @Beta
@@ -171,11 +171,14 @@ public final class ParameterBuilder {
    *
    * <pre>{@code
    * // Only "active", "inactive", "pending" are accepted
-   * Status s = request.parameter("status").asEnum(Status.class, String::toLowerCase).required();
+   * Status s = request.parameter("status").asEnum(Status.class, n -> n.toLowerCase(Locale.ROOT)).required();
    *
    * // Only "active-status", "inactive-status" are accepted (kebab-case)
    * Status s = request.parameter("status").asEnum(Status.class, n -> n.toLowerCase(Locale.ROOT).replace('_', '-')).required();
    * }</pre>
+   *
+   * <p>Specify {@code Locale.ROOT} when changing case, so that the accepted strings do not depend on
+   * the default locale of the server.
    *
    * <p>The error message lists the accepted (normalized) names, so the client knows exactly what
    * values to send.
