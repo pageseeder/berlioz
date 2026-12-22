@@ -15,6 +15,8 @@
  */
 package org.pageseeder.berlioz.security;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Enumeration;
 
 import javax.servlet.http.HttpServletRequest;
@@ -104,10 +106,12 @@ public final class ControlAuthorization {
     // An unset key must never match — otherwise an unconfigured key channel would be satisfied
     // by a bare "Authorization: Berlioz " header, reopening the exact bug being fixed.
     if (controlKey.isEmpty()) return false;
-    // NB: use equals (not endsWith) to prevent a suffix like "Berlioz xyzSECRET" from matching "SECRET"
+    // NB: compare the whole header to prevent a suffix like "Berlioz xyzSECRET" from matching "SECRET",
+    // in constant time so that the response time does not reveal how much of the key is correct
+    byte[] expected = ("Berlioz " + controlKey).getBytes(StandardCharsets.UTF_8);
     Enumeration<String> headers = req.getHeaders(HttpHeaders.AUTHORIZATION);
     while (headers.hasMoreElements()) {
-      if (headers.nextElement().equals("Berlioz " + controlKey)) return true;
+      if (MessageDigest.isEqual(expected, headers.nextElement().getBytes(StandardCharsets.UTF_8))) return true;
     }
     return false;
   }

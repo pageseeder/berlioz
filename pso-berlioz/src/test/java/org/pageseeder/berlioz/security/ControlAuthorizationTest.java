@@ -57,6 +57,8 @@ class ControlAuthorizationTest {
   @CsvSource({
       "secret123, 'Berlioz secret123', true",
       "secret123, 'Berlioz wrongkey',  false",
+      "secret123, 'Berlioz secret12',  false",
+      "secret123, 'Berlioz secret1234', false",
       "SECRET,    'Berlioz xyzSECRET', false", // "Berlioz xyzSECRET" must not match key "SECRET" as a suffix
   })
   void testHasControl_key_authorizationHeader(String key, String header, boolean expected) throws ReflectiveOperationException {
