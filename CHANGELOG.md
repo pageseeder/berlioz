@@ -18,6 +18,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Fixed
 
+- The status of the response to an `HttpException` is always that of `getHttpCode()`. If a subclass overrides `toProblem()` and returns a problem with another status, or `null`, Berlioz logs a warning and uses the default problem of the exception. The status of the problem was sent instead, so an error could be answered with `200`, and `null` caused a `NullPointerException`.
 - The headers of an `HttpException` that are managed by the framework, such as `Location` and `Set-Cookie`, are ignored when Berlioz renders the error outside the service, as they are when `berlioz.errors.generator-catch` is `true`.
 - A `Content-Length` header set by a generator, on a `Response` or an `HttpException`, is ignored with a warning, like other headers managed by the framework. It was sent as is, and a value that did not match the output could truncate or break the response.
 - An `UpstreamException` without a message, such as one created from the message of a cause that has none, is answered with its `502` problem. It caused a `NullPointerException` while the error was handled.

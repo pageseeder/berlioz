@@ -246,7 +246,7 @@ class ErrorHandlerServletTest {
   }
 
   @Test
-  void toHttpProblem_problemContradictsException_usesGenericProblem() {
+  void toHttpProblem_problemContradictsException_usesDefaultProblemOfException() {
     HttpException signal = new HttpException("service busy", 503) {
       @Override
       public ProblemDetails toProblem() {
@@ -254,7 +254,7 @@ class ErrorHandlerServletTest {
       }
     };
     ProblemDetails problem = ErrorHandlerServlet.toHttpProblem(503, "Generic", null, signal, DetailLevel.MINIMAL);
-    assertEquals(Problems.forHttpError(503, "Generic").toJson(), problem.toJson());
+    assertEquals(new HttpException("service busy", 503) {}.toProblem().toJson(), problem.toJson());
   }
 
   @Test

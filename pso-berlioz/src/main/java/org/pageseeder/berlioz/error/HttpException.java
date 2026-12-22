@@ -19,6 +19,8 @@ import org.jspecify.annotations.Nullable;
 import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.http.HttpResponses;
 import org.pageseeder.berlioz.http.HttpStatusCodes;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Collections;
 import java.util.Map;
@@ -86,6 +88,8 @@ public abstract class HttpException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
 
+  private static final Logger LOGGER = LoggerFactory.getLogger(HttpException.class);
+
   private static final int MAX_CAUSE_DEPTH = 100;
 
   private final int httpCode;
@@ -94,6 +98,9 @@ public abstract class HttpException extends RuntimeException {
   // field can't be final. Reassigned to a new immutable snapshot each time; see header() below.
   @SuppressWarnings("java:S1165")
   private @Nullable Map<String, String> headers;
+
+  /** Whether an invalid problem was already logged: the problem can be requested more than once. */
+  private transient boolean invalidProblemLogged;
 
   /**
    * Creates an HTTP signal exception with the given message and HTTP status code.
@@ -192,12 +199,36 @@ public abstract class HttpException extends RuntimeException {
    * problem using the HTTP status code and exception message. Subclasses should override this
    * to provide a domain-specific {@code type} URI and {@code title}.
    *
+   * <p>The problem must have the same status as {@link #getHttpCode()}, which always decides the
+   * status of the response. If the status differs, or if this method returns {@code null}, Berlioz
+   * logs a warning and uses the problem of the default implementation instead.
+   *
    * <p>Do not add an {@code exception} extension here — the framework appends diagnostic detail
    * (class name, message, stack trace) automatically based on {@code berlioz.errors.detail}.
    *
    * @return a {@link ProblemDetails} describing this error; never {@code null}
    */
   public ProblemDetails toProblem() {
+    return defaultProblem();
+  }
+
+  /**
+   * Returns the problem to send for this exception: the one from {@link #toProblem()} if its status
+   * is {@link #getHttpCode()}, or the default one.
+   */
+  @SuppressWarnings({"java:S2583", "java:S2589", "ConstantConditions"}) // a subclass may return null
+  final ProblemDetails effectiveProblem() {
+    ProblemDetails problem = toProblem();
+    if (problem != null && problem.status() == this.httpCode) return problem;
+    if (!this.invalidProblemLogged) {
+      this.invalidProblemLogged = true;
+      LOGGER.warn("Ignoring the problem returned by {}.toProblem(): expected status {} but was {}",
+          getClass().getName(), this.httpCode, problem != null ? problem.status() : "null");
+    }
+    return defaultProblem();
+  }
+
+  private ProblemDetails defaultProblem() {
     String title = HttpStatusCodes.getTitle(this.httpCode);
     ProblemDetails problem = ProblemDetails.of(this.httpCode)
         .type("urn:berlioz:problem:http-signal")

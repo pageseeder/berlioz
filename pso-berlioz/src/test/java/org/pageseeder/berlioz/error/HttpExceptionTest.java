@@ -170,6 +170,47 @@ final class HttpExceptionTest {
     assertNull(HttpException.findIn(null));
   }
 
+  // Problem returned by a subclass --------------------------------------------------------------
+
+  @Test
+  void forHttpException_matchingStatus_usesProblemOfSubclass() {
+    ProblemDetails problem = ProblemDetails.of(451).title("Legal Hold");
+    assertSame(problem, Problems.forHttpException(new CustomException(451, problem)));
+  }
+
+  @Test
+  void forHttpException_differentStatus_usesDefaultProblem() {
+    HttpException ex = new CustomException(503, ProblemDetails.of(200).title("Not an error"));
+    assertDefaultProblem(Problems.forHttpException(ex));
+    assertDefaultProblem(Problems.forHttpException(ex, DetailLevel.MINIMAL));
+  }
+
+  @Test
+  void forHttpException_nullProblem_usesDefaultProblem() {
+    assertDefaultProblem(Problems.forHttpException(new CustomException(503, null)));
+  }
+
+  private static void assertDefaultProblem(ProblemDetails problem) {
+    assertEquals(new HttpException("custom", 503) {}.toProblem().toJson(), problem.toJson());
+  }
+
+  private static final class CustomException extends HttpException {
+
+    private static final long serialVersionUID = 1L;
+
+    private final transient ProblemDetails problem;
+
+    CustomException(int code, ProblemDetails problem) {
+      super("custom", code);
+      this.problem = problem;
+    }
+
+    @Override
+    public ProblemDetails toProblem() {
+      return this.problem;
+    }
+  }
+
   // headersIn ------------------------------------------------------------------------------------
 
   @Test

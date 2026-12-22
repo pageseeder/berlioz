@@ -793,18 +793,16 @@ public final class ErrorHandlerServlet extends HttpServlet {
    * Returns the problem defined by the {@link HttpException} that caused the error, or a generic
    * problem for the status code if there is none.
    *
-   * <p>The problem of the exception is only used when its status is the status of the response:
+   * <p>The problem of the exception is only used when the exception has the status of the response:
    * otherwise it describes a different error.
    */
   static ProblemDetails toHttpProblem(int code, String message, @Nullable String berliozErrorId,
                                       @Nullable Throwable throwable, DetailLevel level) {
     HttpException signal = HttpException.findIn(throwable);
     if (throwable != null && signal != null && signal.getHttpCode() == code) {
-      ProblemDetails problem = signal.toProblem();
-      if (problem.status() == code) {
-        return level == DetailLevel.MINIMAL ? problem
-            : problem.extension(ExceptionDetail.of(throwable, level == DetailLevel.FULL));
-      }
+      ProblemDetails problem = Problems.forHttpException(signal);
+      return level == DetailLevel.MINIMAL ? problem
+          : problem.extension(ExceptionDetail.of(throwable, level == DetailLevel.FULL));
     }
     return Problems.forHttpError(code, message, berliozErrorId, throwable, level);
   }

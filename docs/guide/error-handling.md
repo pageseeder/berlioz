@@ -251,6 +251,8 @@ public class LegalHoldException extends HttpException {
 }
 ```
 
+The problem must have the status passed to the constructor, which always decides the status of the response. If it has another status, or is `null`, Berlioz logs a warning and uses the default problem of the exception, with the type `urn:berlioz:problem:http-signal`.
+
 Do not add an `exception` extension inside a custom `toProblem()` — the framework appends diagnostic detail (class, message, stack trace) automatically according to `berlioz.errors.detail`.
 
 ### Setting response headers on an error

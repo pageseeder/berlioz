@@ -40,7 +40,7 @@ import java.util.regex.Pattern;
  * </ul>
  *
  * @author Christophe Lauret
- * @version 0.13.5
+ * @version 0.14.10
  * @since 0.13.5
  */
 public final class Problems {
@@ -108,13 +108,15 @@ public final class Problems {
    * Returns the RFC 9457 problem for any {@link HttpException}.
    *
    * <p>Delegates to {@link HttpException#toProblem()}, which built-in subclasses and
-   * registry-based exceptions override to provide domain-specific type URIs and titles.
+   * registry-based exceptions override to provide domain-specific type URIs and titles. If the
+   * status of that problem is not {@link HttpException#getHttpCode()}, the default problem for the
+   * exception is returned instead.
    *
    * @param ex the signal exception
-   * @return the problem defined by the exception
+   * @return the problem defined by the exception; its status is always that of the exception
    */
   public static ProblemDetails forHttpException(HttpException ex) {
-    return ex.toProblem();
+    return ex.effectiveProblem();
   }
 
   /**
@@ -126,7 +128,7 @@ public final class Problems {
    * @return a new {@code ProblemDetails} instance
    */
   public static ProblemDetails forHttpException(HttpException ex, DetailLevel level) {
-    return withExceptionDetail(ex.toProblem(), ex, level);
+    return withExceptionDetail(forHttpException(ex), ex, level);
   }
 
   /**
