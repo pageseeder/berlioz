@@ -126,7 +126,11 @@ public final class InitServlet extends HttpServlet implements Servlet {
   }
 
   /**
-   * Add a listener to invoke when the Berlioz starts or stops.
+   * Add a listener to invoke when Berlioz starts or stops.
+   *
+   * <p>Register listeners before this servlet is initialized, for example from a
+   * {@link javax.servlet.ServletContextListener}. A listener registered after Berlioz has started
+   * is not started, but it is still stopped when Berlioz stops.
    *
    * @param listener The listener to register.
    */
