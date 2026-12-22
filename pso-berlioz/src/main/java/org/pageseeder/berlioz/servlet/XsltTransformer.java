@@ -510,7 +510,10 @@ public final class XsltTransformer {
       xml.closeElement();
       xml.element("title", toTitle(id));
       DetailLevel detail = DetailLevel.parse(GlobalSettings.get(BerliozOption.ERROR_DETAIL));
-      xml.element("message", Problems.forXsltError(code, id.id(), ex, detail).detail());
+      String message = Problems.forXsltError(code, id.id(), ex, detail).detail();
+      if (message != null) {
+        xml.element("message", message);
+      }
 
       // Generate the XML for the exception, respecting the configured detail level
       if (detail == DetailLevel.STANDARD) {
