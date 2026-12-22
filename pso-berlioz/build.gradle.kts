@@ -24,6 +24,8 @@ dependencies {
   optional(libs.javax.json.api)
   optional(libs.jakarta.json.api)
 
+  testCompileOnly(libs.jspecify)
+
   testImplementation(libs.junit.jupiter)
   testImplementation(libs.servlet.api)
   testImplementation(libs.slf4j.simple)
