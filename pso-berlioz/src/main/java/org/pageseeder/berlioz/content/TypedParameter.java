@@ -18,7 +18,6 @@ package org.pageseeder.berlioz.content;
 import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
-import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.error.InvalidParameterException;
 
 /**
@@ -60,10 +59,9 @@ import org.pageseeder.berlioz.error.InvalidParameterException;
  *
  * @author Christophe Lauret
  *
- * @version 0.13.5
+ * @version 0.14.10
  * @since 0.13.1
  */
-@Beta
 public final class TypedParameter<T> {
 
   private final String parameterName;

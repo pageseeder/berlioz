@@ -18,7 +18,6 @@ package org.pageseeder.berlioz.error;
 import java.util.Locale;
 
 import org.jspecify.annotations.Nullable;
-import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.content.ContentStatus;
 
 /**
@@ -36,7 +35,6 @@ import org.pageseeder.berlioz.content.ContentStatus;
  * @version 0.14.10
  * @since 0.13.1
  */
-@Beta
 public final class InvalidParameterException extends HttpException {
 
   private static final long serialVersionUID = 1L;
@@ -81,7 +79,13 @@ public final class InvalidParameterException extends HttpException {
   }
 
   /**
-   * @return the raw string value that was submitted, or {@code null} if the parameter was absent.
+   * Returns the value that was rejected.
+   *
+   * <p>This is the submitted string when it could not be converted. When the value was converted but
+   * failed a constraint, it is the string form of the converted value: for example, {@code "7"} for
+   * the integer {@code 007}.
+   *
+   * @return the rejected value, or {@code null} if the parameter was absent.
    */
   public @Nullable String getParameterValue() {
     return this.parameterValue;

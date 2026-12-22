@@ -592,6 +592,44 @@ final class ParameterBuilderTest {
     Assertions.assertEquals(new UserId(0), result);
   }
 
+  // A parser that returns null rejects the value, as one that throws
+
+  @Test
+  void as_parserReturnsNull_required_throwsInvalidFormat() {
+    TypedParameter<UserId> p = builder("id", "abc").as(UserId.class, raw -> null);
+    InvalidParameterException ex = Assertions.assertThrows(InvalidParameterException.class, p::required);
+    Assertions.assertEquals(InvalidParameterException.Reason.INVALID_FORMAT, ex.getReason());
+    Assertions.assertEquals("abc", ex.getParameterValue());
+    Assertions.assertTrue(ex.getMessage().contains("UserId"));
+  }
+
+  @Test
+  void as_parserReturnsNull_optional_throwsInvalidFormat() {
+    TypedParameter<UserId> p = builder("id", "abc").as(raw -> null, "user identifier");
+    InvalidParameterException ex = Assertions.assertThrows(InvalidParameterException.class, p::optional);
+    Assertions.assertEquals(InvalidParameterException.Reason.INVALID_FORMAT, ex.getReason());
+    Assertions.assertTrue(ex.getMessage().contains("user identifier"));
+  }
+
+  @Test
+  void as_parserReturnsNull_optionalWithDefault_throws() {
+    TypedParameter<UserId> p = builder("id", "abc").as(UserId.class, raw -> null);
+    UserId def = new UserId(0);
+    Assertions.assertThrows(InvalidParameterException.class, () -> p.optional(def));
+  }
+
+  @Test
+  void as_parserReturnsNull_requiredWithDefault_returnsDefault() {
+    UserId def = new UserId(0);
+    Assertions.assertSame(def, builder("id", "abc").as(UserId.class, raw -> null).required(def));
+  }
+
+  @Test
+  void as_parserReturnsNull_defaultValue_returnsDefault() {
+    UserId def = new UserId(0);
+    Assertions.assertSame(def, builder("id", "abc").as(UserId.class, raw -> null).defaultValue(def));
+  }
+
   // --- matching --------------------------------------------------------------
 
   @Test

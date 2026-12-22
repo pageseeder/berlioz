@@ -36,6 +36,15 @@ These features are deprecated in 0.14 and scheduled for removal in 1.0. Check st
 | `HttpHeaders.PRAGMA` | 0.14.9 | `Cache-Control` for cache directives |
 | `HttpHeaders.WARNING` | 0.14.9 | Remove uses of the obsolete `Warning` field |
 
+## Upgrading to 0.14.10
+
+- If a custom parser passed to `request.parameter(name).as(…)` returns `null`, the value is now invalid instead of absent, as when the parser throws. `optional()` and `optional(def)` then answer `400 Bad Request` instead of ignoring the value, and `required(def)` returns `def` instead of answering `400`. Parsers that throw, and built-in conversions such as `asInt()`, are not affected. To keep ignoring invalid values, use `defaultValue(def)`, or parse the value directly when there is no default:
+
+  ```java
+  String raw = req.getParameter("category");
+  Category category = raw != null ? Category.parse(raw) : null;
+  ```
+
 ## Upgrading to 0.14.9
 
 - Header names are case-insensitive in `Response` and `HttpException`. If generators set both `X-Trace` and `x-trace`, only the last spelling and value remain. For bulk updates with conflicting names, the last entry in map iteration order wins.

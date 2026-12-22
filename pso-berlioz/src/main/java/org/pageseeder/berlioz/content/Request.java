@@ -22,17 +22,17 @@ import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpSession;
 
 import org.jspecify.annotations.Nullable;
-import org.pageseeder.berlioz.Beta;
 
 /**
- * Read-only view of an incoming request, providing typed and modern-API access to parameters,
- * attributes, cookies, and environment context.
+ * An incoming request, providing access to its parameters, attributes, cookies, session, location
+ * and environment.
  *
- * <p>This is the clean interface that content generators should prefer. It carries only
- * request-reading concerns; response signaling ({@code setStatus}, {@code setRedirect})
- * remains on {@link ContentRequest} pending a future generator API change.
+ * <p>Generators read the request through this interface and return a {@link Response} to set the
+ * status, headers or redirect. Only the attributes of the request can be modified. Legacy
+ * {@link ContentGenerator} implementations use {@link ContentRequest} instead, which can also set
+ * the status and redirect.
  *
- * <p>New collection-returning methods ({@link #parameterNames()}, {@link #parameterValues(String)},
+ * <p>The collection-returning methods ({@link #parameterNames()}, {@link #parameterValues(String)},
  * {@link #cookies()}) replace the legacy array and {@code Enumeration} variants on
  * {@link ContentRequest}.
  *
@@ -41,7 +41,6 @@ import org.pageseeder.berlioz.Beta;
  * @version 0.14.10
  * @since 0.13.1
  */
-@Beta
 public interface Request {
 
   /**
@@ -117,7 +116,10 @@ public interface Request {
   Collection<String> parameterNames();
 
   /**
-   * Returns all values submitted for the named parameter.
+   * Returns all values submitted for the named parameter, in order.
+   *
+   * <p>Empty values are included, unlike {@link #getParameter(String)} and
+   * {@link #parameter(String)}, which use the first value only and treat it as absent when empty.
    *
    * @param name the parameter name
    * @return a non-null list of values; empty if the parameter was not submitted

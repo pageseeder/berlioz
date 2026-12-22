@@ -23,13 +23,12 @@ import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
-import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.error.InvalidParameterException;
 
 /**
  * Entry point for typed, validating access to a single request parameter.
  *
- * <p>Obtained via {@link ContentRequest#parameter(String)}. Call a type-conversion method
+ * <p>Obtained via {@link Request#parameter(String)}. Call a type-conversion method
  * to get a {@link TypedParameter}, then call a terminal method to resolve the final value:
  *
  * <pre>{@code
@@ -45,7 +44,6 @@ import org.pageseeder.berlioz.error.InvalidParameterException;
  * @version 0.14.10
  * @since 0.13.1
  */
-@Beta
 public final class ParameterBuilder {
 
   private final String name;
@@ -213,16 +211,17 @@ public final class ParameterBuilder {
    * UUID token = request.parameter("token").as(UUID.class, UUID::fromString).optional();
    * }</pre>
    *
-   * <p>If the parser throws a {@link RuntimeException} the parameter is marked invalid with
-   * an {@link InvalidParameterException.Reason#INVALID_FORMAT} error.
+   * <p>If the parser throws a {@link RuntimeException} or returns {@code null}, the parameter is
+   * marked invalid with an {@link InvalidParameterException.Reason#INVALID_FORMAT} error. The parser
+   * is not called when the parameter is absent.
    *
    * @param <T>    the target type
    * @param type   the target class; its simple name is used in the error message
    * @param parser a function that converts the raw string to {@code T}; may throw
-   *               {@link RuntimeException} to signal a parse failure
+   *               {@link RuntimeException} or return {@code null} to reject the value
    * @return a typed parameter resolving to a {@code T}
    */
-  public <T> TypedParameter<T> as(Class<T> type, Function<String, T> parser) {
+  public <T> TypedParameter<T> as(Class<T> type, Function<String, @Nullable T> parser) {
     return as(parser, type.getSimpleName());
   }
 
@@ -236,20 +235,25 @@ public final class ParameterBuilder {
    * Slug slug = request.parameter("slug").as(Slug::parse, "URL slug (lowercase, hyphens only)").required();
    * }</pre>
    *
-   * <p>If the parser throws a {@link RuntimeException} the parameter is marked invalid with
-   * an {@link InvalidParameterException.Reason#INVALID_FORMAT} error.
+   * <p>If the parser throws a {@link RuntimeException} or returns {@code null}, the parameter is
+   * marked invalid with an {@link InvalidParameterException.Reason#INVALID_FORMAT} error. The parser
+   * is not called when the parameter is absent.
    *
    * @param <T>      the target type
    * @param parser   a function that converts the raw string to {@code T}; may throw
-   *                 {@link RuntimeException} to signal a parse failure
+   *                 {@link RuntimeException} or return {@code null} to reject the value
    * @param typeName a short description of the expected format, used in the error message
    * @return a typed parameter resolving to a {@code T}
    */
-  public <T> TypedParameter<T> as(Function<String, T> parser, String typeName) {
+  public <T> TypedParameter<T> as(Function<String, @Nullable T> parser, String typeName) {
     String raw = this.rawValue;
     if (raw == null) return new TypedParameter<>(this.name, null, null);
     try {
-      return new TypedParameter<>(this.name, parser.apply(raw), null);
+      T value = parser.apply(raw);
+      if (value == null) {
+        return new TypedParameter<>(this.name, null, InvalidParameterException.invalidFormat(this.name, raw, typeName));
+      }
+      return new TypedParameter<>(this.name, value, null);
     } catch (RuntimeException ex) {
       return new TypedParameter<>(this.name, null,
           InvalidParameterException.invalidFormat(this.name, raw, typeName, ex));

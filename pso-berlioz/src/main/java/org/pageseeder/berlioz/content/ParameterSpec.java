@@ -19,7 +19,6 @@ import java.util.Objects;
 import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
-import org.pageseeder.berlioz.Beta;
 
 /**
  * A reusable, named parameter specification that encodes the full resolution chain
@@ -60,7 +59,6 @@ import org.pageseeder.berlioz.Beta;
  * @version 0.14.10
  * @since 0.13.1
  */
-@Beta
 public final class ParameterSpec<T extends @Nullable Object> {
 
   private final String name;

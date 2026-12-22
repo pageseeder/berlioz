@@ -50,6 +50,14 @@ LocalDate from = req.parameter("from").asLocalDate().optional();
 String sort    = req.parameter("sort").oneOf("name", "date", "title").required();
 ```
 
+For other types, `as` takes a parser, which rejects a value by throwing an exception or returning `null`:
+
+```java
+UUID token = req.parameter("token").as(UUID.class, UUID::fromString).required();
+```
+
+The last method decides what to do when a value is missing or invalid: for example, `optional()` accepts a missing value but not an invalid one, and `defaultValue(def)` replaces both. The Javadoc of `TypedParameter` lists them all.
+
 `ParameterSpec<T>` defines a parameter once so that several generators can reuse it.
 
 For a repeated parameter, such as `?task=1&task=2`, `getParameter` and `parameter` use the first value and `parameterValues` returns them all, in order. The values of the query string come before those of a form body. A URI variable, or a parameter configured on the generator, replaces all the values submitted with the same name. A generator cannot tell whether a value comes from the query string or the body, so clients should not use the same name in both.
