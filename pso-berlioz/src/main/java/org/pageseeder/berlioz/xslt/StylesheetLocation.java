@@ -26,7 +26,6 @@ import java.util.Collections;
 import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
-import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.util.FileUtils;
 
 /**
@@ -146,7 +145,6 @@ public final class StylesheetLocation {
    *
    * @since 0.14.5
    */
-  @Beta
   public static StylesheetLocation select(Path webInf, String path) {
     File root = webInf.toFile();
     File file = new File(root, stripLeadingSlashes(path));
@@ -179,7 +177,6 @@ public final class StylesheetLocation {
    *
    * @since 0.14.5
    */
-  @Beta
   public static int countClasspathCopies(String path) throws IOException {
     String relative = stripLeadingSlashes(path).replace('\\', '/');
     if (containsTraversalSegment(relative)) {

@@ -1,7 +1,5 @@
 package org.pageseeder.berlioz.output;
 
-import org.pageseeder.berlioz.Beta;
-
 /**
  * Implemented by objects that can write their state to an {@link OutputWriter}.
  *
@@ -13,7 +11,6 @@ import org.pageseeder.berlioz.Beta;
  * @version 0.13.0
  * @since 0.13.0
  */
-@Beta
 public interface OutputWritable {
 
   /**

@@ -26,7 +26,6 @@ import java.util.Map;
 import javax.servlet.http.HttpServletResponse;
 
 import org.jspecify.annotations.Nullable;
-import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.util.Charsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -154,7 +153,7 @@ public final class HttpResponses {
    * @param methods the list of allowed HTTP methods (e.g. {@code ["GET", "HEAD", "POST"]})
    * @return a comma-separated list of the allowed methods.
    */
-  @Beta public static String allow(List<String> methods) {
+  public static String allow(List<String> methods) {
     StringBuilder allow = new StringBuilder();
     boolean first = true;
     for (String m : methods) {
