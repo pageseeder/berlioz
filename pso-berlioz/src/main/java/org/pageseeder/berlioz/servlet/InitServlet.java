@@ -24,7 +24,6 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 
 import org.jspecify.annotations.Nullable;
-import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.LifecycleListener;
 
 /**
@@ -131,7 +130,6 @@ public final class InitServlet extends HttpServlet implements Servlet {
    *
    * @param listener The listener to register.
    */
-  @Beta
   public static void registerListener(LifecycleListener listener) {
     listeners.add(listener);
   }

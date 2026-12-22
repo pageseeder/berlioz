@@ -34,7 +34,6 @@ package org.pageseeder.berlioz;
  * @version 0.14.8
  * @since 0.9
  */
-@Beta
 public interface LifecycleListener {
 
   /**
