@@ -33,16 +33,16 @@ With `false`, Berlioz passes the exception that caused the error in the `org.pag
 
 **Type:** boolean | **Default:** `true`
 
-Controls whether generator exceptions are caught by Berlioz or re-thrown.
+Controls where Berlioz renders generator errors.
 
-- `true` — exceptions are caught, converted to a `<problem>` element inline in the XML, and the XSLT pipeline continues
-- `false` — exceptions propagate; the servlet layer calls `routeError()` and the XSLT pipeline is bypassed
+- `true` keeps the error in the service output. For XML services with a stylesheet, the XSLT pipeline continues.
+- `false` discards the service output and routes the error through the servlet layer, bypassing the service's stylesheet.
 
 | Development | Production |
 |---|---|
 | `false` (see all errors immediately) | `true` (degrade gracefully) |
 
-> **Note:** this setting applies to every exception thrown by a generator, including `HttpException` and its subclasses (`InvalidParameterException`, `UpstreamException`, custom). An `HttpException` keeps its status code in both modes. With `false`, it goes to the error page instead of the service's stylesheet. Since 0.14.10, when Berlioz renders the error as Problem Details, it uses the type, title, detail and extensions of the exception, as with `true`. If several generators fail, the problem is generic.
+This setting applies to all generator exceptions. Since 0.14.10, both modes preserve a single `HttpException` problem when its status matches the response status. With `false`, multiple generator failures produce a generic problem.
 
 ### `berlioz.errors.detail` — `ERROR_DETAIL`
 
@@ -52,7 +52,7 @@ Controls how much diagnostic information is included in error responses. Each le
 
 | Value | Promise | What is included |
 |---|---|---|
-| `minimal` | What was written for the client | Status, type, title, detail and extension members of the problem, including the message of an `HttpException` (without the rejected value for an `InvalidParameterException`). Nothing is taken from an unexpected exception. |
+| `minimal` | What was written for the client | The problem's status, type, title, detail, instance and public extensions. The default `HttpException` detail uses the exception message. `InvalidParameterException` omits the rejected value from its detail. |
 | `standard` | What failed | Adds the diagnostic members of the problem, and the class, message and source location of the exception. Not suitable for public sites. |
 | `full` | How it failed | Adds the stack trace and the causes. Development only. |
 
@@ -72,7 +72,9 @@ The option also applies to the legacy format, which includes the HTTP request he
 
 When `true` (the default), `ErrorHandlerServlet` and the generator-catch path emit RFC 9457 `<problem>` XML instead of the deprecated non-Problem-Details `<error>` format. Both formats are handled by the built-in failsafe XSLT, so switching does not break error page rendering.
 
-> **Deprecated since 0.14.0, scheduled for removal in 1.0.** Problem Details will always be used from 1.0 onward. Set `berlioz.errors.problem=false` only as a temporary migration aid if existing XSLT templates still consume the pre-0.14 legacy XML shape — see [§7](#7-error-format-reference). This flag has no effect on JSON: JSON-configured servlets always emit `application/problem+json`, since there was never a legacy JSON representation to fall back to.
+> **Deprecated since 0.14.0, scheduled for removal in 1.0.** Set `berlioz.errors.problem=false` only as a temporary migration aid for XSLT templates that still consume the [legacy XML format](#7-error-format-reference).
+
+**JSON services:** The servlet error handler always uses Problem Details for JSON. However, when `berlioz.errors.generator-catch=true` and `berlioz.errors.problem=false`, a generator failure produces a legacy JSON object with an `error` field. This field can include the rejected parameter value even at `minimal`. Keep `berlioz.errors.problem=true` and `berlioz.errors.detail=minimal` on public services.
 
 | Development | Production |
 |---|---|
@@ -214,7 +216,9 @@ throw InvalidParameterException.notAllowed("format", raw, "json", "xml");
 throw InvalidParameterException.constraintFailed("id", raw, "must be even");
 ```
 
-The `detail` of the problem names the parameter and says why it was rejected, such as `Parameter 'page' is not a valid integer`. It does not contain the rejected value, which may be sensitive: the value is only in the message of the exception, sent when `berlioz.errors.detail` is `standard` or `full`. The type and constraint descriptions, the allowed values and the pattern of `matchingRegex` are sent to clients at every level, so they must not reveal internal details.
+The problem detail names the parameter and explains the failure, for example `Parameter 'page' is not a valid integer`. Use the `parameter` and `reason` members for programmatic checks. The rejected value stays out of the problem detail but remains in the exception message, which can appear in diagnostics at `standard` and `full`.
+
+Type and constraint descriptions, allowed values and the pattern passed to `matchingRegex` are public at every level. Keep sensitive data out of these descriptions.
 
 **`UpstreamException`** — 502 Bad Gateway:
 
@@ -268,7 +272,9 @@ public class LegalHoldException extends HttpException {
 }
 ```
 
-The problem must have the status passed to the constructor, which always decides the status of the response. If it has another status, or is `null`, Berlioz logs a warning and uses the default problem of the exception, with the type `urn:berlioz:problem:http-signal`.
+Set the status in the superclass constructor. Since 0.14.10, `getHttpCode()` is final. If `toProblem()` returns `null` or a problem with a different status, Berlioz logs a warning and uses the default problem of type `urn:berlioz:problem:http-signal`. The service's status rules still determine the overall HTTP response status.
+
+Berlioz may call `toProblem()` more than once for the same exception. Keep it inexpensive and free of side effects. If the problem needs an incident ID, generate it once when constructing the exception.
 
 Do not add an `exception` extension inside a custom `toProblem()` — the framework appends diagnostic detail (class, message, stack trace) automatically according to `berlioz.errors.detail`.
 
@@ -361,7 +367,7 @@ The framework attaches one of these IDs to every error it generates. They appear
 </global>
 ```
 
-- `generator-catch=false` — let exceptions surface immediately with full detail rather than being swallowed into a problem response
+- `generator-catch=false` routes failures to the error handler so you can inspect them separately from the service output.
 - `detail=full` — stack traces visible in the browser
 - `problem` is left unset — `true` (RFC 9457) is now the default
 
@@ -380,7 +386,7 @@ The framework attaches one of these IDs to every error it generates. They appear
 
 - `handle=false` — let the container dispatch to branded `web.xml` error pages
 - `generator-catch=true` — degrade gracefully; a single generator failure does not kill the page
-- `detail=minimal` — this is also the built-in default; set explicitly for clarity — no internal info leaked to clients
+- `detail=minimal` omits exception diagnostics. Check that the public problem detail and extensions are safe to display.
 - `stylesheet` — custom branded error page when Berlioz does handle an error itself
 
 > If you do not have custom `web.xml` error pages yet, temporarily set `handle=true` in production until they are in place.
@@ -400,7 +406,7 @@ Since 0.14.0 there is a single `<error>` root element (the old `<server-error>`/
 <error http-class="server-error" http-code="500" datetime="2026-06-29T..." id="berlioz-transform-dynamic-error">
   <berlioz version="0.14.1"/>
   <title>Internal Server Error</title>
-  <message>XSLT dynamic error ...</message>
+  <message>The service failed during XSLT transformation</message>
   <request-uri>/home.html</request-uri>
   <servlet>BerliozServlet</servlet>
   <!-- detail=standard adds a summary: -->
@@ -424,19 +430,15 @@ Since 0.14.0 there is a single `<error>` root element (the old `<server-error>`/
 
 ### Problem format (`ERROR_PROBLEM_FORMAT=true`, default)
 
+At `minimal`, an XSLT failure produces a generic detail. At `standard` and `full`, Berlioz uses the processor message and includes the `xslt-error` extension.
+
 ```xml
 <?xml version="1.0"?>
 <problem>
   <type>urn:berlioz:problem:transform-dynamic-error</type>
   <status>500</status>
   <title>Internal Server Error</title>
-  <detail>XSLT dynamic error ...</detail>
-  <!-- detail=standard or full adds: -->
-  <exception class="javax.xml.transform.TransformerException" type="TransformerException">
-    <message>...</message>
-    <location line="42" column="7" system-id="/xslt/html/main.xsl"/>
-    <!-- detail=full additionally adds: stack-trace, cause -->
-  </exception>
+  <detail>The service failed during XSLT transformation</detail>
 </problem>
 ```
 
