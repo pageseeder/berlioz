@@ -38,7 +38,7 @@ this test server, not as production security examples.
 
 ## Coverage
 
-The seven scenarios verify the packaged overlay deployment model:
+The suite covers the following aspects of packaged deployment.
 
 1. JAR service discovery and generator classloading; primary XSLT with packaged imports/includes.
 2. Static resources from the JAR and execution of the web-fragment filter.
@@ -48,3 +48,4 @@ The seven scenarios verify the packaged overlay deployment model:
 5. A malformed reload retaining the old route behavior and warnings, followed by recovery.
 6. Startup and request processing with no filesystem `services.xml`.
 7. Test-runner classpath isolation from Berlioz and overlay fixture classes.
+8. Prefix and suffix mappings under a non-root context, including the XML path and parameter metadata and the effective values seen by XML and JSON generators.

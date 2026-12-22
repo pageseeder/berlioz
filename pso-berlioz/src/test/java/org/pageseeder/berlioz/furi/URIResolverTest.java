@@ -29,6 +29,26 @@ import org.pageseeder.berlioz.furi.URIResolver.MatchRule;
  */
 class URIResolverTest {
 
+  @Test
+  void selectionUsesListOrderUnlessBestMatchIsRequested() {
+    URIResolver resolver = new URIResolver("/books/public/42");
+    URIPattern general = new URIPattern("/books/{category}/{id}");
+    URIPattern specific = new URIPattern("/books/public/{id}");
+    List<URIPattern> patterns = List.of(general, specific);
+    Assertions.assertSame(general, resolver.find(patterns));
+    Assertions.assertSame(general, resolver.find(patterns, MatchRule.FIRST_MATCH));
+    Assertions.assertSame(specific, resolver.find(patterns, MatchRule.BEST_MATCH));
+  }
+
+  @Test
+  void bestMatchCountsLiteralsAfterVariablesAndKeepsFirstTie() {
+    URIResolver resolver = new URIResolver("/books/public/edition");
+    URIPattern prefix = new URIPattern("/books/public/{type}");
+    URIPattern first = new URIPattern("/books/{category}/edition");
+    URIPattern second = new URIPattern("/books/{section}/edition");
+    Assertions.assertSame(first, resolver.find(List.of(prefix, first, second), MatchRule.BEST_MATCH));
+  }
+
   /**
    * Test the <code>find</code> method.
    */

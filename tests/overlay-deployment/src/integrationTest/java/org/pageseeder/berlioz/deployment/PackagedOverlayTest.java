@@ -12,6 +12,8 @@ import org.w3c.dom.*;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.xpath.XPath;
+import javax.xml.xpath.XPathFactory;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,6 +43,10 @@ class PackagedOverlayTest {
   private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
   private void start(boolean classpathOnly) throws Exception {
+    start(classpathOnly, "/");
+  }
+
+  private void start(boolean classpathOnly, String contextPath) throws Exception {
     Path war = Path.of(System.getProperty("overlay.war"));
     if (classpathOnly) {
       Path variant = temporary.resolve("classpath-only.war");
@@ -62,7 +68,7 @@ class PackagedOverlayTest {
     connector.setPort(0);
     server.addConnector(connector);
     application = new WebAppContext();
-    application.setContextPath("/");
+    application.setContextPath(contextPath);
     application.setWar(war.toAbsolutePath().toString());
     application.setExtractWAR(true);
     application.setTempDirectory(Files.createDirectory(temporary.resolve("jetty")).toFile());
@@ -83,6 +89,38 @@ class PackagedOverlayTest {
   @Test void runnerClasspathExcludesBerliozAndFixtureClasses() {
     assertThrows(ClassNotFoundException.class, () -> Class.forName("org.pageseeder.berlioz.servlet.BerliozServlet"));
     assertThrows(ClassNotFoundException.class, () -> Class.forName("org.pageseeder.berlioz.fixture.OverlayGenerator"));
+  }
+
+  @Test void prefixAndSuffixMappingsShareTheBookRouteAndParameters() throws Exception {
+    start(false, "/catalog");
+    String query = "?id=7&label=old&title=Les%20Mis%C3%A9rables&tag=history&tag=science";
+    JsonObject expected = new JsonObject();
+    expected.addProperty("path", "/books/42");
+    expected.addProperty("id", "42");
+    expected.addProperty("label", "Book 42");
+    expected.addProperty("title", "Les Misérables");
+    expected.addProperty("tags", "history,science");
+
+    assertEquals(expected, bookXml("/catalog/books/42.xml", query, "", ".xml"));
+    assertEquals(expected, bookXml("/catalog/route-check/books/42", query, "/route-check", ""));
+    assertEquals(expected, jsonData(get("/catalog/books/42.json" + query).body()));
+  }
+
+  private JsonObject bookXml(String path, String query, String prefix, String extension) throws Exception {
+    Document document = xml(get(path + query).body());
+    XPath xpath = XPathFactory.newInstance().newXPath();
+    assertEquals("books", xpath.evaluate("/root/@service", document));
+    assertEquals(path, xpath.evaluate("/root/header/location/@path", document));
+    assertEquals("/catalog", xpath.evaluate("/root/header/path/@context", document));
+    assertEquals(prefix, xpath.evaluate("/root/header/path/@prefix", document));
+    assertEquals(extension, xpath.evaluate("/root/header/path/@extension", document));
+    assertEquals("/books/42", xpath.evaluate("/root/header/path/@info", document));
+    assertEquals("7", xpath.evaluate("/root/header/http-parameters/parameter[@name='id']", document));
+    assertEquals("42", xpath.evaluate("/root/header/uri-parameters/parameter[@name='id']", document));
+    assertEquals("old", xpath.evaluate("/root/header/http-parameters/parameter[@name='label']", document));
+    Element book = (Element) document.getElementsByTagName("book").item(0);
+    assertNotNull(book);
+    return fromXml(book);
   }
 
   @Test void discoversJarGeneratorAndExecutesPackagedXsltDependencies() throws Exception {

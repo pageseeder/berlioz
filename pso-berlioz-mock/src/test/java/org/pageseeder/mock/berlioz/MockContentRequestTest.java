@@ -83,6 +83,26 @@ class MockContentRequestTest {
   // --- parameterValues() ----------------------------------------------------
 
   @Test
+  void repeatedValuesKeepAnEmptyFirstEntryButScalarIsAbsent() {
+    MockHttpServletRequest http = new MockHttpServletRequest();
+    http.setParameterValues("task", new String[]{"", "2"});
+    MockContentRequest request = new MockContentRequest(http);
+    Assertions.assertNull(request.getParameterValues("missing"));
+    Assertions.assertNull(request.getParameter("task"));
+    Assertions.assertEquals(List.of("", "2"), request.parameterValues("task"));
+    Assertions.assertArrayEquals(new String[]{"", "2"}, request.getParameterValues("task"));
+    TypedParameter<Integer> empty = request.parameter("task").asInt();
+    Assertions.assertThrows(InvalidParameterException.class, () -> empty.required(1));
+    Assertions.assertEquals(1, empty.optional(1));
+    request.setParameter("blank", " ");
+    TypedParameter<Integer> invalid = request.parameter("blank").asInt();
+    Assertions.assertThrows(InvalidParameterException.class, invalid::required);
+    Assertions.assertEquals(1, invalid.required(1));
+    Assertions.assertThrows(InvalidParameterException.class, () -> invalid.optional(1));
+    Assertions.assertEquals(1, invalid.defaultValue(1));
+  }
+
+  @Test
   void parameterValues_emptyListWhenAbsent() {
     MockContentRequest request = new MockContentRequest();
 

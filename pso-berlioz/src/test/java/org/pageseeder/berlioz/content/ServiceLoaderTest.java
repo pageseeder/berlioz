@@ -101,13 +101,14 @@ class ServiceLoaderTest {
   void testRequestReload_malformedCandidateRetainsLastSuccessfulRegistry(@TempDir Path webInf)
       throws BerliozException, IOException {
     Path config = Files.createDirectories(webInf.resolve("config"));
-    Files.copy(new File(WEB_INF, "config/services.xml").toPath(), config.resolve("services.xml"));
+    Files.writeString(config.resolve("services.xml"), mainFile("books", "/books/{id}", "get"));
     GlobalSettings.setup(webInf.toFile());
     ServiceLoader loader = ServiceLoader.getInstance();
     loader.loadIfRequired();
 
-    MatchingService previous = loader.getDefaultRegistry().get("/home", HttpMethod.GET);
+    MatchingService previous = loader.getDefaultRegistry().get("/books/42", HttpMethod.GET);
     Assertions.assertNotNull(previous);
+    Assertions.assertEquals("42", previous.result().get("id"));
     long previousVersion = loader.getDefaultRegistry().version();
     List<CollectedError<SAXParseException>> previousWarnings = loader.getLastLoadWarnings();
     List<ServiceRegistration> previousRegistrations = loader.getDefaultRegistry().registrations();
@@ -115,12 +116,14 @@ class ServiceLoaderTest {
     Files.writeString(config.resolve("services!malformed.xml"), "<service-config>");
     loader.requestReload();
 
-    Assertions.assertNotNull(loader.getDefaultRegistry().get("/home", HttpMethod.GET),
+    Assertions.assertNotNull(loader.getDefaultRegistry().get("/books/42", HttpMethod.GET),
         "Requesting a reload must not clear the live registry before a candidate is available");
     Assertions.assertFalse(loader.loadIfRequired());
-    MatchingService retained = loader.getDefaultRegistry().get("/home", HttpMethod.GET);
+    MatchingService retained = loader.getDefaultRegistry().get("/books/42", HttpMethod.GET);
     Assertions.assertNotNull(retained, "A failed requested reload must retain the last successful registry");
     Assertions.assertEquals(previous.service().id(), retained.service().id());
+    Assertions.assertEquals(previous.pattern(), retained.pattern());
+    Assertions.assertEquals("42", retained.result().get("id"));
     Assertions.assertEquals(previousVersion, loader.getDefaultRegistry().version(),
         "A failed requested reload must retain the last successful registry version");
     Assertions.assertSame(previousWarnings, loader.getLastLoadWarnings(),

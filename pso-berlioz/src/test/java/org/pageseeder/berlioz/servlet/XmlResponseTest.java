@@ -3,6 +3,8 @@ package org.pageseeder.berlioz.servlet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import org.pageseeder.berlioz.BerliozOption;
 import org.pageseeder.berlioz.GlobalSettings;
@@ -173,6 +175,44 @@ class XmlResponseTest {
 
     assertTrue(result.contains("first"), "Expected first generator output: " + result);
     assertTrue(result.contains("second"), "Expected second generator output: " + result);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      "/books/one.two.xml, , /books/one.two, '', .xml",
+      "/books, , /books, '', ''",
+      "/.xml, , /, '', .xml",
+      "/api, /books/one.xml, /books/one.xml, /api, ''",
+      "/api, /, /, /api, ''",
+      "/api, '', '', /api, ''"
+  })
+  @SuppressWarnings("removal") // Both XML header formats remain supported until 1.0.
+  void requestAndXmlUseTheRoutingPath(String servletPath, String pathInfo, String expected,
+                                      String prefix, String extension) throws Exception {
+    String uri = "/catalog" + prefix + expected + extension;
+    HttpServletRequest http = ServletTestSupport.request().contextPath("/catalog")
+        .servletPath(servletPath).pathInfo(pathInfo).uri(uri).build();
+    assertEquals(expected, HttpRequestWrapper.getBerliozPath(http));
+    XmlGenerator generator = (request, xml) -> {
+      assertEquals(expected, request.getBerliozPath());
+      Location location = request.getLocation();
+      assertEquals(uri, location.path());
+      assertEquals(expected, location.info().path());
+      assertEquals("/catalog", location.info().context());
+      assertEquals(prefix, location.info().prefix());
+      assertEquals(extension, location.info().extension());
+      return Response.ok();
+    };
+    MatchingService match = matchFor(singleGenerator(generator));
+    setOption(BerliozOption.XML_HEADER_VERSION, "0.9");
+    try {
+      String result = new XmlResponse(http, res(), config, match, false).generate();
+      assertTrue(result.contains("info=\"" + expected + "\""), result);
+      assertTrue(result.contains("<path-info>" + expected + "</path-info>")
+          || (expected.isEmpty() && result.contains("<path-info/>")), result);
+    } finally {
+      clearOption(BerliozOption.XML_HEADER_VERSION);
+    }
   }
 
   @Test

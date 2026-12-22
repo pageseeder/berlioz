@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.pageseeder.berlioz.furi.URIPattern;
+import org.pageseeder.berlioz.furi.URIResolveResult;
 import org.pageseeder.berlioz.generator.NoContent;
 import org.pageseeder.berlioz.http.HttpMethod;
 import org.pageseeder.berlioz.util.CollectedError;
@@ -68,6 +69,30 @@ final class ServiceRegistryTest {
     URIPattern pattern = new URIPattern("/home");
     Service service = buildService("svc");
     Assertions.assertThrows(NullPointerException.class, () -> registry.register(service, pattern, null));
+  }
+
+  @Test
+  void getPrefersMostLiteralTextThenAnExactRegistration() {
+    String path = "/books/public/42";
+    registry.register(buildService("books"), new URIPattern("/books/{category}/{id}"), HttpMethod.GET);
+    URIPattern specific = new URIPattern("/books/public/{id}");
+    registry.register(buildService("public-books"), specific, HttpMethod.GET);
+
+    MatchingService match = registry.get(path, HttpMethod.GET);
+    Assertions.assertNotNull(match);
+    Assertions.assertEquals("public-books", match.service().id());
+    Assertions.assertEquals(specific, match.pattern());
+    Assertions.assertEquals(URIResolveResult.Status.RESOLVED, match.result().getStatus());
+    Assertions.assertEquals("42", match.result().get("id"));
+    Assertions.assertNull(match.result().get("category"));
+
+    registry.register(buildService("featured"), new URIPattern(path), HttpMethod.GET);
+    MatchingService exact = registry.get(path, HttpMethod.GET);
+    Assertions.assertNotNull(exact);
+    Assertions.assertEquals("featured", exact.service().id());
+    Assertions.assertEquals(path, exact.pattern().toString());
+    Assertions.assertEquals(URIResolveResult.Status.RESOLVED, exact.result().getStatus());
+    Assertions.assertTrue(exact.result().names().isEmpty());
   }
 
   @Test

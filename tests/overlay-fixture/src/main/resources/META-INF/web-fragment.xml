@@ -17,6 +17,7 @@
     <load-on-startup>2</load-on-startup>
   </servlet>
   <servlet-mapping><servlet-name>BerliozXML</servlet-name><url-pattern>*.xml</url-pattern></servlet-mapping>
+  <servlet-mapping><servlet-name>BerliozXML</servlet-name><url-pattern>/route-check/*</url-pattern></servlet-mapping>
   <servlet><servlet-name>BerliozJSON</servlet-name><servlet-class>org.pageseeder.berlioz.servlet.BerliozServlet</servlet-class>
     <init-param><param-name>stylesheet</param-name><param-value>IDENTITY</param-value></init-param>
     <init-param><param-name>content-type</param-name><param-value>application/json;charset=utf-8</param-value></init-param>

@@ -2,6 +2,12 @@
 <!DOCTYPE service-config PUBLIC "-//Berlioz//DTD::Services 1.0//EN"
   "https://pageseeder.org/schema/berlioz/services-1.0.dtd">
 <service-config version="1.0"><services group="overlay">
+  <service id="books" method="get">
+    <url pattern="/books/{id}"/>
+    <generator class="org.pageseeder.berlioz.fixture.BookGenerator" name="data">
+      <parameter name="label" value="Book {id}"/>
+    </generator>
+  </service>
   <service id="overlay" method="get"><url pattern="/overlay"/><generator class="org.pageseeder.berlioz.fixture.OverlayGenerator" name="data"/></service>
   <service id="overlay-conflict" method="get"><url pattern="/conflict"/><generator class="org.pageseeder.berlioz.fixture.OverlayGenerator" name="data"/></service>
   <service id="config" method="get"><url pattern="/admin/config"/><generator class="org.pageseeder.berlioz.generator.GetBerliozConfig" name="data"/></service>

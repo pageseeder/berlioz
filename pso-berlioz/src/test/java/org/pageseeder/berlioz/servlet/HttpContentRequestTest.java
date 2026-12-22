@@ -7,6 +7,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.pageseeder.berlioz.BerliozException;
 import org.pageseeder.berlioz.GlobalSettings;
 import org.pageseeder.berlioz.content.*;
+import org.pageseeder.berlioz.error.InvalidParameterException;
 import org.pageseeder.berlioz.http.HttpMethod;
 
 import javax.servlet.http.HttpServletRequest;
@@ -61,6 +62,26 @@ class HttpContentRequestTest {
   }
 
   // Parameters
+
+  @Test
+  @SuppressWarnings("deprecation")
+  void parameterAccessDistinguishesMissingEmptyAndInvalidValues() {
+    HttpContentRequest input = withParameters(Map.of("task", List.of("", "2"), "blank", List.of(" ")));
+    assertNull(input.getParameterValues("missing"));
+    assertEquals(List.of(), input.parameterValues("missing"));
+    assertNull(input.getParameter("task"));
+    assertEquals(List.of("", "2"), input.parameterValues("task"));
+    assertArrayEquals(new String[]{"", "2"}, input.getParameterValues("task"));
+    assertEquals(" ", input.getParameter("blank"));
+    TypedParameter<Integer> empty = input.parameter("task").asInt();
+    assertThrows(InvalidParameterException.class, () -> empty.required(1));
+    assertEquals(1, empty.optional(1));
+    TypedParameter<Integer> invalid = input.parameter("blank").asInt();
+    assertThrows(InvalidParameterException.class, invalid::required);
+    assertEquals(1, invalid.required(1));
+    assertThrows(InvalidParameterException.class, () -> invalid.optional(1));
+    assertEquals(1, invalid.defaultValue(1));
+  }
 
   @Test
   @SuppressWarnings("deprecation") // the deprecated method returns the same values

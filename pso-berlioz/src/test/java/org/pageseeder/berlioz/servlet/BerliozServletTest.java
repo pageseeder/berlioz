@@ -26,6 +26,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.pageseeder.berlioz.GlobalSettings;
 import org.pageseeder.berlioz.content.ServiceLoader;
 import org.pageseeder.berlioz.http.HttpHeaders;
@@ -157,6 +159,26 @@ class BerliozServletTest {
     assertEquals("application/xml;charset=UTF-8", recorder.contentType);
     assertTrue(recorder.content().contains("<message path=\"/direct\">hello</message>"), recorder.content());
     assertFalse(recorder.content().contains("<root"), recorder.content());
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void doPost_getOnlyPathRespectsDeprecatedFallback(boolean enabled) throws Exception {
+    writeConfig(false, true, enabled);
+    GlobalSettings.setup(this.webInf.toFile());
+    writeServices(service("books", "get", "/books/{id}", "handler", ECHO_XML));
+    initServlet(Map.of("content-type", "application/xml;charset=utf-8"));
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+    this.servlet.doPost(request("POST", "/books/42.xml"), recorder.build());
+
+    if (enabled) {
+      assertEquals(HttpServletResponse.SC_OK, recorder.status);
+      assertTrue(recorder.content().contains("path=\"/books/42\""), recorder.content());
+    } else {
+      assertEquals(HttpServletResponse.SC_METHOD_NOT_ALLOWED, recorder.status);
+      assertTrue(recorder.header(HttpHeaders.ALLOW).contains("GET"));
+    }
   }
 
   @Test

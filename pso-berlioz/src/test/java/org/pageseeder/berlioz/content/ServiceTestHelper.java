@@ -1,5 +1,7 @@
 package org.pageseeder.berlioz.content;
 
+import java.util.List;
+
 /**
  * Package-private access bridge: exposes {@link Service.Builder} to tests outside
  * the {@code content} package.
@@ -21,9 +23,19 @@ public final class ServiceTestHelper {
   }
 
   public static Service buildWithParameters(String id, BerliozGenerator generator, Parameter... parameters) {
-    Service.Builder b = new Service.Builder().id(id).group("g").rule(highestRule()).add(generator);
-    for (Parameter parameter : parameters) b.parameter(parameter);
-    return b.build();
+    return buildWithParametersOn(id, List.of(generator), 0, parameters);
+  }
+
+  public static Service buildWithParametersOn(String id, List<BerliozGenerator> generators,
+                                              int configuredIndex, Parameter... parameters) {
+    Service.Builder builder = new Service.Builder().id(id).group("g").rule(highestRule());
+    for (int i = 0; i < generators.size(); i++) {
+      builder.add(generators.get(i));
+      if (i == configuredIndex) {
+        for (Parameter parameter : parameters) builder.parameter(parameter);
+      }
+    }
+    return builder.build();
   }
 
   public static ServiceStatusRule highestRule() {

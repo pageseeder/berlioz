@@ -1,6 +1,8 @@
 package org.pageseeder.berlioz.servlet;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.pageseeder.berlioz.BerliozErrorID;
 import org.pageseeder.berlioz.BerliozException;
 import org.pageseeder.berlioz.content.BerliozGenerator;
@@ -51,6 +53,38 @@ class GeneratorDispatchTest {
   }
 
   // configure ------------------------------------------------------------------------------------
+
+  @ParameterizedTest
+  @ValueSource(ints = {0, 1})
+  void configure_keepsUriBindingsAndGeneratorOverridesSeparate(int configuredIndex) {
+    Service service = ServiceTestHelper.buildWithParametersOn("books", List.of(new NoContent(), new NoContent()), configuredIndex,
+        new Parameter("id", "display"), new Parameter("original", "{id}"));
+    URIPattern pattern = new URIPattern("/books/{id}");
+    MatchingService match = new MatchingService(service, pattern, new URIResolver("/books/42").resolve(pattern));
+    CoreHttpRequest core = new CoreHttpRequest(
+        ServletTestSupport.request().parameter("id", "7").parameter("tag", "history", "science").build(),
+        ServletTestSupport.response().build(), new HttpEnvironment(new File("."), new File("."), "no-cache"));
+
+    List<HttpContentRequest> requests = GeneratorDispatch.configure(core, match);
+    HttpContentRequest ordinary = requests.get(1 - configuredIndex);
+    HttpContentRequest overridden = requests.get(configuredIndex);
+    assertEquals(configuredIndex, overridden.order());
+    assertEquals("42", ordinary.getParameter("id"));
+    assertEquals(List.of("42"), ordinary.parameterValues("id"));
+    assertNull(ordinary.getParameter("original"));
+    assertEquals("display", overridden.getParameter("id"));
+    assertEquals(List.of("display"), overridden.parameterValues("id"));
+    assertEquals("42", overridden.getParameter("original"));
+    for (HttpContentRequest request : requests) {
+      assertEquals("history", request.getParameter("tag"));
+      assertEquals(List.of("history", "science"), request.parameterValues("tag"));
+    }
+    assertEquals(Set.of("id"), match.result().names());
+    assertEquals("42", match.result().get("id"));
+    assertEquals("7", core.request().getParameter("id"));
+    assertNull(core.request().getParameter("original"));
+    assertArrayEquals(new String[]{"history", "science"}, core.request().getParameterValues("tag"));
+  }
 
   @Test
   void configure_configuredParameter_replacesValuesAndKeepsOthers() {
