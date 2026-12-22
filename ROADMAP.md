@@ -20,7 +20,7 @@ This page describes where Berlioz is heading and the status of each release. Wha
 
 The 0.13 line introduced output-aware generators, direct JSON responses, and RFC 9457 Problem Details. The 0.14 line moved Berlioz to secure defaults and made it easier to package and operate: reusable overlays as ordinary JARs, runtime diagnostics, and finer administration controls.
 
-The 0.14.9 maintenance release fixes error handling, repeated parameters and HTTP header replacement. The next 0.14.x release focuses on configuration validation. After that, we will assess readiness for 1.0, which completes the core runtime (raw output, content negotiation, authorization guards) and removes the APIs deprecated during 0.14.
+The 0.14.9 maintenance release fixes error handling, repeated parameters and HTTP header replacement. Next, 0.14.10 cleans up the API ahead of 1.0, and 0.14.11 adds configuration validation. After that, we will assess readiness for 1.0, which completes the core runtime (raw output, content negotiation, authorization guards) and removes the APIs deprecated during 0.14.
 
 ## Release Plan
 
@@ -37,7 +37,8 @@ The 0.14.9 maintenance release fixes error handling, repeated parameters and HTT
 | 0.14.7 | Redirect hardening and safe logging | Released 2026-12-06 |
 | 0.14.8 | Console improvements | Released 2026-12-14 |
 | 0.14.9 | Error pages, repeated parameters, HTTP headers and logging | Released 2026-12-21 |
-| **0.14.x** | **Configuration requirements and validation** | **Next** |
+| **0.14.10** | **API cleanup ahead of 1.0** | **Next** |
+| 0.14.11 | Configuration requirements and validation | Planned |
 | 1.0 | Core runtime completion; removal of 0.14 deprecations | Planned |
 | 1.1+ | Optional integrations, additional formats, Jakarta | Exploratory |
 
@@ -47,9 +48,19 @@ Error pages now read parameters only from the query string, so an unreadable req
 
 Log messages use application-relative paths where possible. The built-in JSON writer is reported at `INFO` and XML file parsing at `DEBUG`. See the [upgrade guide](docs/upgrading.md#upgrading-to-0149) for changes to filters, generators and log monitoring.
 
-### 0.14.x: Configuration Requirements And Validation
+### 0.14.10: API Cleanup
+
+Clarify which APIs applications can rely on, and give them time to migrate before 1.0:
+
+- Define what `@Beta` means, show it in the Javadoc, and let administration tools detect it at runtime. See [API stability](docs/upgrading.md#api-stability).
+- Remove `@Beta` from APIs that have settled.
+- Deprecate redundant convenience methods that have a direct replacement.
+
+### 0.14.11: Configuration Requirements And Validation
 
 Let applications declare the global properties they need in `WEB-INF/config/config-requirements.xml`, validate them on every load, and inspect the result through a diagnostic generator. Violations are reported by default; applications can choose to reject a configuration with errors, in which case a reload keeps the last valid configuration. See [theme 5](docs/design/05-configuration-validation.md).
+
+### Later In 0.14.x
 
 Add optional Log4j 2 mode-based XML configuration using the same location precedence as Logback, after the logging diagnostics and configuration ownership changes in 0.14.6 ([theme 19](docs/design/19-logging-configuration.md)).
 
@@ -79,7 +90,7 @@ Themes are long-running areas of work. Each has a design document with its motiv
 | 2 | [Error handling pipeline](docs/design/02-error-handling.md) | 0.14.0 | ✓ Done |
 | 3 | [Service metadata and diagnostics](docs/design/03-service-diagnostics.md) | 0.14.1 | ✓ Done |
 | 4 | [Classpath overlay discovery](docs/design/04-classpath-overlays.md) | 0.14.3 | ✓ Done |
-| 5 | [Configuration requirements and validation](docs/design/05-configuration-validation.md) | 0.14.x | Designed |
+| 5 | [Configuration requirements and validation](docs/design/05-configuration-validation.md) | 0.14.11 | Designed |
 | 6 | [Raw output](docs/design/06-raw-output.md) | 1.0 | Proposed |
 | 7 | [Content negotiation](docs/design/07-content-negotiation.md) | 1.0 | Proposed |
 | 8 | [Authorization guards](docs/design/08-authorization-guards.md) | 1.0 | Exploring |
