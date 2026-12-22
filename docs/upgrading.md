@@ -4,6 +4,14 @@ This guide lists what an application may need to change when upgrading Berlioz. 
 
 Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes. Within the 0.14 line, deprecated behavior keeps working until 1.0, so upgrade one release at a time and clear deprecation warnings as you go.
 
+## API stability
+
+Public APIs annotated with `@Beta` are still settling. They are supported and can be used in production, but their signatures may change, or they may be removed, in any release. For a generator, this also applies to the output it writes. Where practical, a beta API is deprecated before an incompatible change or removal, but this is not guaranteed. These changes are listed in the changelog and, when applications must act on them, in this guide.
+
+Within the 0.14 line, other public APIs are deprecated before they are removed, and deprecated APIs keep working until 1.0.
+
+The [Javadoc](https://javadoc.io/doc/org.pageseeder.berlioz/pso-berlioz) shows `@Beta` on the types and members it applies to, from 0.14.10. An annotation on a type covers all its members.
+
 ## Planned removals in 1.0
 
 These features are deprecated in 0.14 and scheduled for removal in 1.0. Check startup logs and compiler warnings for uses in your application.
@@ -50,7 +58,7 @@ These features are deprecated in 0.14 and scheduled for removal in 1.0. Check st
 - A config folder set with `berlioz.config` (or the `config` init parameter) that resolves outside `WEB-INF`, such as through a symbolic link, is no longer used: Berlioz reports it as `FAIL` and uses `WEB-INF/config` instead. If the configuration lives elsewhere, link or copy it as `WEB-INF/config` itself, or set the application data folder (`berlioz.appdata`) to the folder that contains it.
 - With the kickstart web fragment, the JSP extensions (`*.jsp`, `*.jspf`, `*.jspx`, `*.xsp` and their upper case) answer `404 Not Found`, as they are mapped to `NotFoundServlet` in place of the mappings of the container's default descriptor. An application that serves JSP through the container's JSP servlet must map these extensions to it in its own `web.xml`, which takes precedence, or set the context parameter `org.pageseeder.berlioz.kickstart.jsp-not-found` to `false`. See [XSLT](guide/xslt.md).
 - Every lifecycle listener is now started, even when one registered before it fails, and listeners are stopped in the reverse order they were started. A listener that depends on another one must check that what it needs is available in `start()` and return `false` if not, rather than rely on not being started.
-- Existing listeners can keep writing to `System.out`. Berlioz leaves those lines unchanged. To include messages in the report, call the new beta API from `start()` or `stop()`. Use `ListenerOutput.info(String)` for progress and `ListenerOutput.warn(String)` for warnings. Omit the phase prefix and `(!)` marker. All levels except `legacy` include these warnings in the summary. See [listener output](guide/configuration.md#listener-output).
+- Existing listeners can keep writing to `System.out`. Berlioz leaves those lines unchanged. To include messages in the report, call the new [beta API](#api-stability) from `start()` or `stop()`. Use `ListenerOutput.info(String)` for progress and `ListenerOutput.warn(String)` for warnings. Omit the phase prefix and `(!)` marker. All levels except `legacy` include these warnings in the summary. See [listener output](guide/configuration.md#listener-output).
 - Legacy overlays are deprecated until their removal in 1.0. These are the `.war`, `.zip` and `.jar` archives in `WEB-INF/overlays/` that Berlioz unpacks on top of the application at startup. They keep working, and the startup console reports each one as a warning. Repackage each as an [overlay](guide/overlays.md), an ordinary JAR dependency in `WEB-INF/lib` that Berlioz reads in place without copying anything into `WEB-INF`:
 
   | In the legacy overlay | In the overlay JAR |

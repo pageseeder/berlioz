@@ -74,7 +74,7 @@ An unknown value prints a warning and `normal` is used. The option is not read f
 
 ### Listener output
 
-Use the `ListenerOutput` beta API from a lifecycle listener's `start()` or `stop()` method. Berlioz formats each message according to `berlioz.console`.
+Use the `ListenerOutput` [beta API](../upgrading.md#api-stability) from a lifecycle listener's `start()` or `stop()` method. Berlioz formats each message according to `berlioz.console`.
 
 | Level | `ListenerOutput.info(String)` | `ListenerOutput.warn(String)` |
 |---|---|---|

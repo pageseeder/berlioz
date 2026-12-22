@@ -6,6 +6,11 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ## [Unreleased]
 
+### Changed
+
+- The Javadoc shows `@Beta` on the types and members it applies to. The upgrade guide explains what to expect from beta APIs; see [API stability](docs/upgrading.md#api-stability).
+- `@Beta` is retained at runtime, so that administration tools can detect beta generators through reflection. Classes compiled against earlier versions must be recompiled for their own `@Beta` annotations to be visible.
+
 ## [0.14.9] — 2026-12-21
 
 Error pages preserve the original status when the request body cannot be read.
