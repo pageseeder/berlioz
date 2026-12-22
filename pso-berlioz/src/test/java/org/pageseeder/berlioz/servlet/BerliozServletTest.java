@@ -985,6 +985,34 @@ class BerliozServletTest {
   }
 
   @Test
+  void doGet_xsltFailure_sendsTransformerMessageOnlyAboveMinimal() throws Exception {
+    String secret = "secret-path/data.xml";
+    for (String level : new String[]{"minimal", "standard"}) {
+      writeConfig(true);
+      Path config = this.webInf.resolve("config").resolve("config.xml");
+      Files.writeString(config, Files.readString(config).replace("<errors ", "<errors detail=\"" + level + "\" "));
+      GlobalSettings.setup(this.webInf.toFile());
+      GlobalSettings.load();
+      writeServices(service("stop", "get", "/stop", "generator", ECHO_XML));
+      Files.writeString(this.webInf.resolve("transform.xsl"),
+          "<xsl:stylesheet version=\"2.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\">"
+              + "<xsl:template match=\"/\"><xsl:value-of select=\"error((), '" + secret + "')\"/></xsl:template>"
+              + "</xsl:stylesheet>");
+      initServlet(Map.of("stylesheet", "transform.xsl", "content-type", "application/xml;charset=utf-8"));
+      ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+
+      this.servlet.doGet(request("GET", "/stop.xml"), recorder.build());
+
+      String content = recorder.content();
+      assertEquals(500, recorder.status, level);
+      assertTrue(content.contains("urn:berlioz:problem:transform-dynamic-error"), content);
+      assertEquals("standard".equals(level), content.contains(secret), level + ": " + content);
+      assertEquals("minimal".equals(level),
+          content.contains("<detail>The service failed during XSLT transformation</detail>"), level + ": " + content);
+    }
+  }
+
+  @Test
   void doGet_xsltFailureDuringErrorRendering_usesTerminalRendererAndPreservesOriginal() throws Exception {
     writeServices(service("error-page", "get", "/error-page", "generator", ECHO_XML));
     writeBrokenStylesheet();

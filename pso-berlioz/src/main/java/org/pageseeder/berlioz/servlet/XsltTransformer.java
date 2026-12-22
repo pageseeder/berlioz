@@ -86,7 +86,7 @@ import org.xml.sax.XMLReader;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.0
+ * @version 0.14.10
  * @since 0.7
  */
 public final class XsltTransformer {
@@ -509,10 +509,10 @@ public final class XsltTransformer {
       xml.attribute("version", GlobalSettings.getVersion());
       xml.closeElement();
       xml.element("title", toTitle(id));
-      xml.element("message", Errors.cleanMessage(ex));
+      DetailLevel detail = DetailLevel.parse(GlobalSettings.get(BerliozOption.ERROR_DETAIL));
+      xml.element("message", Problems.forXsltError(code, id.id(), ex, detail).detail());
 
       // Generate the XML for the exception, respecting the configured detail level
-      DetailLevel detail = DetailLevel.parse(GlobalSettings.get(BerliozOption.ERROR_DETAIL));
       if (detail == DetailLevel.STANDARD) {
         writeThrowableSummary(xml, actual);
       } else if (detail == DetailLevel.FULL) {
@@ -520,7 +520,7 @@ public final class XsltTransformer {
       }
 
       // Also copy the errors collected here
-      if (collector != null) {
+      if (collector != null && detail != DetailLevel.MINIMAL) {
         xml.openElement("collected-errors");
         for (CollectedError<TransformerException> item : collector.getErrors()) {
           item.toXML(xml);

@@ -347,6 +347,7 @@ class XsltTransformerTest {
   @SuppressWarnings("removal") // ERROR_PROBLEM_FORMAT removed in 1.0; covers legacy migration path
   void toXml_legacyFormat_withCollectedErrors_keepsFlatShape() throws Exception {
     setOption(BerliozOption.ERROR_PROBLEM_FORMAT, "false");
+    setOption(BerliozOption.ERROR_DETAIL, "standard");
     XsltErrorCollector collector = new XsltErrorCollector(org.slf4j.LoggerFactory.getLogger(XsltTransformerTest.class));
     collector.collectQuietly(Level.ERROR, new TransformerException("first failure"));
     XsltExceptionWrapper wrapper = new XsltExceptionWrapper(
@@ -359,6 +360,23 @@ class XsltTransformerTest {
     // Legacy shape keeps XSLT parameters; dropped from the Problem Details branch
     Assertions.assertTrue(xml.contains("<parameters>"), xml);
     Assertions.assertTrue(xml.contains("xsl-mode"), xml);
+  }
+
+  @Test
+  @SuppressWarnings("removal") // ERROR_PROBLEM_FORMAT removed in 1.0; covers legacy migration path
+  void toXml_legacyFormat_minimalDetail_omitsProcessorMessages() throws Exception {
+    setOption(BerliozOption.ERROR_PROBLEM_FORMAT, "false");
+    setOption(BerliozOption.ERROR_DETAIL, "minimal");
+    XsltErrorCollector collector = new XsltErrorCollector(org.slf4j.LoggerFactory.getLogger(XsltTransformerTest.class));
+    collector.collectQuietly(Level.ERROR, new TransformerException("first failure"));
+    XsltExceptionWrapper wrapper = new XsltExceptionWrapper(
+        new TransformerConfigurationException("bad stylesheet"), collector);
+
+    String xml = invokeToXml(wrapper, null);
+
+    Assertions.assertTrue(xml.contains("<message>The service failed during XSLT transformation</message>"), xml);
+    Assertions.assertFalse(xml.contains("bad stylesheet"), xml);
+    Assertions.assertFalse(xml.contains("first failure"), xml);
   }
 
   private static String invokeToXml(TransformerException ex, Map<String, String> parameters) throws Exception {

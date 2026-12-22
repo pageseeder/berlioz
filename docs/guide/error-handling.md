@@ -155,7 +155,7 @@ routeError() called
 
 ### 3.3 XSLT Failure Path
 
-When XSLT transformation fails, `BerliozServlet` routes a 500 error with a `BerliozErrorID` such as `berlioz-transform-not-found` or `berlioz-transform-dynamic-error`. The `ErrorHandlerServlet` picks up that ID and includes it in the error document type URI as `urn:berlioz:problem:<id-without-prefix>`.
+When XSLT transformation fails, `BerliozServlet` routes a 500 error with a `BerliozErrorID` such as `berlioz-transform-not-found` or `berlioz-transform-dynamic-error`. The `ErrorHandlerServlet` picks up that ID and includes it in the error document type URI as `urn:berlioz:problem:<id-without-prefix>`. The message of the XSLT processor is only sent when `berlioz.errors.detail` is `standard` or `full`; at `minimal`, the detail is "The service failed during XSLT transformation". The log always has the original message.
 
 If the failure happens *while already rendering an error page* (a second XSLT failure during error rendering), Berlioz does not retry indefinitely: it gives the application's error handling one attempt, then falls back to `ErrorHandlerServlet.handleTerminal()`, a minimal renderer that uses only the built-in failsafe template and module-owned resources, bypassing any custom stylesheet.
 

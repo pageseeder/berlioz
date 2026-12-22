@@ -266,6 +266,8 @@ final class ProblemsTest {
     TransformerException ex = new TransformerConfigurationException("bad stylesheet");
     ProblemDetails p = Problems.forXsltError(503, "berlioz-transform-invalid", ex, DetailLevel.MINIMAL);
     Assertions.assertFalse(p.extensions().containsKey("xslt-error"));
+    Assertions.assertEquals("urn:berlioz:problem:transform-invalid", p.type());
+    Assertions.assertEquals("The service failed during XSLT transformation", p.detail());
   }
 
 }

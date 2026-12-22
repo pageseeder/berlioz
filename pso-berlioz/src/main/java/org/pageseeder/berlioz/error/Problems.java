@@ -51,6 +51,9 @@ public final class Problems {
   private static final Pattern PROBLEM_SLUG =
       Pattern.compile("\\A(?=.{1,128}\\z)[a-z0-9]++(?:-[a-z0-9]++)*+\\z");
 
+  /** Detail of an XSLT error when the message of the transformer must not be sent to the client. */
+  private static final String XSLT_ERROR_MESSAGE = "The service failed during XSLT transformation";
+
   private Problems() {
   }
 
@@ -250,19 +253,22 @@ public final class Problems {
    * {@code STANDARD} and {@code FULL} produce identical output for this extension member; only
    * {@code MINIMAL} omits it.
    *
+   * <p>At {@code MINIMAL}, the {@code detail} is a generic message: the message of the transformer
+   * can contain file paths or details of the stylesheet.
+   *
    * @param code           an HTTP status code
    * @param berliozErrorId a Berlioz error ID string, or {@code null}
    * @param ex             the transformer exception that terminated the transform; if an
    *                       {@link org.pageseeder.berlioz.xslt.XsltExceptionWrapper}, its collected
    *                       warnings/errors are included automatically
-   * @param detailLevel    controls whether the {@code xslt-error} extension member is added
+   * @param detailLevel    controls whether the message of the exception and the {@code xslt-error}
+   *                       extension member are included
    * @return a fully populated {@code ProblemDetails}
    */
   public static ProblemDetails forXsltError(int code, @Nullable String berliozErrorId,
                                             TransformerException ex, DetailLevel detailLevel) {
-    ProblemDetails base = forHttpError(code, Errors.cleanMessage(ex), berliozErrorId);
-    if (detailLevel == DetailLevel.MINIMAL) return base;
-    return base.extension(XsltErrorDetail.of(ex));
+    if (detailLevel == DetailLevel.MINIMAL) return forHttpError(code, XSLT_ERROR_MESSAGE, berliozErrorId);
+    return forHttpError(code, Errors.cleanMessage(ex), berliozErrorId).extension(XsltErrorDetail.of(ex));
   }
 
   // --- Private helpers -------------------------------------------------------------------------
