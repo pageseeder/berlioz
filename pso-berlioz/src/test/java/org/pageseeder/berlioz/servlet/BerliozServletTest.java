@@ -1194,25 +1194,45 @@ class BerliozServletTest {
   @Test
   void doGet_exceptionWithDiagnostics_sendsSameBodyInBothModes() throws Exception {
     for (String level : new String[]{"minimal", "standard", "full"}) {
-      String propagated = diagnosticsBody(level, false);
-      assertEquals(diagnosticsBody(level, true), propagated, level);
+      String propagated = errorBody(DiagnosticsJsonGenerator.class, 502, level, false);
+      assertEquals(errorBody(DiagnosticsJsonGenerator.class, 502, level, true), propagated, level);
       assertEquals(!"minimal".equals(level), propagated.contains("\"upstream-url\":\"internal\""), propagated);
       assertEquals(!"minimal".equals(level), propagated.contains("diagnostic cause"), propagated);
     }
   }
 
-  private String diagnosticsBody(String level, boolean generatorCatch) throws Exception {
+  @Test
+  void doGet_invalidParameter_sendsRejectedValueOnlyAboveMinimalInBothModes() throws Exception {
+    for (boolean generatorCatch : new boolean[]{false, true}) {
+      for (String level : new String[]{"minimal", "standard", "full"}) {
+        String body = errorBody(RejectedValueJsonGenerator.class, 400, level, generatorCatch);
+        String mode = "generator-catch=" + generatorCatch + ", detail=" + level + ": " + body;
+        assertTrue(body.contains("\"detail\":\"Parameter 'page' is not a valid integer\""), mode);
+        assertEquals(!"minimal".equals(level), body.contains("s3cret"), mode);
+      }
+    }
+  }
+
+  /** Rejects the value of a parameter. */
+  public static final class RejectedValueJsonGenerator implements JsonGenerator {
+    @Override
+    public Response generate(Request req, JsonWriter json) {
+      throw InvalidParameterException.invalidFormat("page", "s3cret", "integer");
+    }
+  }
+
+  private String errorBody(Class<?> generator, int status, String level, boolean generatorCatch) throws Exception {
     writeConfig(true);
     Path config = this.webInf.resolve("config").resolve("config.xml");
     Files.writeString(config, Files.readString(config)
         .replace("generator-catch=\"false\"", "detail=\"" + level + "\" generator-catch=\"" + generatorCatch + "\""));
     GlobalSettings.setup(this.webInf.toFile());
     GlobalSettings.load();
-    writeServices(service("diagnostics", "get", "/diagnostics", "handler", DiagnosticsJsonGenerator.class.getName()));
+    writeServices(service("failing", "get", "/failing", "handler", generator.getName()));
     initServlet(Map.of("content-type", "application/json;charset=utf-8"));
     ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
-    this.servlet.doGet(request("GET", "/diagnostics.json"), recorder.build());
-    assertEquals(502, recorder.status);
+    this.servlet.doGet(request("GET", "/failing.json"), recorder.build());
+    assertEquals(status, recorder.status);
     return recorder.content();
   }
 

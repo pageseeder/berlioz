@@ -30,6 +30,10 @@ import org.pageseeder.berlioz.content.ContentStatus;
  * <p>The servlet layer catches this exception and maps it to a {@code 400 Bad Request}
  * response instead of the default {@code 500 Internal Server Error}.
  *
+ * <p>The parameter name and the description of the type or constraint passed to the factory methods
+ * are sent to the client, so they must not contain internal details. The rejected value is not sent
+ * at the default {@code minimal} level of {@code berlioz.errors.detail}.
+ *
  * @author Christophe Lauret
  *
  * @version 0.14.10
@@ -57,17 +61,22 @@ public final class InvalidParameterException extends HttpException {
   private final @Nullable String parameterValue;
   private final Reason reason;
 
-  private InvalidParameterException(String message, String parameterName, @Nullable String parameterValue, Reason reason) {
-    super(message, 400);
+  /** Why the parameter was rejected, following its name in a sentence; must not include the value. */
+  private final String failure;
+
+  private InvalidParameterException(String parameterName, @Nullable String parameterValue, String failure, Reason reason) {
+    super(toMessage(parameterName, parameterValue, failure), 400);
     this.parameterName = parameterName;
     this.parameterValue = parameterValue;
+    this.failure = failure;
     this.reason = reason;
   }
 
-  private InvalidParameterException(String message, String parameterName, @Nullable String parameterValue, Reason reason, Throwable cause) {
-    super(message, 400, cause);
+  private InvalidParameterException(String parameterName, @Nullable String parameterValue, String failure, Reason reason, Throwable cause) {
+    super(toMessage(parameterName, parameterValue, failure), 400, cause);
     this.parameterName = parameterName;
     this.parameterValue = parameterValue;
+    this.failure = failure;
     this.reason = reason;
   }
 
@@ -100,12 +109,22 @@ public final class InvalidParameterException extends HttpException {
 
   // --- ProblemDetails --------------------------------------------------------
 
+  /**
+   * Returns the problem sent to the client.
+   *
+   * <p>Its detail names the parameter and says why it was rejected, but does not include the rejected
+   * value, which may be sensitive or may come from the configuration of the generator. The value is
+   * part of {@link #getMessage()}, which is only sent at the {@code standard} and {@code full} levels
+   * of {@code berlioz.errors.detail}.
+   *
+   * @return the problem for this exception
+   */
   @Override
   public ProblemDetails toProblem() {
     return ProblemDetails.of(ContentStatus.BAD_REQUEST)
         .type("urn:berlioz:problem:invalid-parameter")
         .title("Invalid Request Parameter")
-        .detail(getMessage())
+        .detail(toMessage(this.parameterName, null, this.failure))
         .extension("parameter", this.parameterName)
         .extension("reason", this.reason.name().toLowerCase(Locale.ROOT).replace('_', '-'));
   }
@@ -119,7 +138,7 @@ public final class InvalidParameterException extends HttpException {
    * @return the exception
    */
   public static InvalidParameterException required(String name) {
-    return new InvalidParameterException(param(name) + " is required", name, null, Reason.REQUIRED);
+    return new InvalidParameterException(name, null, " is required", Reason.REQUIRED);
   }
 
   /**
@@ -131,9 +150,7 @@ public final class InvalidParameterException extends HttpException {
    * @return the exception
    */
   public static InvalidParameterException invalidFormat(String name, String value, String targetType) {
-    return new InvalidParameterException(
-        paramValue(name, value) + " is not a valid " + targetType,
-        name, value, Reason.INVALID_FORMAT);
+    return new InvalidParameterException(name, value, " is not a valid " + targetType, Reason.INVALID_FORMAT);
   }
 
   /**
@@ -147,9 +164,7 @@ public final class InvalidParameterException extends HttpException {
    * @return the exception
    */
   public static InvalidParameterException invalidFormat(String name, String value, String targetType, Throwable cause) {
-    return new InvalidParameterException(
-        paramValue(name, value) + " is not a valid " + targetType,
-        name, value, Reason.INVALID_FORMAT, cause);
+    return new InvalidParameterException(name, value, " is not a valid " + targetType, Reason.INVALID_FORMAT, cause);
   }
 
   /**
@@ -161,9 +176,7 @@ public final class InvalidParameterException extends HttpException {
    * @return the exception
    */
   public static InvalidParameterException outOfRange(String name, String value, String detail) {
-    return new InvalidParameterException(
-        paramValue(name, value) + ": " + detail,
-        name, value, Reason.OUT_OF_RANGE);
+    return new InvalidParameterException(name, value, ": " + detail, Reason.OUT_OF_RANGE);
   }
 
   /**
@@ -175,9 +188,7 @@ public final class InvalidParameterException extends HttpException {
    * @return the exception
    */
   public static InvalidParameterException notAllowed(String name, String value, String... allowed) {
-    return new InvalidParameterException(
-        paramValue(name, value) + " must be one of: " + String.join(", ", allowed),
-        name, value, Reason.NOT_ALLOWED);
+    return new InvalidParameterException(name, value, " must be one of: " + String.join(", ", allowed), Reason.NOT_ALLOWED);
   }
 
   /**
@@ -189,19 +200,13 @@ public final class InvalidParameterException extends HttpException {
    * @return the exception
    */
   public static InvalidParameterException constraintFailed(String name, String value, String description) {
-    return new InvalidParameterException(
-        paramValue(name, value) + ": " + description,
-        name, value, Reason.NOT_ALLOWED);
+    return new InvalidParameterException(name, value, ": " + description, Reason.NOT_ALLOWED);
   }
 
   // --- Helpers ---------------------------------------------------------------
 
-  private static String param(String name) {
-    return "Parameter '" + name + "'";
-  }
-
-  private static String paramValue(String name, String value) {
-    return param(name) + " value '" + value + "'";
+  private static String toMessage(String name, @Nullable String value, String failure) {
+    return "Parameter '" + name + "'" + (value != null ? " value '" + value + "'" : "") + failure;
   }
 
 }

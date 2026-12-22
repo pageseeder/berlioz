@@ -62,6 +62,28 @@ final class InvalidParameterExceptionTest {
   }
 
   @Test
+  void toProblem_detailOmitsRejectedValue() {
+    assertDetail("Parameter 'p' is required", InvalidParameterException.required("p"));
+    assertDetail("Parameter 'p' is not a valid integer",
+        InvalidParameterException.invalidFormat("p", "s3cret", "integer"));
+    assertDetail("Parameter 'p' is not a valid integer",
+        InvalidParameterException.invalidFormat("p", "s3cret", "integer", new NumberFormatException("s3cret")));
+    assertDetail("Parameter 'p': must be >= 1",
+        InvalidParameterException.outOfRange("p", "s3cret", "must be >= 1"));
+    assertDetail("Parameter 'p' must be one of: a, b",
+        InvalidParameterException.notAllowed("p", "s3cret", "a", "b"));
+    assertDetail("Parameter 'p': must be even",
+        InvalidParameterException.constraintFailed("p", "s3cret", "must be even"));
+  }
+
+  private static void assertDetail(String expected, InvalidParameterException ex) {
+    Assertions.assertEquals(expected, ex.toProblem().detail());
+    if (ex.getParameterValue() != null) {
+      Assertions.assertTrue(ex.getMessage().startsWith("Parameter 'p' value 's3cret'"), ex.getMessage());
+    }
+  }
+
+  @Test
   void toProblem_reasonDoesNotDependOnDefaultLocale() {
     Locale previous = Locale.getDefault();
     try {

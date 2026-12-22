@@ -18,6 +18,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Fixed
 
+- The `detail` of an invalid parameter problem no longer contains the rejected value, which may be sensitive or come from the configuration of the generator: it is `Parameter 'page' is not a valid integer` instead of `Parameter 'page' value 'abc' is not a valid integer`. The value is still in the message of the exception, which is sent when `berlioz.errors.detail` is `standard` or `full`. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
 - When an XSLT transformation fails and `berlioz.errors.detail` is `minimal`, the error response contains a generic message. It contained the message of the XSLT processor, which can reveal file paths or details of the stylesheet. `standard`, `full` and the log still have it.
 - The status of the response to an `HttpException` is always that of `getHttpCode()`. If a subclass overrides `toProblem()` and returns a problem with another status, or `null`, Berlioz logs a warning and uses the default problem of the exception. The status of the problem was sent instead, so an error could be answered with `200`, and `null` caused a `NullPointerException`.
 - The headers of an `HttpException` that are managed by the framework, such as `Location` and `Set-Cookie`, are ignored when Berlioz renders the error outside the service, as they are when `berlioz.errors.generator-catch` is `true`.

@@ -52,7 +52,7 @@ Controls how much diagnostic information is included in error responses. Each le
 
 | Value | Promise | What is included |
 |---|---|---|
-| `minimal` | What was written for the client | Status, type, title, detail and extension members of the problem, including the message of an `HttpException`. Nothing is taken from an unexpected exception. |
+| `minimal` | What was written for the client | Status, type, title, detail and extension members of the problem, including the message of an `HttpException` (without the rejected value for an `InvalidParameterException`). Nothing is taken from an unexpected exception. |
 | `standard` | What failed | Adds the diagnostic members of the problem, and the class, message and source location of the exception. Not suitable for public sites. |
 | `full` | How it failed | Adds the stack trace and the causes. Development only. |
 
@@ -213,6 +213,8 @@ throw InvalidParameterException.notAllowed("format", raw, "json", "xml");
 // Custom constraint
 throw InvalidParameterException.constraintFailed("id", raw, "must be even");
 ```
+
+The `detail` of the problem names the parameter and says why it was rejected, such as `Parameter 'page' is not a valid integer`. It does not contain the rejected value, which may be sensitive: the value is only in the message of the exception, sent when `berlioz.errors.detail` is `standard` or `full`. The type and constraint descriptions, the allowed values and the pattern of `matchingRegex` are sent to clients at every level, so they must not reveal internal details.
 
 **`UpstreamException`** — 502 Bad Gateway:
 
