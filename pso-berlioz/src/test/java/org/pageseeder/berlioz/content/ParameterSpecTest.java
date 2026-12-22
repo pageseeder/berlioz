@@ -16,6 +16,7 @@
 package org.pageseeder.berlioz.content;
 
 import java.time.LocalDate;
+import java.time.Month;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
@@ -121,7 +122,7 @@ final class ParameterSpecTest {
 
   @Test
   void nullableSpec_present_returnsValue() {
-    Assertions.assertEquals(LocalDate.of(2026, 12, 22), resolve(FROM, "2026-12-22"));
+    Assertions.assertEquals(LocalDate.of(2026, Month.DECEMBER, 22), resolve(FROM, "2026-12-22"));
   }
 
   @Test
