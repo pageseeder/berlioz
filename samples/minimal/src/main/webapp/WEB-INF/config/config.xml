@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <global>
   <berlioz>
-    <errors handle="false" generator-catch="false"/>
+    <errors handle="false" inline="false"/>
     <http compression="true"/>
     <xml parse-strict="true" />
     <xslt cache="true"/>

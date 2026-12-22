@@ -6,6 +6,10 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ## [Unreleased]
 
+### Added
+
+- `berlioz.errors.inline` sets whether errors thrown by generators are kept within the page (`true`) or handled as an error response (`false`). It replaces `berlioz.errors.generator-catch`. The default is still `true` and will be `false` in 1.0: Berlioz logs a warning at startup and on reload if the option is not set. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
+
 ### Changed
 
 - The [services guide](docs/guide/services.md#url-patterns) and [generator guide](docs/guide/generators.md#reading-parameters) clarify path selection, template precedence and how URI variables and generator parameters replace submitted values. Routing and parameter behavior are unchanged.
@@ -20,10 +24,11 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 - `ParameterSpec` and `Request.parameter(ParameterSpec)` accept a nullable type, such as `ParameterSpec<@Nullable LocalDate>`, for specs that end with `optional()`. This only affects null analysis.
 - A custom parser passed to `ParameterBuilder.as` rejects a value by returning `null`, as it does by throwing an exception. The parameter was treated as absent, so `optional()` ignored the invalid value and `required()` reported that the parameter was missing. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
 - `HttpException.getHttpCode()` is now final. Subclasses that override it must pass the status to the superclass constructor, remove the override and recompile. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
-- With `berlioz.errors.generator-catch=false`, Berlioz now preserves the type, title, detail and extensions of a single `HttpException` when its status matches the response status. At `standard` and `full` detail levels it also includes diagnostic members. Multiple generator failures still produce a generic problem. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
+- With `berlioz.errors.inline=false` (formerly `generator-catch=false`), Berlioz now preserves the type, title, detail and extensions of a single `HttpException` when its status matches the response status. At `standard` and `full` detail levels it also includes diagnostic members. Multiple generator failures still produce a generic problem. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
 
 ### Deprecated
 
+- `berlioz.errors.generator-catch` and `BerliozOption.ERROR_GENERATOR_CATCH`, renamed to `berlioz.errors.inline` and `ERROR_INLINE`, to be removed in 1.0. The former name is used when `berlioz.errors.inline` is not set.
 - `BerliozOption.ERROR_HANDLER`, renamed to `ERROR_HANDLE` to match the `berlioz.errors.handle` property, to be removed in 1.0. The configuration does not change. The old name is an alias: applications that use it still compile and run, except in a `switch` or with `BerliozOption.valueOf`, which must use the new name.
 
 ### Fixed
@@ -31,7 +36,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 - The `detail` of an invalid parameter problem now omits the rejected value, which may be sensitive. For example, `Parameter 'page' value 'abc' is not a valid integer` becomes `Parameter 'page' is not a valid integer`. The exception message still contains the value. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
 - When an XSLT transformation fails and `berlioz.errors.detail` is `minimal`, the error response contains a generic message. It contained the message of the XSLT processor, which can reveal file paths or details of the stylesheet. The deprecated legacy XML format also omits `<collected-errors>` at this level. `standard`, `full` and the log still have it.
 - The problem Berlioz generates for an `HttpException` now has the status returned by `getHttpCode()`. If an override of `toProblem()` returns a different status or `null`, Berlioz logs a warning and uses the default problem for the exception. Previously a mismatch could turn an error into a `200` response, and `null` caused a `NullPointerException`.
-- The headers of an `HttpException` that are managed by the framework, such as `Location` and `Set-Cookie`, are ignored when Berlioz renders the error outside the service, as they are when `berlioz.errors.generator-catch` is `true`.
+- The headers of an `HttpException` that are managed by the framework, such as `Location` and `Set-Cookie`, are ignored when Berlioz renders the error outside the service, as they are when `berlioz.errors.inline` is `true`.
 - A `Content-Length` header set by a generator, on a `Response` or an `HttpException`, is ignored with a warning, like other headers managed by the framework. It was sent as is, and a value that did not match the output could truncate or break the response.
 - An `UpstreamException` without a message, such as one created from the message of a cause that has none, is answered with its `502` problem. It caused a `NullPointerException` while the error was handled.
 - The `reason` of an invalid parameter problem no longer depends on the default locale of the server. With a Turkish locale, it was `ınvalıd-format` instead of `invalid-format`.

@@ -36,6 +36,7 @@ import org.pageseeder.berlioz.util.SafeStrings;
  * Options that relax a security default are information, whatever the mode: they are
  * deliberate choices, such as for local development, but should remain visible. They are not
  * repeated as details, since the information already gives their value.
+ * <code>berlioz.errors.inline</code> is a warning when it is not set, as its default changes in 1.0.
  *
  * @author Christophe Lauret
  *
@@ -64,7 +65,9 @@ final class ConfigOptions {
    */
   static void report(StartupReport report, UnaryOperator<@Nullable String> properties) {
     Set<BerliozOption> relaxed = reportRelaxedSecurity(report, properties);
+    boolean inlineReported = reportInline(report, properties);
     for (BerliozOption option : BerliozOption.values()) {
+      if (isFormerInline(option) || inlineReported && option == BerliozOption.ERROR_INLINE) continue;
       String raw = properties.apply(option.property());
       String defaultValue = option.defaultTo().toString();
       String value = raw != null ? raw.trim() : defaultValue;
@@ -82,6 +85,40 @@ final class ConfigOptions {
         report.detail(Section.CONFIG, line);
       }
     }
+  }
+
+  /**
+   * Reports a warning if the application must set <code>berlioz.errors.inline</code>, or remove its
+   * former name, before upgrading to 1.0.
+   *
+   * @return <code>true</code> if the warning gives the value used, so that the option is not
+   *         reported again
+   */
+  @SuppressWarnings("removal") // ERROR_GENERATOR_CATCH removed in 1.0
+  static boolean reportInline(StartupReport report, UnaryOperator<@Nullable String> properties) {
+    String inline = StartupReport.code(BerliozOption.ERROR_INLINE.property());
+    String formerName = StartupReport.code(BerliozOption.ERROR_GENERATOR_CATCH.property());
+    boolean specified = properties.apply(BerliozOption.ERROR_INLINE.property()) != null;
+    String former = properties.apply(BerliozOption.ERROR_GENERATOR_CATCH.property());
+    if (former == null) {
+      if (!specified) {
+        report.warn(Section.CONFIG, inline + " is not set: its default is " + StartupReport.code("true")
+            + ", and will be " + StartupReport.code("false") + " in 1.0; set it explicitly");
+      }
+      return !specified;
+    }
+    if (specified) {
+      report.warn(Section.CONFIG, formerName + " is ignored because " + inline + " is set; remove it");
+      return false;
+    }
+    report.warn(Section.CONFIG, formerName + " is deprecated since 0.14.10 and will be removed in 1.0; use "
+        + inline + " = " + StartupReport.code(Boolean.toString(Boolean.parseBoolean(former))));
+    return true;
+  }
+
+  @SuppressWarnings("removal")
+  private static boolean isFormerInline(BerliozOption option) {
+    return option == BerliozOption.ERROR_GENERATOR_CATCH;
   }
 
   /**

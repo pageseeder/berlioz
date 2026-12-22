@@ -1297,6 +1297,7 @@ public abstract class AppInitializer {
       report.legacy("Config: FAIL --------------------------------------------------");
       report.warn(Section.CONFIG, "no " + StartupReport.code("config.xml") + ", " + StartupReport.code("config.properties")
           + ", " + StartupReport.code(modeXml) + " or " + StartupReport.code(modeProperties) + "; using the defaults");
+      ConfigOptions.reportInline(report, name -> null);
       return;
     }
     File appData = GlobalSettings.getAppData();

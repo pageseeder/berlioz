@@ -36,18 +36,34 @@ These features are deprecated in 0.14 and scheduled for removal in 1.0. Check st
 | `HttpHeaders.PRAGMA` | 0.14.9 | `Cache-Control` for cache directives |
 | `HttpHeaders.WARNING` | 0.14.9 | Remove uses of the obsolete `Warning` field |
 | `BerliozOption.ERROR_HANDLER` | 0.14.10 | `BerliozOption.ERROR_HANDLE`; the `berlioz.errors.handle` property is unchanged |
+| `berlioz.errors.generator-catch` and `BerliozOption.ERROR_GENERATOR_CATCH` | 0.14.10 | `berlioz.errors.inline` with the same value, and `BerliozOption.ERROR_INLINE` |
+
+## Default changes in 1.0
+
+| Option | Default in 0.14 | Default in 1.0 | To keep the behavior of 0.14 |
+|---|---|---|---|
+| `berlioz.errors.inline` | `true` | `false` | Set `berlioz.errors.inline=true` |
 
 ## Upgrading to 0.14.10
 
+- Set `berlioz.errors.inline` in `config.xml`. It replaces `berlioz.errors.generator-catch`, with the same meaning, and its default changes from `true` to `false` in 1.0. Berlioz logs a warning until it is set.
+
+  | Current configuration | Set |
+  |---|---|
+  | `generator-catch="true"` | `inline="true"` |
+  | `generator-catch="false"` | `inline="false"` |
+  | Neither | `inline="true"` to keep generator errors within the page, or `inline="false"` to show them on an error page |
+
+  Rename `generator-catch` in every `config-<mode>.xml` as well: it is ignored if any configuration file in use sets `inline`. See [how to choose](guide/error-handling.md#6-recommended-settings).
 - If a custom parser passed to `request.parameter(name).as(…)` returns `null`, the value is now invalid instead of absent, as when the parser throws. `optional()` and `optional(def)` then answer `400 Bad Request` instead of ignoring the value, and `required(def)` returns `def` instead of answering `400`. Parsers that throw, and built-in conversions such as `asInt()`, are not affected. To keep ignoring invalid values, use `defaultValue(def)`, or parse the value directly when there is no default:
 
   ```java
   String raw = req.getParameter("category");
   Category category = raw != null ? Category.parse(raw) : null;
   ```
-- With `berlioz.errors.generator-catch=false`, Berlioz now preserves a single `HttpException` problem when its status matches the response status. Check clients and error stylesheets that match the previous generic text or the type `urn:berlioz:problem:http-signal`. Review the public detail and extensions, including `upstream-service`, for internal information. Clients can see these even at `minimal`. Multiple generator failures still produce a generic problem.
-- The `detail` of an `InvalidParameterException` problem now omits the rejected value in both generator-catch modes. For example, `Parameter 'page' value 'abc' is not a valid integer` becomes `Parameter 'page' is not a valid integer`. Use the `parameter` and `reason` members in clients, stylesheets and tests. The value remains available through `getParameterValue()` and in `getMessage()`. For public services, keep `berlioz.errors.problem=true` and `berlioz.errors.detail=minimal` to avoid exposing it through [exception diagnostics or legacy JSON](guide/error-handling.md#berliozerrorsproblem--error_problem_format).
-- Headers managed by the framework, such as `Location`, `Set-Cookie` and `Vary`, are now ignored when set on an `HttpException` with `generator-catch=false`, as they already were with `true`. `Content-Length` is ignored in both modes, including on a `Response`. Look for the warning `set header '…' which is managed by the framework` in the log. To redirect, return `Response.redirect(…)`; to set a cookie, use a filter or servlet.
+- With `berlioz.errors.inline=false` (formerly `generator-catch=false`), Berlioz now preserves a single `HttpException` problem when its status matches the response status. Check clients and error stylesheets that match the previous generic text or the type `urn:berlioz:problem:http-signal`. Review the public detail and extensions, including `upstream-service`, for internal information. Clients can see these even at `minimal`. Multiple generator failures still produce a generic problem.
+- The `detail` of an `InvalidParameterException` problem now omits the rejected value whether `berlioz.errors.inline` is `true` or `false`. For example, `Parameter 'page' value 'abc' is not a valid integer` becomes `Parameter 'page' is not a valid integer`. Use the `parameter` and `reason` members in clients, stylesheets and tests. The value remains available through `getParameterValue()` and in `getMessage()`. For public services, keep `berlioz.errors.problem=true` and `berlioz.errors.detail=minimal` to avoid exposing it through [exception diagnostics or legacy JSON](guide/error-handling.md#berliozerrorsproblem--error_problem_format).
+- Headers managed by the framework, such as `Location`, `Set-Cookie` and `Vary`, are now ignored when set on an `HttpException` with `berlioz.errors.inline=false`, as they already were with `true`. `Content-Length` is ignored in both modes, including on a `Response`. Look for the warning `set header '…' which is managed by the framework` in the log. To redirect, return `Response.redirect(…)`; to set a cookie, use a filter or servlet.
 - `HttpException.getHttpCode()` is now final. If a subclass overrides it, pass the status to `super(message, status)` or `super(message, status, cause)`, remove the override and recompile before deploying. A previously compiled subclass that overrides this method fails to load with a `LinkageError`: `VerifyError` on Java 11, `IncompatibleClassChangeError` on later versions such as 17 and 21.
 - If you override `toProblem()`, return a non-null problem with the status passed to the constructor. Otherwise, Berlioz logs `Ignoring the problem returned by` and uses the default problem for the exception. Service status rules still determine the overall response status.
 - With `berlioz.errors.detail=minimal`, the default, error responses no longer contain the message of the XSLT processor when a transformation fails. Look for it in the log, or use `standard` or `full` in development.

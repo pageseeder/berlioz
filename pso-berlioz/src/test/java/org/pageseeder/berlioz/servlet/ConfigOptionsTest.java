@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -31,6 +32,13 @@ import org.pageseeder.berlioz.servlet.StartupReport.Section;
 class ConfigOptionsTest {
 
   private static List<String> report(Map<String, String> properties, Kind kind) {
+    // Set unless a test is about it, as Berlioz warns when it is not
+    Map<String, String> all = new HashMap<>(properties);
+    all.putIfAbsent("berlioz.errors.inline", "true");
+    return reportAsIs(all, kind);
+  }
+
+  private static List<String> reportAsIs(Map<String, String> properties, Kind kind) {
     StartupReport report = new StartupReport("[BERLIOZ_INIT]", ConsoleLevel.NORMAL, new ConsoleStyle(false), line -> {});
     ConfigOptions.report(report, properties::get);
     return report.entries(Section.CONFIG).stream().filter(e -> e.kind() == kind)
@@ -59,6 +67,38 @@ class ConfigOptionsTest {
   void deprecatedOptionSet_isAWarning() {
     List<String> warnings = report(Map.of("berlioz.xml.header.version", "1.0"), Kind.WARN);
     assertEquals(List.of("berlioz.xml.header.version is deprecated since 0.14.0 and will be removed in 1.0"), warnings);
+  }
+
+  @Test
+  void inlineNotSet_isAWarning() {
+    assertEquals(List.of("berlioz.errors.inline is not set: its default is true, and will be false in 1.0; set it explicitly"),
+        reportAsIs(Map.of(), Kind.WARN));
+  }
+
+  @Test
+  void inlineSet_noWarning() {
+    assertEquals(List.of(), reportAsIs(Map.of("berlioz.errors.inline", "true"), Kind.WARN));
+    assertEquals(List.of(), reportAsIs(Map.of("berlioz.errors.inline", "false"), Kind.WARN));
+    assertEquals(List.of("berlioz.errors.inline = false"), reportAsIs(Map.of("berlioz.errors.inline", "false"), Kind.DETAIL));
+  }
+
+  @Test
+  void generatorCatchOnly_isAWarningWithTheValueToUse() {
+    for (String value : List.of("true", "false")) {
+      Map<String, String> properties = Map.of("berlioz.errors.generator-catch", value);
+      assertEquals(List.of("berlioz.errors.generator-catch is deprecated since 0.14.10 and will be removed in 1.0;"
+          + " use berlioz.errors.inline = " + value), reportAsIs(properties, Kind.WARN));
+      // The default is not reported: it is not the value used
+      assertFalse(reportAsIs(properties, Kind.VERBOSE).stream().anyMatch(line -> line.startsWith("berlioz.errors.inline")));
+    }
+  }
+
+  @Test
+  void generatorCatchAndInline_isAWarning() {
+    Map<String, String> properties = Map.of("berlioz.errors.generator-catch", "true", "berlioz.errors.inline", "false");
+    assertEquals(List.of("berlioz.errors.generator-catch is ignored because berlioz.errors.inline is set; remove it"),
+        reportAsIs(properties, Kind.WARN));
+    assertEquals(List.of("berlioz.errors.inline = false"), reportAsIs(properties, Kind.DETAIL));
   }
 
   @Test

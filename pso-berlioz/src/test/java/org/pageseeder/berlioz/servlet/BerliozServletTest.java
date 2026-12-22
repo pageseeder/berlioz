@@ -1127,7 +1127,7 @@ class BerliozServletTest {
 
   @Test
   void doGet_jsonHandlerThrowsHttpExceptionWithHeader_propagatesRetryAfterHeader() throws Exception {
-    // generator-catch=false (writeConfig(true)) routes the error through checkAndSendError() ->
+    // inline=false (writeConfig(true)) routes the error through checkAndSendError() ->
     // sendError(), which wraps the original HttpException in a BerliozException; the response
     // must still surface the Retry-After header via HttpException.headersIn() unwrapping the cause.
     writeConfig(true);
@@ -1148,7 +1148,7 @@ class BerliozServletTest {
   }
 
   @Test
-  void doGet_generatorCatchDisabled_jsonErrorUsesProblemOfException() throws Exception {
+  void doGet_inlineDisabled_jsonErrorUsesProblemOfException() throws Exception {
     writeConfig(true);
     GlobalSettings.setup(this.webInf.toFile());
     writeServices(service("quota", "get", "/quota", "handler", QuotaJsonGenerator.class.getName()));
@@ -1163,7 +1163,7 @@ class BerliozServletTest {
   }
 
   @Test
-  void doGet_generatorCatchDisabled_xmlErrorUsesProblemOfException() throws Exception {
+  void doGet_inlineDisabled_xmlErrorUsesProblemOfException() throws Exception {
     writeConfig(true);
     GlobalSettings.setup(this.webInf.toFile());
     writeServices(service("invalid", "get", "/invalid", "handler", InvalidParameterXmlGenerator.class.getName()));
@@ -1181,11 +1181,11 @@ class BerliozServletTest {
 
   @Test
   void doGet_exceptionWithFrameworkHeaders_dropsThemInBothModes() throws Exception {
-    for (boolean generatorCatch : new boolean[]{false, true}) {
+    for (boolean inline : new boolean[]{false, true}) {
       writeConfig(true);
       Path config = this.webInf.resolve("config").resolve("config.xml");
       Files.writeString(config, Files.readString(config)
-          .replace("generator-catch=\"false\"", "generator-catch=\"" + generatorCatch + "\""));
+          .replace("inline=\"false\"", "inline=\"" + inline + "\""));
       GlobalSettings.setup(this.webInf.toFile());
       GlobalSettings.load();
       writeServices(service("headers", "get", "/headers", "handler", FrameworkHeadersJsonGenerator.class.getName()));
@@ -1194,7 +1194,7 @@ class BerliozServletTest {
 
       this.servlet.doGet(request("GET", "/headers.json"), recorder.build());
 
-      String mode = "generator-catch=" + generatorCatch;
+      String mode = "inline=" + inline;
       assertEquals(503, recorder.status, mode);
       assertNull(recorder.header("Location"), mode);
       assertNull(recorder.header("Set-Cookie"), mode);
@@ -1225,10 +1225,10 @@ class BerliozServletTest {
 
   @Test
   void doGet_invalidParameter_sendsRejectedValueOnlyAboveMinimalInBothModes() throws Exception {
-    for (boolean generatorCatch : new boolean[]{false, true}) {
+    for (boolean inline : new boolean[]{false, true}) {
       for (String level : new String[]{"minimal", "standard", "full"}) {
-        String body = errorBody(RejectedValueJsonGenerator.class, 400, level, generatorCatch);
-        String mode = "generator-catch=" + generatorCatch + ", detail=" + level + ": " + body;
+        String body = errorBody(RejectedValueJsonGenerator.class, 400, level, inline);
+        String mode = "inline=" + inline + ", detail=" + level + ": " + body;
         assertTrue(body.contains("\"detail\":\"Parameter 'page' is not a valid integer\""), mode);
         assertEquals(!"minimal".equals(level), body.contains("s3cret"), mode);
       }
@@ -1243,11 +1243,11 @@ class BerliozServletTest {
     }
   }
 
-  private String errorBody(Class<?> generator, int status, String level, boolean generatorCatch) throws Exception {
+  private String errorBody(Class<?> generator, int status, String level, boolean inline) throws Exception {
     writeConfig(true);
     Path config = this.webInf.resolve("config").resolve("config.xml");
     Files.writeString(config, Files.readString(config)
-        .replace("generator-catch=\"false\"", "detail=\"" + level + "\" generator-catch=\"" + generatorCatch + "\""));
+        .replace("inline=\"false\"", "detail=\"" + level + "\" inline=\"" + inline + "\""));
     GlobalSettings.setup(this.webInf.toFile());
     GlobalSettings.load();
     writeServices(service("failing", "get", "/failing", "handler", generator.getName()));
@@ -1486,7 +1486,7 @@ class BerliozServletTest {
         "<?xml version=\"1.0\"?>",
         "<global>",
         "  <berlioz>",
-        "    <errors handle=\"" + handleErrors + "\" generator-catch=\"false\" problem=\"" + problemFormat + "\"/>",
+        "    <errors handle=\"" + handleErrors + "\" inline=\"false\" problem=\"" + problemFormat + "\"/>",
         "    <http compression=\"false\" get-via-post=\"" + getViaPost + "\"/>",
         "  </berlioz>",
         "</global>").getBytes(StandardCharsets.UTF_8));

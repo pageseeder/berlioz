@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OptionDeprecationsTest {
 
@@ -27,6 +28,20 @@ class OptionDeprecationsTest {
     String output = captureStderr(() ->
         OptionDeprecations.checkAll(Map.of(BerliozOption.CONTROL_NETWORK.property(), "loopback")));
     assertFalse(output.contains(BerliozOption.CONTROL_NETWORK.property()));
+  }
+
+  @Test
+  void testCheckAll_inline() {
+    assertEquals("", inlineWarnings(Map.of("berlioz.errors.inline", "false")));
+    assertTrue(inlineWarnings(Map.of()).contains("berlioz.errors.inline is not set"));
+    assertTrue(inlineWarnings(Map.of("berlioz.errors.generator-catch", "true")).contains("Use berlioz.errors.inline=true instead"));
+    assertTrue(inlineWarnings(Map.of("berlioz.errors.generator-catch", "false")).contains("Use berlioz.errors.inline=false instead"));
+    assertTrue(inlineWarnings(Map.of("berlioz.errors.generator-catch", "true", "berlioz.errors.inline", "false"))
+        .contains("berlioz.errors.generator-catch is ignored"));
+  }
+
+  private static String inlineWarnings(Map<String, String> properties) {
+    return captureStderr(() -> OptionDeprecations.checkAll(properties));
   }
 
   private static int countOccurrences(String haystack, String needle) {

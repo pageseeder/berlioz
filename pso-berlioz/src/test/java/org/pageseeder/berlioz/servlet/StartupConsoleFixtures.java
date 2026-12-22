@@ -49,7 +49,7 @@ final class StartupConsoleFixtures {
   static AppInitializer complete(Path root) throws IOException {
     Path config = Files.createDirectories(root.resolve("WEB-INF/config"));
     Files.writeString(config.resolve("services.xml"), "<service-config version=\"1.0\"/>");
-    Files.writeString(config.resolve("config.xml"), "<global><app name=\"test\"/></global>");
+    Files.writeString(config.resolve("config.xml"), "<global><app name=\"test\"/><berlioz><errors inline=\"true\"/></berlioz></global>");
     Files.writeString(config.resolve("config-dev.xml"), "<global><app mode=\"dev\"/></global>");
     Path overlays = Files.createDirectories(root.resolve("WEB-INF/overlays"));
     try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(overlays.resolve("search-1.2.zip")))) {
@@ -76,7 +76,7 @@ final class StartupConsoleFixtures {
   static AppInitializer servletParameters(Path root, Map<String, String> extra) throws IOException {
     Path config = Files.createDirectories(root.resolve("WEB-INF/config"));
     Files.writeString(config.resolve("services.xml"), "<service-config version=\"1.0\"/>");
-    Files.writeString(config.resolve("config.xml"), "<global/>");
+    Files.writeString(config.resolve("config.xml"), "<global><berlioz><errors inline=\"true\"/></berlioz></global>");
     Map<String, String> servlet = new java.util.HashMap<>(Map.of(
         "mode", "staging",
         "logging", "unknown",

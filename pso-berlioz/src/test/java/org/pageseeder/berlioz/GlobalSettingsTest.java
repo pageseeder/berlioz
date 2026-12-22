@@ -279,6 +279,31 @@ final class GlobalSettingsTest {
   }
 
   @Test
+  @SuppressWarnings("removal")
+  void testErrorInline_formerNameIsFallback(@TempDir File webinf) throws IOException {
+    assertErrorInline(webinf, "", true);
+    assertErrorInline(webinf, "generator-catch=\"true\"", true);
+    assertErrorInline(webinf, "generator-catch=\"false\"", false);
+    assertErrorInline(webinf, "inline=\"false\"", false);
+    assertErrorInline(webinf, "inline=\"false\" generator-catch=\"true\"", false);
+    assertErrorInline(webinf, "inline=\"true\" generator-catch=\"false\"", true);
+  }
+
+  @SuppressWarnings("removal")
+  private static void assertErrorInline(File webinf, String attributes, boolean expected) throws IOException {
+    File config = new File(webinf, "config");
+    Files.createDirectories(config.toPath());
+    Files.writeString(config.toPath().resolve("config.xml"),
+        "<global><berlioz><errors handle=\"true\" " + attributes + "/></berlioz></global>");
+    GlobalSettings.setup(webinf);
+    Assertions.assertTrue(GlobalSettings.load());
+    for (BerliozOption option : new BerliozOption[]{BerliozOption.ERROR_INLINE, BerliozOption.ERROR_GENERATOR_CATCH}) {
+      Assertions.assertEquals(expected, GlobalSettings.has(option), option + " with " + attributes);
+      Assertions.assertEquals(Boolean.toString(expected), GlobalSettings.get(option), option + " with " + attributes);
+    }
+  }
+
+  @Test
   void testSetMode() {
     Assertions.assertEquals("default", GlobalSettings.getMode());
     GlobalSettings.setMode("test");

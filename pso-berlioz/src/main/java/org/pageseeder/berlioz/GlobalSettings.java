@@ -310,7 +310,26 @@ public final class GlobalSettings {
    * @throws IllegalStateException If this class has not been setup properly.
    */
   public static String get(BerliozOption option) throws IllegalStateException {
-    return get(option.property(), option.defaultTo().toString());
+    String value = specified(option);
+    return value != null ? value : option.defaultTo().toString();
+  }
+
+  /**
+   * Returns the value specified in the configuration for the option.
+   *
+   * <p>{@link BerliozOption#ERROR_INLINE} and its former name have the same value: the property
+   * with the former name is only used if the other is not set.
+   *
+   * @return the value or <code>null</code> if it is not specified
+   */
+  @SuppressWarnings("removal") // ERROR_GENERATOR_CATCH removed in 1.0; fallback kept here until then
+  private static @Nullable String specified(BerliozOption option) {
+    Map<String, String> settings = ensureSettings();
+    if (option == BerliozOption.ERROR_INLINE || option == BerliozOption.ERROR_GENERATOR_CATCH) {
+      String inline = settings.get(BerliozOption.ERROR_INLINE.property());
+      return inline != null ? inline : settings.get(BerliozOption.ERROR_GENERATOR_CATCH.property());
+    }
+    return settings.get(option.property());
   }
 
   /**
@@ -331,7 +350,7 @@ public final class GlobalSettings {
    */
   public static boolean has(BerliozOption option) {
     Objects.requireNonNull(option, "No Berlioz option specified");
-    String value = ensureSettings().get(option.property());
+    String value = specified(option);
     Object def = option.defaultTo();
     if (option.isBoolean()) return value != null? Boolean.parseBoolean(value) : (Boolean) def;
     else

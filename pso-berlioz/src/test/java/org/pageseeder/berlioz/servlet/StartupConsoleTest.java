@@ -75,7 +75,7 @@ final class StartupConsoleTest {
         "WARN Overlays    legacy overlay WEB-INF/overlays/search-1.2.zip is deprecated; package it as an overlay JAR",
         "OK   Services    [webinf]/config/services.xml",
         "OK   Logging     no configuration file, simple uses its own configuration",
-        "OK   Config      [webinf]/config/config-dev.xml, [webinf]/config/config.xml (2 properties)",
+        "OK   Config      [webinf]/config/config-dev.xml, [webinf]/config/config.xml (3 properties)",
         "OK   Lifecycle   1 listener started",
         "Started in <n> ms with 1 warning"),
         capture(this.root, "INIT", initializer::init));
@@ -103,8 +103,9 @@ final class StartupConsoleTest {
         "FAIL Config      config folder [webinf]/config does not exist",
         "WARN Config      no config.xml, config.properties, config-default.xml or config-default.properties;"
             + " using the defaults",
+        "WARN Config      berlioz.errors.inline is not set: its default is true, and will be false in 1.0; set it explicitly",
         "OK   Lifecycle   no listeners",
-        "Started in <n> ms with 2 errors and 1 warning"),
+        "Started in <n> ms with 2 errors and 2 warnings"),
         capture(this.root, "INIT", initializer::init));
 
     assertEquals(lines(
@@ -128,7 +129,7 @@ final class StartupConsoleTest {
         "OK   Services    [webinf]/config/services.xml",
         "OK   Logging     no configuration file, simple uses its own configuration",
         "WARN Logging     invalid berlioz.logging value, expected auto or native; using auto",
-        "OK   Config      [webinf]/config/config.xml (0 properties)",
+        "OK   Config      [webinf]/config/config.xml (1 property)",
         "OK   Lifecycle   1 listener started",
         "FAIL Lifecycle   cannot create listener com.example.Missing: class not found",
         "Started in <n> ms with 1 error and 1 warning"),
@@ -215,7 +216,7 @@ final class StartupConsoleTest {
     assertTrue(init.contains(lines(
         "OK   Lifecycle   2 listeners started",
         "FAIL Lifecycle   Failing failed to start")), init);
-    assertTrue(init.contains("Started in <n> ms with 3 errors and 1 warning"), init);
+    assertTrue(init.contains("Started in <n> ms with 3 errors and 2 warnings"), init);
     assertTrue(stop.contains("OK   Lifecycle   3 listeners stopped"), stop);
     List<String> calls = new ArrayList<>(Second.calls);
     assertEquals(List.of("start Second", "start Third", "stop Third", "stop Second"), calls);
@@ -232,7 +233,7 @@ final class StartupConsoleTest {
         "OK   Lifecycle   1 listener started",
         "                 Opening Flint indexes",
         "WARN Lifecycle   Talking: index docs needs rebuilding",
-        "Started in <n> ms with 2 errors and 2 warnings");
+        "Started in <n> ms with 2 errors and 3 warnings");
     assertTrue(init.contains(lifecycle), init);
     // Printed to standard output: as is, before the section
     assertTrue(init.indexOf("Printed as is\n") < init.indexOf(lifecycle), init);
@@ -369,13 +370,13 @@ final class StartupConsoleTest {
         "                 looked at [webinf]/config/log4j-staging.properties (absent)",
         "                 looked at [webinf]/config/log4j.properties (absent)",
         "WARN Logging     invalid berlioz.logging value, expected auto or native; using auto",
-        "OK   Config      [webinf]/config/config.xml (0 properties)",
+        "OK   Config      [webinf]/config/config.xml (1 property)",
         "                 berlioz.http.compression = true (default)",
         "                 berlioz.http.cache-control = private, no-cache (default)",
         "                 berlioz.http.server-timing = false (default)",
         "                 berlioz.http.service-header = false (default)",
         "                 berlioz.errors.handle = true (default)",
-        "                 berlioz.errors.generator-catch = true (default)",
+        "                 berlioz.errors.inline = true (config)",
         "                 berlioz.errors.stylesheet = (empty) (default)",
         "                 berlioz.errors.detail = minimal (default)",
         "                 berlioz.profile = false (default)",

@@ -64,6 +64,27 @@ final class OptionDeprecations {
         "Config berlioz.xml.header.version=0.9 enables the legacy XML header format,"
             + " deprecated since 0.14.0 and will be removed in 1.0."
             + " Migrate XSLT templates to the 1.0 header format and remove this property.");
+
+    checkInline(properties);
+  }
+
+  /**
+   * Checks the option for generator errors, which is renamed and whose default changes in 1.0.
+   */
+  @SuppressWarnings("removal")
+  private static void checkInline(Map<String, String> properties) {
+    boolean specified = properties.containsKey(BerliozOption.ERROR_INLINE.property());
+    String former = properties.get(BerliozOption.ERROR_GENERATOR_CATCH.property());
+    if (specified && former != null) {
+      LOGGER.warn("Config berlioz.errors.generator-catch is ignored because berlioz.errors.inline is set."
+          + " Remove this property.");
+    } else if (former != null) {
+      LOGGER.warn("Config berlioz.errors.generator-catch is deprecated since 0.14.10 and will be removed in 1.0."
+          + " Use berlioz.errors.inline={} instead.", Boolean.parseBoolean(former));
+    } else if (!specified) {
+      LOGGER.warn("Config berlioz.errors.inline is not set: its default is true, and will be false in 1.0."
+          + " Set it explicitly to true or false.");
+    }
   }
 
   private static void check(Map<String, String> properties, BerliozOption option,

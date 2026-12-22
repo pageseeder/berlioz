@@ -692,13 +692,13 @@ public final class BerliozServlet extends HttpServlet {
 
   /**
    * Routes an error when a generator threw an exception and the global option
-   * {@link BerliozOption#ERROR_GENERATOR_CATCH} is not set.
+   * {@link BerliozOption#ERROR_INLINE} is not set.
    *
    * @return {@code true} when the error was routed and the caller must return immediately.
    */
   private boolean routeGeneratorError(HttpServletRequest req, HttpServletResponse res,
       int statusCode, @Nullable Exception error) {
-    if (error == null || GlobalSettings.has(BerliozOption.ERROR_GENERATOR_CATCH)) return false;
+    if (error == null || GlobalSettings.has(BerliozOption.ERROR_INLINE)) return false;
     routeError(req, res, statusCode, "The service failed because of errors thrown by generators", error);
     return true;
   }

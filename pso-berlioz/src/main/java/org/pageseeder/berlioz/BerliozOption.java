@@ -254,7 +254,7 @@ public enum BerliozOption {
    *   <caption>Generator errors usage</caption>
    *   <tr><th>Name</th><th>Value</th></tr>
    *   <tr>
-   *     <td><code>berlioz.errors.generator-catch</code></td>
+   *     <td><code>berlioz.errors.inline</code></td>
    *     <td><code>true</code></td>
    *   </tr>
    * </table>
@@ -270,11 +270,32 @@ public enum BerliozOption {
    * such as its navigation. The stylesheets must then render the error of any generator, otherwise
    * users see an incomplete page without an explanation.
    *
-   * @since 0.8.3
+   * <p>The default is <code>true</code> in 0.14 and will be <code>false</code> in 1.0. Set this
+   * option explicitly to keep the same behavior after upgrading; Berlioz logs a warning at startup
+   * if it is not set.
+   *
+   * <p>If this option is not set, the value of <code>berlioz.errors.generator-catch</code>, its
+   * former name, is used when present.
+   *
+   * @since 0.14.10
    */
-  @Beta
+  ERROR_INLINE("berlioz.errors.inline", Boolean.TRUE,
+      "Whether errors thrown by generators are kept in the service output, rather than handled as an error response"),
+
+  /**
+   * The former name of {@link #ERROR_INLINE}, with the same meaning.
+   *
+   * <p>The property is ignored when <code>berlioz.errors.inline</code> is set. The global settings
+   * return the same value for both options.
+   *
+   * @since 0.8.3
+   * @deprecated Since 0.14.10, use {@link #ERROR_INLINE} instead, with the same value. This option
+   *             will be removed in 1.0.
+   */
+  @Deprecated(since = "0.14.10", forRemoval = true)
   ERROR_GENERATOR_CATCH("berlioz.errors.generator-catch", Boolean.TRUE,
-      "Whether errors thrown by generators are caught, rather than thrown to the service"),
+      "Former name of berlioz.errors.inline, used when berlioz.errors.inline is not set",
+      "0.14.10", "1.0"),
 
   /**
    * A string global option to specify a custom XSLT stylesheet for rendering framework-generated

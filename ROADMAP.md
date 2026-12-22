@@ -55,6 +55,7 @@ Clarify which APIs applications can rely on, and give them time to migrate befor
 - Define what `@Beta` means, show it in the Javadoc, and let administration tools detect it at runtime. See [API stability](docs/upgrading.md#api-stability).
 - Remove `@Beta` from APIs that have settled.
 - Deprecate redundant convenience methods that have a direct replacement.
+- Rename the error options to say what they do, and warn about the default that changes in 1.0.
 
 ### 0.14.11: Configuration Requirements And Validation
 
@@ -73,6 +74,7 @@ Complete the core runtime without turning Berlioz into a broad application frame
 - Authorization guards for services and generators, with `401`/`403` Problem Details ([theme 8](docs/design/08-authorization-guards.md)).
 - A decision on interceptor hooks in core ([theme 9](docs/design/09-interceptors-observability.md)).
 - A stable `ListRuntimeServices` schema, including per-mapping `cache-control` and its origin ([theme 16](docs/design/16-admin-diagnostics.md)).
+- `berlioz.errors.inline` defaults to `false`. Berlioz still warns if a configuration contains the removed `berlioz.errors.generator-catch`, for applications that skip 0.14.10.
 - Removal of APIs deprecated in 0.14: the legacy error XML format, `resource:` XSLT prefix, `GetLiveServices`, `GetCPUTime`, and the `reload-services`, `clear-xsl-cache` and `reset-etags` parameters. The [upgrade guide](docs/upgrading.md) lists replacements.
 
 ### 1.1 And Later

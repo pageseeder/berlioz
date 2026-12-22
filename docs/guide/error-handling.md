@@ -27,9 +27,9 @@ With `false`, Berlioz passes the exception that caused the error in the `org.pag
 
 The right value depends on the site: use `true` until it has its own error page, then `false`. See [recommended settings](#6-recommended-settings).
 
-### `berlioz.errors.generator-catch` — `ERROR_GENERATOR_CATCH`
+### `berlioz.errors.inline` — `ERROR_INLINE`
 
-**Type:** boolean | **Default:** `true`
+**Type:** boolean | **Default:** `true` in 0.14, `false` in 1.0
 
 Controls where Berlioz renders generator errors.
 
@@ -37,6 +37,10 @@ Controls where Berlioz renders generator errors.
 - `false` discards the service output and routes the error through the servlet layer, bypassing the service's stylesheet. The error is then handled according to `berlioz.errors.handle`.
 
 The right value depends on the site. Most sites should set `false`, so that errors are shown on an error page. Keep `true` to preserve the context of the page, such as its navigation: the stylesheets must then render the `<problem>` element of any generator, otherwise users see an incomplete page without an explanation. See [recommended settings](#6-recommended-settings).
+
+Set this option explicitly, as its default changes in 1.0: Berlioz logs a warning at startup, and when the configuration is reloaded, if it is not set.
+
+> **Renamed in 0.14.10.** The former name, `berlioz.errors.generator-catch`, is deprecated and will be removed in 1.0. It has the same meaning and is used only when `berlioz.errors.inline` is not set.
 
 This setting applies to all generator exceptions. Since 0.14.10, both modes preserve a single `HttpException` problem when its status matches the response status. With `false`, multiple generator failures produce a generic problem.
 
@@ -66,11 +70,11 @@ The option also applies to the legacy format, which includes the HTTP request he
 
 **Type:** boolean | **Default:** `true`
 
-When `true` (the default), `ErrorHandlerServlet` and the generator-catch path emit RFC 9457 `<problem>` XML instead of the deprecated non-Problem-Details `<error>` format. Both formats are handled by the built-in failsafe XSLT, so switching does not break error page rendering.
+When `true` (the default), `ErrorHandlerServlet` and inline generator errors use RFC 9457 `<problem>` XML instead of the deprecated non-Problem-Details `<error>` format. Both formats are handled by the built-in failsafe XSLT, so switching does not break error page rendering.
 
 > **Deprecated since 0.14.0, scheduled for removal in 1.0.** Set `berlioz.errors.problem=false` only as a temporary migration aid for XSLT templates that still consume the [legacy XML format](#7-error-format-reference).
 
-**JSON services:** The servlet error handler always uses Problem Details for JSON. However, when `berlioz.errors.generator-catch=true` and `berlioz.errors.problem=false`, a generator failure produces a legacy JSON object with an `error` field. This field can include the rejected parameter value even at `minimal`. Keep `berlioz.errors.problem=true` and `berlioz.errors.detail=minimal` on public services.
+**JSON services:** The servlet error handler always uses Problem Details for JSON. However, when `berlioz.errors.inline=true` and `berlioz.errors.problem=false`, a generator failure produces a legacy JSON object with an `error` field. This field can include the rejected parameter value even at `minimal`. Keep `berlioz.errors.problem=true` and `berlioz.errors.detail=minimal` on public services.
 
 | Development | Production |
 |---|---|
@@ -114,7 +118,7 @@ For **direct services** (single generator, no envelope), the problem becomes the
 
 Berlioz forwards permitted response headers set on an `HttpException` via `.header(name, value)`, such as `Retry-After` (see [§4](#4-generator-level-exception-api)).
 
-When `berlioz.errors.generator-catch=false`, Berlioz discards the service output and calls `routeError()`. The service's status rules determine the HTTP status.
+When `berlioz.errors.inline=false`, Berlioz discards the service output and calls `routeError()`. The service's status rules determine the HTTP status.
 
 - If only one generator fails with an `HttpException`, Berlioz returns the problem described in the table above when its status matches the response status. Otherwise, it returns a generic problem.
 - If several generators throw exceptions, Berlioz returns a generic problem for the combined failure. The response omits the individual problems and any headers set on those exceptions.
@@ -352,7 +356,7 @@ The framework attaches one of these IDs to every error it generates. They appear
 
 How errors are shown depends on the site. These are the usual setups:
 
-| Setup | `handle` | `generator-catch` |
+| Setup | `handle` | `inline` |
 |---|---|---|
 | Early development, before the site has an error page | `true` | `false` |
 | Site with its own error page (typical) | `false` | `false` |
@@ -367,7 +371,7 @@ In every setup, set `detail=full` in development only, and leave the default `mi
 <global>
   <berlioz>
     <errors handle="true"
-            generator-catch="false"
+            inline="false"
             detail="full" />
   </berlioz>
 </global>
@@ -381,7 +385,7 @@ Berlioz shows every error directly, with its stack trace. To see errors as users
 <global>
   <berlioz>
     <errors handle="false"
-            generator-catch="false"
+            inline="false"
             stylesheet="xslt/error.xsl"/>
   </berlioz>
 </global>
@@ -397,7 +401,7 @@ The stylesheet is optional. Berlioz uses it, or its built-in template, when the 
 <global>
   <berlioz>
     <errors handle="false"
-            generator-catch="true"/>
+            inline="true"/>
   </berlioz>
 </global>
 ```
