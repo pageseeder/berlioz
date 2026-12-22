@@ -33,11 +33,14 @@ import org.pageseeder.berlioz.content.ContentStatus;
  * {@code berlioz.errors.detail} level. Write it for the client and pass the original exception as
  * the cause, rather than reuse its message, which may be missing or reveal internal details:
  * <pre>{@code
- * throw new UpstreamException("Search is temporarily unavailable", "search-api", ex);
+ * throw new UpstreamException("Search is temporarily unavailable", "search", ex);
  * }</pre>
  *
- * <p>The optional {@code upstreamService} field names the dependency that failed, which
- * appears in diagnostic log messages.
+ * <p>The optional {@code upstreamService} names the dependency that failed. It is written to the log
+ * and sent to the client as the {@code upstream-service} member of the problem, at every
+ * {@code berlioz.errors.detail} level, so that error pages and clients can tell what is unavailable.
+ * Use a stable name that can be public, such as {@code "search"}, rather than a host name or the
+ * name of a product.
  *
  * @author Christophe Lauret
  *
@@ -79,7 +82,7 @@ public final class UpstreamException extends HttpException {
    * Creates an exception naming the upstream service that failed.
    *
    * @param message         a description of the failure, sent to the client
-   * @param upstreamService a short name identifying the failing dependency (e.g. {@code "PageSeeder"}, {@code "search-api"})
+   * @param upstreamService a short public name for the failing dependency (e.g. {@code "search"}), sent to the client
    */
   public UpstreamException(String message, String upstreamService) {
     super(message, 502);
@@ -90,7 +93,7 @@ public final class UpstreamException extends HttpException {
    * Creates an exception naming the upstream service that failed, preserving the original cause.
    *
    * @param message         a description of the failure, sent to the client
-   * @param upstreamService a short name identifying the failing dependency
+   * @param upstreamService a short public name for the failing dependency (e.g. {@code "search"}), sent to the client
    * @param cause           the underlying exception
    */
   public UpstreamException(String message, String upstreamService, Throwable cause) {

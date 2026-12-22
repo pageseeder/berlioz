@@ -48,13 +48,17 @@ Controls whether generator exceptions are caught by Berlioz or re-thrown.
 
 **Type:** string | **Default:** `"minimal"`
 
-Controls how much diagnostic information is included in error responses. Applies to both the legacy format and the RFC 9457 problem format.
+Controls how much diagnostic information is included in error responses. Each level makes a promise about what the response can contain:
 
-| Value | What is included |
-|---|---|
-| `full` | Stack trace, cause chain, HTTP headers, HTTP parameters |
-| `standard` | Exception class, message, and source location (when available from a `SAXParseException`/`TransformerException`) — no stack trace |
-| `minimal` | HTTP status, title, and message only — no exception info |
+| Value | Promise | What is included |
+|---|---|---|
+| `minimal` | What was written for the client | Status, type, title, detail and extension members of the problem, including the message of an `HttpException`. Nothing is taken from an unexpected exception. |
+| `standard` | What failed | Adds the diagnostic members of the problem, and the class, message and source location of the exception. Not suitable for public sites. |
+| `full` | How it failed | Adds the stack trace and the causes. Development only. |
+
+A level never hides an extension member: whoever creates the problem decides what clients can see, by using [extension or diagnostic members](#extension-vs-diagnostic-members).
+
+The option also applies to the legacy format, which includes the HTTP request headers and parameters at `full`.
 
 | Development | Production |
 |---|---|
@@ -212,9 +216,19 @@ throw InvalidParameterException.constraintFailed("id", raw, "must be even");
 **`UpstreamException`** — 502 Bad Gateway:
 
 ```java
-throw new UpstreamException("Search index unavailable", "search-api");
-throw new UpstreamException("Timed out connecting to CMS", cause);
+throw new UpstreamException("Search is temporarily unavailable", "search");
+throw new UpstreamException("Documents are temporarily unavailable", cause);
 ```
+
+The optional second argument names the service that failed. It is sent to clients as the `upstream-service` member of the problem, at every `berlioz.errors.detail` level, so an error page can tell users what is unavailable:
+
+```xml
+<xsl:template match="problem[upstream-service = 'search']">
+  <p>Search is unavailable, but you can still browse the documents.</p>
+</xsl:template>
+```
+
+As it is public, use a stable name for the feature, such as `search`, rather than a host name or the name of a product.
 
 ### `HttpException` — two ways to define custom signals
 
@@ -292,7 +306,7 @@ Use `Problems` factory methods to get framework-standard problem types:
 
 `ProblemDetails` distinguishes two kinds of extra data:
 
-- **Extension members** (`.extension(name, value)` or `.extension(ProblemExtension)`) — always serialized, part of the problem's public contract (e.g. `parameter`/`reason` on `InvalidParameterException`).
+- **Extension members** (`.extension(name, value)` or `.extension(ProblemExtension)`) — always serialized, part of the problem's public contract (e.g. `parameter`/`reason` on `InvalidParameterException`, `upstream-service` on `UpstreamException`).
 - **Diagnostic members** (`.diagnostic(name, value)`, `.diagnostic(Throwable)`) — invisible by default. They are only folded into the response (via `forDetailLevel(level)`, applied automatically by the framework render layer) when `berlioz.errors.detail` is `standard` or `full`. This is the same mechanism the framework uses internally to attach exception detail, and it's the safe way for a generator to attach developer-only context (internal IDs, raw upstream payloads) without leaking it in production:
 
 ```java

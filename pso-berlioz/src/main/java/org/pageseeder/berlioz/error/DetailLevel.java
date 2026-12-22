@@ -18,19 +18,25 @@ package org.pageseeder.berlioz.error;
 /**
  * Controls how much diagnostic information is included in error responses.
  *
+ * <p>Each level makes a promise about what the response can contain:
  * <ul>
- *   <li>{@link #MINIMAL} — no exception detail; standard RFC 9457 members only</li>
- *   <li>{@link #STANDARD} — adds exception class, message, and source location when available.
- *       No stack trace.</li>
- *   <li>{@link #FULL} — adds stack trace and recursive cause chain on top of {@code STANDARD}</li>
+ *   <li>{@link #MINIMAL} — what was written for the client: the status, type, title, detail and
+ *       extension members of the problem, including the message of an {@link HttpException}.
+ *       Nothing is taken from an unexpected exception. Use it in production.</li>
+ *   <li>{@link #STANDARD} — what failed: adds the diagnostic members of the problem, and the class,
+ *       message and source location of the exception. Not suitable for public sites.</li>
+ *   <li>{@link #FULL} — how it failed: adds the stack trace and the causes. Development only.</li>
  * </ul>
+ *
+ * <p>A level never hides an extension member. Use {@link ProblemDetails#diagnostic(String, String)}
+ * for a value that clients must not see in production.
  *
  * <p>The string representation (lower-case enum name) is the value used in
  * {@code berlioz.errors.detail} configuration.</p>
  *
  * @author Christophe Lauret
  *
- * @version 0.13.5
+ * @version 0.14.10
  * @since 0.13.5
  */
 public enum DetailLevel {

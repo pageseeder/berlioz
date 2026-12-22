@@ -365,22 +365,22 @@ public enum BerliozOption {
       "0.14.0", "1.0"),
 
   /**
-   * A string global option to control how much diagnostic detail is included in legacy
-   * framework-generated error responses (the non-Problem-Details {@code <error>} XML).
+   * A string global option to control how much diagnostic detail is included in error responses.
    *
    * <p>Three levels are available:
    * <ul>
-   *   <li>{@code full} — full stack trace, HTTP request headers, and HTTP parameters are included.
-   *       Recommended for development.</li>
-   *   <li>{@code standard} — the exception class and message are included, but the stack trace,
-   *       HTTP headers, and HTTP parameters are omitted.</li>
-   *   <li>{@code minimal} — only the HTTP status, title, and error message are included; no
-   *       exception information, headers, or parameters.</li>
+   *   <li>{@code minimal} — what was written for the client: the status, type, title, detail and
+   *       extension members of the problem. Recommended for production.</li>
+   *   <li>{@code standard} — what failed: adds the diagnostic members of the problem, and the class,
+   *       message and source location of the exception. Not suitable for public sites.</li>
+   *   <li>{@code full} — how it failed: adds the stack trace and the causes. Recommended for
+   *       development only.</li>
    * </ul>
    *
-   * <p>When {@link #ERROR_PROBLEM_FORMAT} is {@code true}, this option still applies: at
-   * {@code standard} or {@code full} level, exception details are added to the RFC 9457
-   * {@code <problem>} response as an {@code exception} extension member.</p>
+   * <p>The option also applies to the legacy format, which includes the HTTP request headers and
+   * parameters at {@code full}.</p>
+   *
+   * @see org.pageseeder.berlioz.error.DetailLevel
    *
    * <h3>Property</h3>
    * <table>
