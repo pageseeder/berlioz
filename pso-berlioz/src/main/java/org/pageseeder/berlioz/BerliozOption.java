@@ -234,8 +234,7 @@ public enum BerliozOption {
    *
    * @since 0.8.3
    */
-  @Beta
-  ERROR_HANDLER("berlioz.errors.handle", Boolean.TRUE,
+  ERROR_HANDLE("berlioz.errors.handle", Boolean.TRUE,
       "Whether Berlioz renders errors itself, rather than calling sendError for the web application's error pages"),
 
   /**
@@ -245,10 +244,10 @@ public enum BerliozOption {
    * <p>If set to <code>true</code>, the error is included in the output of the service in place of
    * the content of the generator, and the stylesheet of the service is applied as usual. The
    * response has the status determined by the status rule of the service, but neither
-   * {@link #ERROR_HANDLER} nor the error pages of the Web descriptor are used.</p>
+   * {@link #ERROR_HANDLE} nor the error pages of the Web descriptor are used.</p>
    *
    * <p>If set to <code>false</code>, the output of the service is discarded and the error is
-   * handled according to {@link #ERROR_HANDLER}.</p>
+   * handled according to {@link #ERROR_HANDLE}.</p>
    *
    * <h3>Property</h3>
    * <table>
@@ -814,6 +813,14 @@ public enum BerliozOption {
   @Beta
   REDIRECT_TRUST_FORWARDED_HEADERS("berlioz.redirect.trust-forwarded-headers", Boolean.FALSE,
       "Whether X-Forwarded-Host and X-Forwarded-Proto are trusted for the same-host redirect check");
+
+  /**
+   * The former name of {@link #ERROR_HANDLE}, for the same property.
+   *
+   * @deprecated Since 0.14.10, use {@link #ERROR_HANDLE} instead. This alias will be removed in 1.0.
+   */
+  @Deprecated(since = "0.14.10", forRemoval = true)
+  public static final BerliozOption ERROR_HANDLER = ERROR_HANDLE;
 
   /**
    * The type of value an option takes.

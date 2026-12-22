@@ -924,7 +924,7 @@ public final class BerliozServlet extends HttpServlet {
     Integer error = (Integer) req.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
 
     int statusCode = Math.max(100, Math.min(599, error != null ? error : code));
-    boolean sendToContainer = error == null && !GlobalSettings.has(BerliozOption.ERROR_HANDLER);
+    boolean sendToContainer = error == null && !GlobalSettings.has(BerliozOption.ERROR_HANDLE);
     prepareErrorAttributes(req, statusCode, message, ex, sendToContainer);
 
     if (sendToContainer) {
@@ -937,7 +937,7 @@ public final class BerliozServlet extends HttpServlet {
       return;
     }
 
-    // For JSON-configured servlets with ERROR_HANDLER=true, produce application/problem+json directly
+    // For JSON-configured servlets with ERROR_HANDLE=true, produce application/problem+json directly
     // instead of dispatching to ErrorHandlerServlet (which always renders XML/HTML). Unconditional:
     // there was never a legacy JSON representation, so the deprecated ERROR_PROBLEM_FORMAT=false
     // escape hatch (which only restores the legacy XML/HTML output) does not apply to JSON.

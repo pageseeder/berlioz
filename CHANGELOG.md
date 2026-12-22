@@ -15,12 +15,16 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 - `Request`, `ParameterBuilder`, `TypedParameter`, `ParameterSpec`, `HttpException`, `InvalidParameterException` and `UpstreamException` are no longer beta APIs.
 - `ProblemExtension` and `ServiceStatusRule`, including `CodeRule` and `SelectType`, are no longer beta APIs. `ServiceStatusRule.Origin` remains beta.
 - `LifecycleListener` and `InitServlet.registerListener` are no longer beta APIs. `ListenerOutput` remains beta.
-- `BerliozOption.CONTROL_KEY`, `BerliozOption.CONTROL_NETWORK` and `BerliozOption.ERROR_STYLESHEET` are no longer beta APIs.
+- `BerliozOption.CONTROL_KEY`, `BerliozOption.CONTROL_NETWORK`, `BerliozOption.ERROR_HANDLE` (renamed from `ERROR_HANDLER`) and `BerliozOption.ERROR_STYLESHEET` are no longer beta APIs.
 - The key set with `berlioz.control.key` is compared in constant time, so that response times do not reveal how much of a submitted key is correct.
 - `ParameterSpec` and `Request.parameter(ParameterSpec)` accept a nullable type, such as `ParameterSpec<@Nullable LocalDate>`, for specs that end with `optional()`. This only affects null analysis.
 - A custom parser passed to `ParameterBuilder.as` rejects a value by returning `null`, as it does by throwing an exception. The parameter was treated as absent, so `optional()` ignored the invalid value and `required()` reported that the parameter was missing. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
 - `HttpException.getHttpCode()` is now final. Subclasses that override it must pass the status to the superclass constructor, remove the override and recompile. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
 - With `berlioz.errors.generator-catch=false`, Berlioz now preserves the type, title, detail and extensions of a single `HttpException` when its status matches the response status. At `standard` and `full` detail levels it also includes diagnostic members. Multiple generator failures still produce a generic problem. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
+
+### Deprecated
+
+- `BerliozOption.ERROR_HANDLER`, renamed to `ERROR_HANDLE` to match the `berlioz.errors.handle` property, to be removed in 1.0. The configuration does not change. The old name is an alias: applications that use it still compile and run, except in a `switch` or with `BerliozOption.valueOf`, which must use the new name.
 
 ### Fixed
 

@@ -53,4 +53,11 @@ class BerliozOptionTest {
     assertFalse(BerliozOption.HTTP_COMPRESSION.isDeprecated());
   }
 
+  @Test
+  @SuppressWarnings("removal")
+  void testErrorHandlerIsAliasOfErrorHandle() {
+    assertSame(BerliozOption.ERROR_HANDLE, BerliozOption.ERROR_HANDLER);
+    assertEquals("berlioz.errors.handle", BerliozOption.ERROR_HANDLER.property());
+  }
+
 }

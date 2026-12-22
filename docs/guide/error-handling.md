@@ -14,7 +14,7 @@ Since 0.14.0, both layers emit **RFC 9457 Problem Details** by default. The pre-
 
 All options are set in the global configuration (`WEB-INF/config/config.xml`, or `config-<mode>.xml` per environment); see [configuration](configuration.md).
 
-### `berlioz.errors.handle` — `ERROR_HANDLER`
+### `berlioz.errors.handle` — `ERROR_HANDLE`
 
 **Type:** boolean | **Default:** `true`
 
@@ -129,7 +129,7 @@ These include: service not found (404), method not allowed (405), XSLT transform
 routeError() called
 ├── Already in error dispatch? (ERROR_STATUS_CODE attribute set)
 │   └── Always: set attributes → dispatch to ErrorHandlerServlet
-├── ERROR_HANDLER = false?
+├── ERROR_HANDLE = false?
 │   └── res.sendError(code, message)  →  web.xml error-page handles it
 ├── Servlet media type is JSON?
 │   └── Write application/problem+json directly  (no XSLT)
@@ -463,7 +463,7 @@ All framework-generated error responses are sent with `Cache-Control: no-store` 
 
 ## 8. `web.xml` Integration
 
-To use `ERROR_HANDLER=false` with container error pages, map `ErrorHandlerServlet` and add error-page entries:
+To use `ERROR_HANDLE=false` with container error pages, map `ErrorHandlerServlet` and add error-page entries:
 
 ```xml
 <!-- Register the error handler (no URL mapping needed) -->
@@ -483,7 +483,7 @@ To use `ERROR_HANDLER=false` with container error pages, map `ErrorHandlerServle
   </init-param>
 </servlet>
 
-<!-- Route errors to the handler (optional — only when ERROR_HANDLER=true) -->
+<!-- Route errors to the handler (optional — only when ERROR_HANDLE=true) -->
 <error-page>
   <error-code>404</error-code>
   <location>/error.auto</location>

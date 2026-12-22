@@ -35,6 +35,7 @@ These features are deprecated in 0.14 and scheduled for removal in 1.0. Check st
 | `HttpHeaders.CONTENT_MD5` | 0.14.9 | `Content-Digest` or `Repr-Digest` as appropriate (RFC 9530) |
 | `HttpHeaders.PRAGMA` | 0.14.9 | `Cache-Control` for cache directives |
 | `HttpHeaders.WARNING` | 0.14.9 | Remove uses of the obsolete `Warning` field |
+| `BerliozOption.ERROR_HANDLER` | 0.14.10 | `BerliozOption.ERROR_HANDLE`; the `berlioz.errors.handle` property is unchanged |
 
 ## Upgrading to 0.14.10
 
