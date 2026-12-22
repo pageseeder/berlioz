@@ -35,8 +35,8 @@ import java.util.*;
  * merging headers across multiple generators in a service.</p>
  *
  * <p>Only headers that a generator has a genuine reason to set belong here. Framework concerns
- * ({@code ETag}, {@code Cache-Control}, {@code Vary}, {@code Content-Encoding}, CORS headers,
- * {@code Set-Cookie}) are handled by other layers and will be flagged with a warning if set.
+ * ({@code ETag}, {@code Cache-Control}, {@code Vary}, {@code Content-Length},
+ * {@code Content-Encoding}, CORS headers, {@code Set-Cookie}) are handled by other layers and will be flagged with a warning if set.
  * Use {@link #redirect(ContentStatus, String)} instead of setting {@code Location} directly.</p>
  *
  * <p>Typical usage:</p>
@@ -140,7 +140,7 @@ public final class Response {
    * {@code Content-Location}, {@code Content-Disposition}, {@code WWW-Authenticate},
    * {@code Retry-After}, or application-specific {@code X-*} headers.
    * Headers managed by the framework ({@code ETag}, {@code Cache-Control}, {@code Vary},
-   * {@code Set-Cookie}, etc.) should not be set here; the dispatch layer will log a warning
+   * {@code Content-Length}, {@code Set-Cookie}, etc.) should not be set here; the dispatch layer will log a warning
    * if it encounters them.</p>
    *
    * @param name  the header name
