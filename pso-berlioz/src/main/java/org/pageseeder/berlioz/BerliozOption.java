@@ -202,12 +202,14 @@ public enum BerliozOption {
    * A boolean global option to indicate whether Berlioz should use its own error handler when
    * an error occurs.
    *
-   * <p>If set to <code>true</code>, Berlioz will use fail-safe templates to display the error
-   * details on screen for the user.</p>
+   * <p>If set to <code>true</code>, Berlioz renders the error itself, with the stylesheet set by
+   * {@link #ERROR_STYLESHEET} or its built-in template. {@link #ERROR_DETAIL} controls how much
+   * detail is included.</p>
    *
-   * <p>If set to <code>false</code>, Berlioz invoke the <code>sendError</code> method on the
-   * response causing the error to be caught by the error handling defined in the Web descriptor
-   * (<code>web.xml</code>).</p>
+   * <p>If set to <code>false</code>, Berlioz invokes the <code>sendError</code> method on the
+   * response, so that the error is handled by the error pages defined in the Web descriptor
+   * (<code>web.xml</code>). Berlioz still renders an error that occurs in an error page it
+   * serves.</p>
    *
    * <h3>Property</h3>
    * <table>
@@ -222,12 +224,13 @@ public enum BerliozOption {
    * <h3>Recommended values</h3>
    * <table>
    *   <caption>Errors handling recommended value</caption>
-   *   <tr><th>Development</th><th>Production</th></tr>
+   *   <tr><th>Early development</th><th>Site with its own error page</th></tr>
    *   <tbody><tr><td><code>true</code></td><td><code>false</code></td></tr></tbody>
    * </table>
-   * <p>The default value should be set to <code>true</code> in development so that all error
-   * details are returned to the developer. In production, it is preferable to either customize
-   * the error handler or use the Web descriptor to redirect users to a more user-friendly page.
+   * <p>The right value depends on the site. Use <code>true</code> until the site has an error
+   * page, with {@link #ERROR_DETAIL} set to <code>full</code> in development to see the cause of
+   * the error. Use <code>false</code> once it has one, including in development to see errors as
+   * users do.
    *
    * @since 0.8.3
    */
@@ -236,8 +239,16 @@ public enum BerliozOption {
       "Whether Berlioz renders errors itself, rather than calling sendError for the web application's error pages"),
 
   /**
-   * A boolean global option to indicate whether errors thrown by generators should be caught
-   * or thrown.
+   * A boolean global option to indicate whether errors thrown by generators are kept in the
+   * output of the service.
+   *
+   * <p>If set to <code>true</code>, the error is included in the output of the service in place of
+   * the content of the generator, and the stylesheet of the service is applied as usual. The
+   * response has the status determined by the status rule of the service, but neither
+   * {@link #ERROR_HANDLER} nor the error pages of the Web descriptor are used.</p>
+   *
+   * <p>If set to <code>false</code>, the output of the service is discarded and the error is
+   * handled according to {@link #ERROR_HANDLER}.</p>
    *
    * <h3>Property</h3>
    * <table>
@@ -252,13 +263,13 @@ public enum BerliozOption {
    * <h3>Recommended values</h3>
    * <table>
    *   <caption>Generator errors recommended value</caption>
-   *   <tr><th>Development</th><th>Production</th></tr>
-   *   <tbody><tr><td><code>true</code></td><td><code>false</code></td></tr></tbody>
+   *   <tr><th>Errors on an error page</th><th>Errors within the page</th></tr>
+   *   <tbody><tr><td><code>false</code></td><td><code>true</code></td></tr></tbody>
    * </table>
-   * <p>During the initial stages of development, it is better to let the errors thrown by
-   * generators percolate through so that they can be identified and fixed. Later and in production,
-   * it is generally preferable to let Berlioz catch the error, format it as XML and use XSLT to
-   * produce the response.
+   * <p>The right value depends on the site. Most sites should use <code>false</code>, so that
+   * errors are shown on an error page. Use <code>true</code> to preserve the context of the page,
+   * such as its navigation. The stylesheets must then render the error of any generator, otherwise
+   * users see an incomplete page without an explanation.
    *
    * @since 0.8.3
    */

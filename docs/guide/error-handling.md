@@ -21,13 +21,11 @@ All options are set in the global configuration (`WEB-INF/config/config.xml`, or
 Controls where errors go when the framework needs to report one.
 
 - `true` — Berlioz handles it internally, dispatching to `ErrorHandlerServlet` (HTML/XML) or writing `application/problem+json` directly (JSON-typed servlets)
-- `false` — delegates to the servlet container via `res.sendError()`, letting `web.xml` `<error-page>` entries take over
+- `false` — delegates to the servlet container via `res.sendError()`, letting `web.xml` `<error-page>` entries take over. Berlioz still renders an error that occurs in an error page it serves
 
 With `false`, Berlioz passes the exception that caused the error in the `org.pageseeder.berlioz.error_exception` request attribute (`ErrorHandlerServlet.BERLIOZ_ERROR_EXCEPTION`), not in `javax.servlet.error.exception`. The servlet specification reserves that attribute for exceptions the container catches: Tomcat would otherwise handle the error as an uncaught exception and answer `500` from an error page declared for `java.lang.Exception`. `ErrorHandlerServlet` and `GetErrorDetails` read either attribute; a custom error page should read the Berlioz attribute when the standard one is absent.
 
-| Development | Production |
-|---|---|
-| `true` | `false` (prefer custom `web.xml` error pages) |
+The right value depends on the site: use `true` until it has its own error page, then `false`. See [recommended settings](#6-recommended-settings).
 
 ### `berlioz.errors.generator-catch` — `ERROR_GENERATOR_CATCH`
 
@@ -35,12 +33,10 @@ With `false`, Berlioz passes the exception that caused the error in the `org.pag
 
 Controls where Berlioz renders generator errors.
 
-- `true` keeps the error in the service output. For XML services with a stylesheet, the XSLT pipeline continues.
-- `false` discards the service output and routes the error through the servlet layer, bypassing the service's stylesheet.
+- `true` keeps the error in the service output. For XML services with a stylesheet, the XSLT pipeline continues. The response has the status determined by the service's status rule, but neither `berlioz.errors.handle` nor the `web.xml` error pages are used.
+- `false` discards the service output and routes the error through the servlet layer, bypassing the service's stylesheet. The error is then handled according to `berlioz.errors.handle`.
 
-| Development | Production |
-|---|---|
-| `false` (see all errors immediately) | `true` (degrade gracefully) |
+The right value depends on the site. Most sites should set `false`, so that errors are shown on an error page. Keep `true` to preserve the context of the page, such as its navigation: the stylesheets must then render the `<problem>` element of any generator, otherwise users see an incomplete page without an explanation. See [recommended settings](#6-recommended-settings).
 
 This setting applies to all generator exceptions. Since 0.14.10, both modes preserve a single `HttpException` problem when its status matches the response status. With `false`, multiple generator failures produce a generic problem.
 
@@ -354,7 +350,17 @@ The framework attaches one of these IDs to every error it generates. They appear
 
 ## 6. Recommended Settings
 
-### Development
+How errors are shown depends on the site. These are the usual setups:
+
+| Setup | `handle` | `generator-catch` |
+|---|---|---|
+| Early development, before the site has an error page | `true` | `false` |
+| Site with its own error page (typical) | `false` | `false` |
+| Generator errors shown within the page | `false` | `true` |
+
+In every setup, set `detail=full` in development only, and leave the default `minimal` in production. `minimal` omits exception diagnostics, but check that the public problem detail and extensions are safe to display.
+
+### Early development
 
 ```xml
 <!-- config-local.xml -->
@@ -367,29 +373,36 @@ The framework attaches one of these IDs to every error it generates. They appear
 </global>
 ```
 
-- `generator-catch=false` routes failures to the error handler so you can inspect them separately from the service output.
-- `detail=full` — stack traces visible in the browser
-- `problem` is left unset — `true` (RFC 9457) is now the default
+Berlioz shows every error directly, with its stack trace. To see errors as users do, switch to the settings of the deployed site.
 
-### Production
+### Site with its own error page
 
 ```xml
 <global>
   <berlioz>
     <errors handle="false"
-            generator-catch="true"
-            detail="minimal"
+            generator-catch="false"
             stylesheet="xslt/error.xsl"/>
   </berlioz>
 </global>
 ```
 
-- `handle=false` — let the container dispatch to branded `web.xml` error pages
-- `generator-catch=true` — degrade gracefully; a single generator failure does not kill the page
-- `detail=minimal` omits exception diagnostics. Check that the public problem detail and extensions are safe to display.
-- `stylesheet` — custom branded error page when Berlioz does handle an error itself
+All errors, including those of generators, go to the error pages declared in `web.xml`. With `pso-berlioz-kickstart`, errors sent to the container are already mapped to `/error.auto`, which forwards to the error page with the extension of the request, or `.html`. Define a service for `/error` to provide a page with the design of the site.
 
-> If you do not have custom `web.xml` error pages yet, temporarily set `handle=true` in production until they are in place.
+The stylesheet is optional. Berlioz uses it, or its built-in template, when the error page has no matching service or one of its generators fails. If the XSLT transformation of the error page fails, Berlioz only uses its built-in template.
+
+### Generator errors shown within the page
+
+```xml
+<global>
+  <berlioz>
+    <errors handle="false"
+            generator-catch="true"/>
+  </berlioz>
+</global>
+```
+
+The rest of the page is preserved, such as its navigation and user details. Any generator can fail, so the stylesheets must render a `<problem>` element wherever a generator writes its content. Other errors, such as `404 Not Found` or an XSLT failure, still go to the error pages.
 
 > **Migrating from pre-0.14 XSLT templates?** Only set `problem="false"` temporarily if your error stylesheet still expects the old `<server-error>`/`<client-error>` shape (now unified `<error>` — see [§7](#7-error-format-reference)). Plan to update the stylesheet and drop the flag before 1.0, when it is removed.
 
