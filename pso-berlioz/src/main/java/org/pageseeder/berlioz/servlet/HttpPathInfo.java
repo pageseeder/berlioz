@@ -27,7 +27,7 @@ import org.pageseeder.berlioz.xml.XmlWriter;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.5
+ * @version 0.14.10
  * @since 0.9.13
  */
 public final class HttpPathInfo implements PathInfo, Serializable {
@@ -43,12 +43,12 @@ public final class HttpPathInfo implements PathInfo, Serializable {
   private final String context;
 
   /**
-   * The extension (might be <code>null</code>).
+   * The extension including the dot, or the empty string.
    */
   private final String extension;
 
   /**
-   * The prefix (might be <code>null</code>).
+   * The servlet prefix, or the empty string.
    */
   private final String prefix;
 
@@ -66,20 +66,28 @@ public final class HttpPathInfo implements PathInfo, Serializable {
    */
   HttpPathInfo(HttpServletRequest req) {
     this.context = req.getContextPath();
-    if (req.getPathInfo() != null) {
-      // Try to get the path info (when mapped to '/prefix/*')
-      String pathInfo = req.getPathInfo();
-      this.path = pathInfo != null? pathInfo : "";
-      this.prefix = req.getServletPath();
+    String pathInfo = req.getPathInfo();
+    String servletPath = req.getServletPath();
+    if (pathInfo != null) {
+      this.path = pathInfo;
+      this.prefix = servletPath;
       this.extension = "";
     } else {
-      // Otherwise assume that it is mapped to '*.suffix'
-      String servletPath = req.getServletPath();
-      int dot = servletPath.lastIndexOf('.');
-      this.path = (dot == -1)? servletPath : servletPath.substring(0, dot);
+      this.path = withoutExtension(servletPath);
       this.prefix = "";
-      this.extension = (dot == -1)? "" : servletPath.substring(dot);
+      this.extension = servletPath.substring(this.path.length());
     }
+  }
+
+  /** Returns the path for service lookup without constructing the full location. */
+  static String routingPath(HttpServletRequest req) {
+    String pathInfo = req.getPathInfo();
+    return pathInfo != null ? pathInfo : withoutExtension(req.getServletPath());
+  }
+
+  private static String withoutExtension(String servletPath) {
+    int dot = servletPath.lastIndexOf('.');
+    return dot == -1 ? servletPath : servletPath.substring(0, dot);
   }
 
   @Override

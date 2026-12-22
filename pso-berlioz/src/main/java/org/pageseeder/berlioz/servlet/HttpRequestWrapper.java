@@ -52,7 +52,7 @@ import org.slf4j.LoggerFactory;
  * @author Christophe Lauret
  * @author Tu Tak Tran
  *
- * @version 0.14.9
+ * @version 0.14.10
  * @since 0.7
  */
 public abstract class HttpRequestWrapper implements ContentRequest {
@@ -308,13 +308,9 @@ public abstract class HttpRequestWrapper implements ContentRequest {
   /**
    * Returns the Berlioz path from an HTTP Servlet request.
    *
-   * <p>The Berlioz path corresponds to:
-   * <ul>
-   *   <li>the <code>pathInfo</code> when the Berlioz Servlet is mapped using a prefix servlet
-   *   (for example <code>/html/*</code>);</li>
-   *   <li>the <code>servletPath</code> when the Berlioz Servlet is mapped using a suffix servlet
-   *   (for example <code>*.html</code>);</li>
-   * </ul>
+   * <p>For a prefix mapping such as {@code /html/*}, use the servlet path info whenever
+   * it is non-null, including an empty string. Otherwise use the servlet path with its
+   * last extension removed, as for a suffix mapping such as {@code *.html}.
    *
    * <p>Use this method in preference to the {@link #getPathInfo()} which only works if Berlioz is
    * mapped to prefixes.
@@ -323,13 +319,7 @@ public abstract class HttpRequestWrapper implements ContentRequest {
    * @return the corresponding Berlioz Path.
    */
   public static String getBerliozPath(HttpServletRequest req) {
-    // Try to get the path info (when mapped to '/prefix/*')
-    String pathInfo = req.getPathInfo();
-    if (pathInfo != null) return pathInfo;
-    // Otherwise assume that it is mapped to '*.suffix'
-    String path = req.getServletPath();
-    int dot = path.lastIndexOf('.');
-    return dot == -1 ? path : path.substring(0, dot);
+    return HttpPathInfo.routingPath(req);
   }
 
   // protected and private methods
@@ -371,14 +361,18 @@ public abstract class HttpRequestWrapper implements ContentRequest {
       all.addAll(last);
       return all;
     }));
-    // Load all URL parameters (takes precedence over HTTP parameters)
+    applyUriParameters(parameters, results);
+    return parameters;
+  }
+
+  /** Each resolved URI variable replaces every submitted value of the same name. */
+  private static void applyUriParameters(Map<String, List<String>> parameters, URIResolveResult results) {
     for (String name : results.names()) {
-      Object o = results.get(name);
-      if (o != null) {
-        parameters.put(name, List.of(o.toString()));
+      Object value = results.get(name);
+      if (value != null) {
+        parameters.put(name, List.of(value.toString()));
       }
     }
-    return parameters;
   }
 
   /**

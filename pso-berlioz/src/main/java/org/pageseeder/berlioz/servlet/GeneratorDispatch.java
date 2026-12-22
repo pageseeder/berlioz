@@ -98,22 +98,26 @@ final class GeneratorDispatch {
     Map<String, String> firstValues = null; // only needed for generators with configured parameters
     Service service = match.service();
     List<HttpContentRequest> requests = new ArrayList<>();
-    int order = 0;
     for (BerliozGenerator generator : service.generators()) {
-      List<Parameter> pconfig = service.parameters(generator);
-      if (pconfig.isEmpty()) {
-        requests.add(new HttpContentRequest(core, common, generator, service, order));
-      } else {
+      List<Parameter> configured = service.parameters(generator);
+      Map<String, List<String>> parameters = common;
+      if (!configured.isEmpty()) {
         if (firstValues == null) firstValues = firstValues(common);
-        Map<String, List<String>> specific = new HashMap<>(common);
-        for (Parameter p : pconfig) {
-          specific.put(p.name(), List.of(p.value(firstValues)));
-        }
-        requests.add(new HttpContentRequest(core, specific, generator, service, order));
+        parameters = generatorParameters(common, firstValues, configured);
       }
-      order++;
+      requests.add(new HttpContentRequest(core, parameters, generator, service, requests.size()));
     }
     return requests;
+  }
+
+  /** Resolve placeholders against the common values before any generator-specific replacements. */
+  private static Map<String, List<String>> generatorParameters(Map<String, List<String>> common,
+      Map<String, String> firstValues, List<Parameter> configured) {
+    Map<String, List<String>> parameters = new HashMap<>(common);
+    for (Parameter parameter : configured) {
+      parameters.put(parameter.name(), List.of(parameter.value(firstValues)));
+    }
+    return parameters;
   }
 
   /**

@@ -43,7 +43,7 @@ import org.pageseeder.berlioz.furi.URIResolveResult.Status;
  *
  * @author Christophe Lauret
  *
- * @version 0.14.3
+ * @version 0.14.10
  * @since 0.9.32
  */
 public final class URIResolver {
@@ -65,8 +65,8 @@ public final class URIResolver {
     FIRST_MATCH,
 
     /**
-     * Indicates that the best matching pattern should be returned when finding a match in a list
-     * of patterns. The best matching pattern is determined by the longest common string.
+     * Selects the matching pattern with the greatest total length of literal text,
+     * counting literals anywhere in the pattern. The first match wins a tie.
      */
     BEST_MATCH
   }
@@ -95,7 +95,7 @@ public final class URIResolver {
   }
 
   /**
-   * Returns the first URI pattern in the list which matches the underlying URI.
+   * Returns the first matching pattern in list order, equivalent to using {@link MatchRule#FIRST_MATCH}.
    *
    * @param patterns The URI patterns available.
    *
@@ -106,12 +106,12 @@ public final class URIResolver {
   }
 
   /**
-   * Returns the first URI pattern in the list which matches the underlying URI.
+   * Selects a matching pattern according to the supplied rule.
    *
    * @param patterns The URI patterns available.
    * @param rule     The rule used to select the matching patterns in the case of multiple matches.
    *
-   * @return The first URI pattern that matches or <code>null</code>.
+   * @return The selected pattern, or {@code null} if none matches.
    */
   public @Nullable URIPattern find(List<URIPattern> patterns, MatchRule rule) {
     switch (rule) {
@@ -139,7 +139,7 @@ public final class URIResolver {
    *
    * @param pattern The pattern to resolve.
    *
-   * @return The URI pattern that best matches the given URI.
+   * @return The resolution status and the variables resolved for the supplied pattern.
    */
   public URIResolveResult resolve(URIPattern pattern) {
     return resolve(pattern, new VariableBinder());
@@ -151,7 +151,7 @@ public final class URIResolver {
    * @param pattern The pattern to resolve.
    * @param binder The variable binder.
    *
-   * @return The URI pattern that best matches the given URI.
+   * @return The resolution status and the variables resolved with the supplied binder.
    */
   public URIResolveResult resolve(URIPattern pattern, VariableBinder binder) {
     URIResolveResult result = new URIResolveResult(pattern);
