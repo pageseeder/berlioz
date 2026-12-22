@@ -314,7 +314,6 @@ public enum BerliozOption {
    *
    * @since 0.13.5
    */
-  @Beta
   ERROR_STYLESHEET("berlioz.errors.stylesheet", "",
       "Stylesheet under WEB-INF for framework error responses, tried before the built-in fail-safe template"),
 
