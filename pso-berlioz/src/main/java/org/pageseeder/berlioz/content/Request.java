@@ -44,14 +44,17 @@ import org.jspecify.annotations.Nullable;
 public interface Request {
 
   /**
-   * Returns the dynamic path of the Berlioz request.
+   * Returns the path used for service lookup, also available as {@code getLocation().info().path()}.
+   * For a prefix mapping this is the path info when present. Otherwise it is the servlet path
+   * without its last extension. Use {@link Location#path()} for the complete request URI path.
    *
    * @return the Berlioz path, never {@code null}
    */
   String getBerliozPath();
 
   /**
-   * Returns the named parameter value, or {@code null} if absent or empty.
+   * Returns the first of the {@linkplain #parameterValues(String) effective values},
+   * or {@code null} if absent or the first value is empty.
    *
    * @param name the parameter name
    * @return the value, or {@code null}
@@ -116,13 +119,18 @@ public interface Request {
   Collection<String> parameterNames();
 
   /**
-   * Returns all values submitted for the named parameter, in order.
+   * Returns the effective values of the named parameter for this generator, in order.
+   *
+   * <p>Query string values precede form body values. A resolved URI variable replaces
+   * all submitted values of the same name. A parameter configured on this generator
+   * replaces all values of its name for this generator alone. Its placeholders use
+   * the first values available after URI resolution and before generator configuration.
    *
    * <p>Empty values are included, unlike {@link #getParameter(String)} and
    * {@link #parameter(String)}, which use the first value only and treat it as absent when empty.
    *
    * @param name the parameter name
-   * @return a non-null list of values; empty if the parameter was not submitted
+   * @return a non-null list of values, empty if the parameter is absent
    */
   List<String> parameterValues(String name);
 

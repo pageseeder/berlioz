@@ -45,7 +45,7 @@ import org.jspecify.annotations.Nullable;
  * @author Tu Tak Tran
  * @author Christophe Lauret
  *
- * @version 0.13.2
+ * @version 0.14.10
  * @since 0.6
  */
 public interface ContentRequest extends Request {
@@ -121,7 +121,8 @@ public interface ContentRequest extends Request {
   Enumeration<String> getParameterNames();
 
   /**
-   * Returns all values submitted for the named parameter, or {@code null} if absent.
+   * Returns the same effective values as {@link Request#parameterValues(String)} in order,
+   * or {@code null} if the parameter is absent.
    *
    * @param name the parameter name
    * @return an array of values, or {@code null}
