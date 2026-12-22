@@ -1191,6 +1191,41 @@ class BerliozServletTest {
     }
   }
 
+  @Test
+  void doGet_exceptionWithDiagnostics_sendsSameBodyInBothModes() throws Exception {
+    for (String level : new String[]{"minimal", "standard", "full"}) {
+      String propagated = diagnosticsBody(level, false);
+      assertEquals(diagnosticsBody(level, true), propagated, level);
+      assertEquals(!"minimal".equals(level), propagated.contains("\"upstream-url\":\"internal\""), propagated);
+      assertEquals(!"minimal".equals(level), propagated.contains("diagnostic cause"), propagated);
+    }
+  }
+
+  private String diagnosticsBody(String level, boolean generatorCatch) throws Exception {
+    writeConfig(true);
+    Path config = this.webInf.resolve("config").resolve("config.xml");
+    Files.writeString(config, Files.readString(config)
+        .replace("generator-catch=\"false\"", "detail=\"" + level + "\" generator-catch=\"" + generatorCatch + "\""));
+    GlobalSettings.setup(this.webInf.toFile());
+    GlobalSettings.load();
+    writeServices(service("diagnostics", "get", "/diagnostics", "handler", DiagnosticsJsonGenerator.class.getName()));
+    initServlet(Map.of("content-type", "application/json;charset=utf-8"));
+    ServletTestSupport.ResponseRecorder recorder = ServletTestSupport.response();
+    this.servlet.doGet(request("GET", "/diagnostics.json"), recorder.build());
+    assertEquals(502, recorder.status);
+    return recorder.content();
+  }
+
+  /** Throws a problem with diagnostic members. */
+  public static final class DiagnosticsJsonGenerator implements JsonGenerator {
+    private static final Exception CAUSE = new IllegalStateException("diagnostic cause");
+    @Override
+    public Response generate(Request req, JsonWriter json) {
+      throw HttpException.of(ProblemDetails.of(502).title("Upstream Timeout")
+          .diagnostic("upstream-url", "internal").diagnostic(CAUSE));
+    }
+  }
+
   /** Throws an application problem with its own type and an extension. */
   public static final class QuotaJsonGenerator implements JsonGenerator {
     @Override

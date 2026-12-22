@@ -16,7 +16,6 @@
 package org.pageseeder.berlioz.error;
 
 import org.jspecify.annotations.Nullable;
-import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.http.HttpResponses;
 import org.pageseeder.berlioz.http.HttpStatusCodes;
 import org.slf4j.Logger;
@@ -83,7 +82,6 @@ import java.util.TreeMap;
  * @version 0.14.10
  * @since 0.13.5
  */
-@Beta
 public abstract class HttpException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;

@@ -189,8 +189,6 @@ To see the stack trace of a client error, such as a `404` thrown by a generator,
 
 ### Built-in exceptions (`org.pageseeder.berlioz.error`)
 
-`InvalidParameterException` is stable. The other exceptions are [beta APIs](../upgrading.md#api-stability).
-
 **`InvalidParameterException`** — 400 Bad Request. Use the factory methods:
 
 ```java

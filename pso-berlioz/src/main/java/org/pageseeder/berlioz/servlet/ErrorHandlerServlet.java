@@ -794,7 +794,8 @@ public final class ErrorHandlerServlet extends HttpServlet {
    * problem for the status code if there is none.
    *
    * <p>The problem of the exception is only used when the exception has the status of the response:
-   * otherwise it describes a different error.
+   * otherwise it describes a different error. Its diagnostic members are included according to the
+   * detail level, as they are for a problem rendered by the service.
    */
   static ProblemDetails toHttpProblem(int code, String message, @Nullable String berliozErrorId,
                                       @Nullable Throwable throwable, DetailLevel level) {
@@ -802,7 +803,7 @@ public final class ErrorHandlerServlet extends HttpServlet {
     if (throwable != null && signal != null && signal.getHttpCode() == code) {
       ProblemDetails problem = Problems.forHttpException(signal);
       return level == DetailLevel.MINIMAL ? problem
-          : problem.extension(ExceptionDetail.of(throwable, level == DetailLevel.FULL));
+          : problem.extension(ExceptionDetail.of(throwable, level == DetailLevel.FULL)).forDetailLevel(level);
     }
     return Problems.forHttpError(code, message, berliozErrorId, throwable, level);
   }

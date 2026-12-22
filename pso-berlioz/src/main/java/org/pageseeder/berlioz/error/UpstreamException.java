@@ -16,7 +16,6 @@
 package org.pageseeder.berlioz.error;
 
 import org.jspecify.annotations.Nullable;
-import org.pageseeder.berlioz.Beta;
 import org.pageseeder.berlioz.content.ContentStatus;
 
 /**
@@ -47,7 +46,6 @@ import org.pageseeder.berlioz.content.ContentStatus;
  * @version 0.14.10
  * @since 0.13.3
  */
-@Beta
 public final class UpstreamException extends HttpException {
 
   private static final long serialVersionUID = 1L;
