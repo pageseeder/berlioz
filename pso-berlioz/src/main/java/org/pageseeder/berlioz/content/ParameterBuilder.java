@@ -221,7 +221,7 @@ public final class ParameterBuilder {
    *               {@link RuntimeException} or return {@code null} to reject the value
    * @return a typed parameter resolving to a {@code T}
    */
-  public <T> TypedParameter<T> as(Class<T> type, Function<String, @Nullable T> parser) {
+  public <T> TypedParameter<T> as(Class<T> type, Function<String, ? extends @Nullable T> parser) {
     return as(parser, type.getSimpleName());
   }
 
@@ -245,7 +245,7 @@ public final class ParameterBuilder {
    * @param typeName a short description of the expected format, used in the error message
    * @return a typed parameter resolving to a {@code T}
    */
-  public <T> TypedParameter<T> as(Function<String, @Nullable T> parser, String typeName) {
+  public <T> TypedParameter<T> as(Function<String, ? extends @Nullable T> parser, String typeName) {
     String raw = this.rawValue;
     if (raw == null) return new TypedParameter<>(this.name, null, null);
     try {
