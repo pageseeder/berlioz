@@ -98,6 +98,7 @@ public abstract class HttpException extends RuntimeException {
   private @Nullable Map<String, String> headers;
 
   /** Whether an invalid problem was already logged: the problem can be requested more than once. */
+  @SuppressWarnings("java:S1165") // log-once guard, set after construction; not part of the error's state
   private transient boolean invalidProblemLogged;
 
   /**
