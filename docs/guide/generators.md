@@ -69,6 +69,8 @@ For a repeated parameter such as `?task=1&task=2`, `getParameter` and `parameter
 | Resolved URI variable | Replaces all submitted values with one value |
 | Configured generator parameter | Replaces all values for this generator alone |
 
+Each generator declaration in `services.xml` has its own parameters, name and target, even when two instances of the same class compare equal.
+
 The effective values carry no source labels. All configured placeholders use the first values after URI resolution, before any generator-specific replacements. Use distinct names for resource identifiers and display values. For example, a generator handling `/books/{id}` can declare a separate label.
 
 ```xml

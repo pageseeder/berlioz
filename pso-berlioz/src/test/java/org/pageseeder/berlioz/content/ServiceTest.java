@@ -22,6 +22,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.pageseeder.berlioz.content.ServiceTestHelper.EqualGenerator;
 import org.pageseeder.berlioz.generator.NoContent;
 import org.pageseeder.berlioz.http.HttpMethod;
 import org.pageseeder.berlioz.json.JsonWriter;
@@ -244,6 +245,38 @@ final class ServiceTest {
   }
 
   // --- Parameters ---
+
+  @Test
+  void equalGeneratorsKeepTheirOwnConfigurationAfterBuild() {
+    EqualGenerator first = new EqualGenerator();
+    EqualGenerator second = new EqualGenerator();
+    Assertions.assertNotSame(first, second);
+    Assertions.assertEquals(first, second);
+    Parameter summary = new Parameter("view", "summary");
+    Parameter detail = new Parameter("view", "detail");
+    Service.Builder builder = defaultBuilder("books")
+        .rule(ServiceStatusRule.newInstance("target:main", "HIGHEST"))
+        .add(first).name("list").target("aside").parameter(summary)
+        .add(second).name("book").target("main").parameter(detail);
+    Service service = builder.build();
+    builder.parameter(new Parameter("extra", "later"));
+    builder.reset();
+
+    Assertions.assertEquals(List.of(summary), service.parameters(first));
+    Assertions.assertEquals(List.of(detail), service.parameters(second));
+    Assertions.assertThrows(UnsupportedOperationException.class, () -> service.parameters(first).clear());
+    Assertions.assertEquals("list", service.name(first));
+    Assertions.assertEquals("book", service.name(second));
+    Assertions.assertEquals("aside", service.target(first));
+    Assertions.assertEquals("main", service.target(second));
+    Assertions.assertFalse(service.affectStatus(first));
+    Assertions.assertTrue(service.affectStatus(second));
+
+    EqualGenerator other = new EqualGenerator();
+    Assertions.assertTrue(service.parameters(other).isEmpty());
+    Assertions.assertEquals("equal-generator", service.name(other));
+    Assertions.assertNull(service.target(other));
+  }
 
   @Test
   void testParameters_empty() {

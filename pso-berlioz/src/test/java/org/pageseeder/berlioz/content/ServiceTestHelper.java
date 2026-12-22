@@ -2,6 +2,8 @@ package org.pageseeder.berlioz.content;
 
 import java.util.List;
 
+import org.pageseeder.berlioz.xml.XmlWriter;
+
 /**
  * Package-private access bridge: exposes {@link Service.Builder} to tests outside
  * the {@code content} package.
@@ -9,6 +11,13 @@ import java.util.List;
 public final class ServiceTestHelper {
 
   private ServiceTestHelper() {}
+
+  /** Distinct instances compare equal, but each has its own service configuration. */
+  public static final class EqualGenerator implements XmlGenerator {
+    @Override public Response generate(Request request, XmlWriter xml) { return Response.ok(); }
+    @Override public boolean equals(Object other) { return other instanceof EqualGenerator; }
+    @Override public int hashCode() { return EqualGenerator.class.hashCode(); }
+  }
 
   public static Service build(String id, ServiceStatusRule rule, BerliozGenerator... generators) {
     Service.Builder b = new Service.Builder().id(id).group("g").rule(rule);

@@ -46,6 +46,7 @@ These features are deprecated in 0.14 and scheduled for removal in 1.0. Check st
 
 ## Upgrading to 0.14.10
 
+- When calling `Service.parameters`, `name`, `target` or `affectStatus`, use the generator instance from `Service.generators()`. A different instance that compares equal no longer picks up its configuration. If multiple declarations relied on shared parameters, declare those parameters on each generator that needs them.
 - Set `berlioz.errors.inline` in `config.xml`. It replaces `berlioz.errors.generator-catch`, with the same meaning, and its default changes from `true` to `false` in 1.0. Berlioz logs a warning until it is set.
 
   | Current configuration | Set |

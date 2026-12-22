@@ -12,7 +12,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Changed
 
-- The [services guide](docs/guide/services.md#url-patterns) and [generator guide](docs/guide/generators.md#reading-parameters) clarify path selection, template precedence and how URI variables and generator parameters replace submitted values. Routing and parameter behavior are unchanged.
+- The [services guide](docs/guide/services.md#url-patterns) and [generator guide](docs/guide/generators.md#reading-parameters) clarify path selection, template precedence and how URI variables and generator parameters replace submitted values.
 - The Javadoc shows `@Beta` on the types and members it applies to. The upgrade guide explains what to expect from beta APIs; see [API stability](docs/upgrading.md#api-stability).
 - `@Beta` is retained at runtime, so that administration tools can detect beta generators through reflection. Classes compiled against earlier versions must be recompiled for their own `@Beta` annotations to be visible.
 - `OutputWritable`, `HttpResponses.allow`, `StylesheetLocation.select` and `StylesheetLocation.countClasspathCopies` are no longer beta APIs. Their behavior is unchanged.
@@ -33,6 +33,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Fixed
 
+- Distinct generator instances that compare equal now keep their own parameters, names and targets. Previously their parameters were combined and one generator's name or target could replace another's, affecting output and response status selection. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
 - The `detail` of an invalid parameter problem now omits the rejected value, which may be sensitive. For example, `Parameter 'page' value 'abc' is not a valid integer` becomes `Parameter 'page' is not a valid integer`. The exception message still contains the value. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
 - When an XSLT transformation fails and `berlioz.errors.detail` is `minimal`, the error response contains a generic message. It contained the message of the XSLT processor, which can reveal file paths or details of the stylesheet. The deprecated legacy XML format also omits `<collected-errors>` at this level. `standard`, `full` and the log still have it.
 - The problem Berlioz generates for an `HttpException` now has the status returned by `getHttpCode()`. If an override of `toProblem()` returns a different status or `null`, Berlioz logs a warning and uses the default problem for the exception. Previously a mismatch could turn an error into a `200` response, and `null` caused a `NullPointerException`.

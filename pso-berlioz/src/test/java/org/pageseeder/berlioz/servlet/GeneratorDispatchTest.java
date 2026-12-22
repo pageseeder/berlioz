@@ -10,6 +10,7 @@ import org.pageseeder.berlioz.content.MatchingService;
 import org.pageseeder.berlioz.content.Parameter;
 import org.pageseeder.berlioz.content.Service;
 import org.pageseeder.berlioz.content.ServiceTestHelper;
+import org.pageseeder.berlioz.content.ServiceTestHelper.EqualGenerator;
 import org.pageseeder.berlioz.error.InvalidParameterException;
 import org.pageseeder.berlioz.error.UpstreamException;
 import org.pageseeder.berlioz.content.Response;
@@ -57,8 +58,8 @@ class GeneratorDispatchTest {
   @ParameterizedTest
   @ValueSource(ints = {0, 1})
   void configure_keepsUriBindingsAndGeneratorOverridesSeparate(int configuredIndex) {
-    Service service = ServiceTestHelper.buildWithParametersOn("books", List.of(new NoContent(), new NoContent()), configuredIndex,
-        new Parameter("id", "display"), new Parameter("original", "{id}"));
+    Service service = ServiceTestHelper.buildWithParametersOn("books", List.of(new EqualGenerator(), new EqualGenerator()),
+        configuredIndex, new Parameter("id", "display"), new Parameter("original", "{id}"));
     URIPattern pattern = new URIPattern("/books/{id}");
     MatchingService match = new MatchingService(service, pattern, new URIResolver("/books/42").resolve(pattern));
     CoreHttpRequest core = new CoreHttpRequest(

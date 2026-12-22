@@ -16,12 +16,12 @@
 package org.pageseeder.berlioz.content;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
 
@@ -40,9 +40,13 @@ import org.slf4j.LoggerFactory;
 /**
  * A list of content generators or content instructions.
  *
+ * <p>Parameters, names and targets belong to individual generator instances. Use the
+ * instances returned by {@link #generators()} to look up their configuration, even
+ * when distinct instances compare equal.
+ *
  * @author Christophe Lauret
  *
- * @version 0.14.5
+ * @version 0.14.10
  * @since 0.7
  */
 public final class Service {
@@ -128,11 +132,11 @@ public final class Service {
     this.flags = Objects.requireNonNull(builder.flags, "The flags configuration cannot be null, use empty string for no flags");
     this.direct = builder.direct;
     this.generators = immutableList(builder.generators);
-    this.allParameters = immutableMap(builder.allParameters);
+    this.allParameters = immutableParameters(builder.allParameters);
     this.cacheable = isCacheable(this.generators);
     this.supported = computeSupported(this.generators);
-    this.names = immutable3(builder.names);
-    this.targets = immutable3(builder.targets);
+    this.names = immutableGeneratorStrings(builder.names);
+    this.targets = immutableGeneratorStrings(builder.targets);
   }
 
   /**
@@ -641,17 +645,17 @@ public final class Service {
     /**
      * Maps parameter specifications to a given generator instance.
      */
-    private final Map<BerliozGenerator, List<Parameter>> allParameters = new HashMap<>();
+    private final Map<BerliozGenerator, List<Parameter>> allParameters = new IdentityHashMap<>();
 
     /**
      * Maps names to a given generator instance.
      */
-    private final Map<BerliozGenerator, String> names = new HashMap<>();
+    private final Map<BerliozGenerator, String> names = new IdentityHashMap<>();
 
     /**
      * Maps targets to a given generator instance.
      */
-    private final Map<BerliozGenerator, String> targets = new HashMap<>();
+    private final Map<BerliozGenerator, String> targets = new IdentityHashMap<>();
 
     /**
      * Returns the ID of the service to build.
@@ -856,28 +860,16 @@ public final class Service {
       return List.copyOf(original);
   }
 
-  /**
-   * Returns a new identical immutable map.
-   *
-   * @param original the map maintained by the builder.
-   * @return a new identical immutable map.
-   */
-  private static Map<BerliozGenerator, List<Parameter>> immutableMap(Map<BerliozGenerator, List<Parameter>> original) {
+  // Map.copyOf would revert to equality-based lookup. Keep identity keys in both snapshots.
+  private static Map<BerliozGenerator, List<Parameter>> immutableParameters(
+      Map<BerliozGenerator, List<Parameter>> original) {
     if (original.isEmpty()) return Map.of();
-    Map<BerliozGenerator, List<Parameter>> map = new HashMap<>(original.size());
-    for (Entry<BerliozGenerator, List<Parameter>> entry : original.entrySet()) {
-      map.put(entry.getKey(), immutableList(entry.getValue()));
-    }
-    return Map.copyOf(map);
+    Map<BerliozGenerator, List<Parameter>> copy = new IdentityHashMap<>(original.size());
+    original.forEach((generator, parameters) -> copy.put(generator, immutableList(parameters)));
+    return Collections.unmodifiableMap(copy);
   }
 
-  /**
-   * Returns a new identical immutable map.
-   *
-   * @param original the map maintained by the builder.
-   * @return a new identical immutable map.
-   */
-  private static Map<BerliozGenerator, String> immutable3(Map<BerliozGenerator, String> original) {
-    return original.isEmpty() ? Map.of() : Map.copyOf(original);
+  private static Map<BerliozGenerator, String> immutableGeneratorStrings(Map<BerliozGenerator, String> original) {
+    return original.isEmpty() ? Map.of() : Collections.unmodifiableMap(new IdentityHashMap<>(original));
   }
 }
