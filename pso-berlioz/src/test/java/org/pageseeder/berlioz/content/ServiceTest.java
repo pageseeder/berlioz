@@ -262,9 +262,10 @@ final class ServiceTest {
     builder.parameter(new Parameter("extra", "later"));
     builder.reset();
 
-    Assertions.assertEquals(List.of(summary), service.parameters(first));
+    List<Parameter> firstParameters = service.parameters(first);
+    Assertions.assertEquals(List.of(summary), firstParameters);
     Assertions.assertEquals(List.of(detail), service.parameters(second));
-    Assertions.assertThrows(UnsupportedOperationException.class, () -> service.parameters(first).clear());
+    Assertions.assertThrows(UnsupportedOperationException.class, firstParameters::clear);
     Assertions.assertEquals("list", service.name(first));
     Assertions.assertEquals("book", service.name(second));
     Assertions.assertEquals("aside", service.target(first));
