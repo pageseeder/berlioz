@@ -108,23 +108,23 @@ Berlioz cannot tell whether the console shows colors, so whatever starts the ser
 
 ## Global settings
 
-Settings are grouped under `<berlioz>`; attributes and nested elements combine into dot-separated property names. For example, the following sets `berlioz.errors.detail` and `berlioz.control.network`:
+Settings are grouped under `<berlioz>`; attributes and nested elements combine into dot-separated property names. For example, the following sets `berlioz.errors.inline`, `berlioz.errors.detail` and `berlioz.control.network`:
 
 ```xml
 <global>
   <berlioz>
-    <errors detail="full"/>
+    <errors inline="false" detail="full"/>
     <control network="loopback"/>
   </berlioz>
 </global>
 ```
 
-The defaults are meant for production. A typical development configuration (`config-local.xml`) relaxes a few of them:
+The defaults are meant for production. A typical development configuration (`config-local.xml`) changes a few of them:
 
 ```xml
 <global>
   <berlioz>
-    <errors detail="full"/>
+    <errors inline="false" detail="full"/>
     <xslt cache="auto"/>
     <control network="loopback"/>
   </berlioz>

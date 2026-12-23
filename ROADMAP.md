@@ -37,27 +37,18 @@ The 0.13 line introduced output-aware generators, direct JSON responses, and RFC
 | 0.14.7 | Redirect hardening and safe logging | Released 2026-12-06 |
 | 0.14.8 | Console improvements | Released 2026-12-14 |
 | 0.14.9 | Error pages, repeated parameters, HTTP headers and logging | Released 2026-12-21 |
-| **0.14.10** | **API cleanup and fixes (final 0.14)** | **Next** |
-| 0.15.0 | Runtime requirements and servlet mapping changes | Planned |
+| 0.14.10 | API cleanup and fixes (final 0.14) | Released 2026-12-23 |
+| **0.15.0** | **Runtime requirements and servlet mapping changes** | **Next** |
 | Early 0.15.x | Service and generator authorization guards | Proposed |
 | Later 0.15.x | Configuration validation and optional Log4j 2 loading | Planned |
 | 1.0 | Core runtime completion; removal of 0.14 deprecations | Planned |
 | 1.1+ | Optional integrations, additional formats, Jakarta | Exploratory |
 
-### 0.14.9: Request handling and logging
+### 0.14.10 — API stability and generator errors
 
-Error pages now read parameters only from the query string, so an unreadable request body cannot mask the original error. Generators can read every value of a repeated parameter. When several generators set the same response header with different capitalization, the last name and value win.
+The request, typed parameter and exception APIs have graduated from beta. The Javadoc identifies the remaining [beta APIs](docs/upgrading.md#api-stability), and administration tools can detect `@Beta` at runtime. Generators that compare equal now keep their own configuration.
 
-Log messages use application-relative paths where possible. The built-in JSON writer is reported at `INFO` and XML file parsing at `DEBUG`. See the [upgrade guide](docs/upgrading.md#upgrading-to-0149) for changes to filters, generators and log monitoring.
-
-### 0.14.10: API Cleanup
-
-Clarify which APIs applications can rely on, and give them time to migrate before 1.0:
-
-- Define what `@Beta` means, show it in the Javadoc, and let administration tools detect it at runtime. See [API stability](docs/upgrading.md#api-stability).
-- Remove `@Beta` from APIs that have settled.
-- Deprecate redundant convenience methods that have a direct replacement.
-- Rename the error options and warn when `berlioz.errors.inline` is unspecified. Its default stays `true` throughout 0.14.
+The new `berlioz.errors.inline` setting replaces `berlioz.errors.generator-catch`. It defaults to `true` in 0.14.10. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410) for the migration steps before 0.15.0.
 
 ### 0.15.0 — Migration to the new runtime and routing rules
 

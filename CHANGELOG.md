@@ -6,6 +6,14 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ## [Unreleased]
 
+## [0.14.10] — 2026-12-23
+
+The final 0.14 release stabilizes the request, parameter and exception APIs,
+keeps each generator's configuration separate and limits sensitive details in
+error responses. Java 11 and `javax.servlet` 4.0 remain the requirements.
+See the [upgrade guide](docs/upgrading.md#upgrading-to-01410) for changes to
+exception subclasses, custom parsers and error settings ahead of 0.15.0.
+
 ### Added
 
 - `berlioz.errors.inline` sets whether errors thrown by generators are kept within the page (`true`) or handled as an error response (`false`). It replaces `berlioz.errors.generator-catch`. The default remains `true` in 0.14.10 and changes to `false` in 0.15.0. Berlioz warns at startup and on reload if the option is unset. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
@@ -29,7 +37,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 ### Deprecated
 
 - `berlioz.errors.generator-catch` and `BerliozOption.ERROR_GENERATOR_CATCH`, renamed to `berlioz.errors.inline` and `ERROR_INLINE`, to be removed in 1.0. The former name is used when `berlioz.errors.inline` is not set.
-- `BerliozOption.ERROR_HANDLER`, renamed to `ERROR_HANDLE` to match the `berlioz.errors.handle` property, to be removed in 1.0. The configuration does not change. The old name is an alias: applications that use it still compile and run, except in a `switch` or with `BerliozOption.valueOf`, which must use the new name.
+- `BerliozOption.ERROR_HANDLER` is now a deprecated alias for `ERROR_HANDLE` and will be removed in 1.0. Use the new enum name in `switch` labels and `BerliozOption.valueOf`. The `berlioz.errors.handle` property is unchanged.
 
 ### Fixed
 
@@ -430,7 +438,8 @@ Output-aware generators and the response model.
 
 For 0.13.0 and earlier, see the [release tags](https://github.com/pageseeder/berlioz/tags).
 
-[Unreleased]: https://github.com/pageseeder/berlioz/compare/v0.14.9...HEAD
+[Unreleased]: https://github.com/pageseeder/berlioz/compare/v0.14.10...HEAD
+[0.14.10]: https://github.com/pageseeder/berlioz/compare/v0.14.9...v0.14.10
 [0.14.9]: https://github.com/pageseeder/berlioz/compare/v0.14.8...v0.14.9
 [0.14.8]: https://github.com/pageseeder/berlioz/compare/v0.14.7...v0.14.8
 [0.14.7]: https://github.com/pageseeder/berlioz/compare/v0.14.6...v0.14.7

@@ -55,7 +55,7 @@ one is on the classpath.
 ```kotlin
 // build.gradle.kts
 dependencies {
-  implementation("org.pageseeder.berlioz:pso-berlioz-kickstart:0.14.9")
+  implementation("org.pageseeder.berlioz:pso-berlioz-kickstart:0.14.10")
   runtimeOnly("net.sf.saxon:Saxon-HE:12.10")
   runtimeOnly("org.slf4j:slf4j-simple:2.0.20")
 }
@@ -66,7 +66,7 @@ dependencies {
 <dependency>
   <groupId>org.pageseeder.berlioz</groupId>
   <artifactId>pso-berlioz-kickstart</artifactId>
-  <version>0.14.9</version>
+  <version>0.14.10</version>
 </dependency>
 ```
 
@@ -153,8 +153,9 @@ the usual place for development settings:
 <!-- WEB-INF/config/config-local.xml -->
 <global>
   <berlioz>
-    <!-- Show full error details instead of the production default ('minimal') -->
-    <errors detail="full"/>
+    <!-- Show generator errors on the error page, with full details instead of the
+         production default ('minimal') -->
+    <errors inline="false" detail="full"/>
     <!-- Recompile stylesheets when they change -->
     <xslt cache="auto"/>
     <!-- Allow control parameters and *.src from this machine only -->

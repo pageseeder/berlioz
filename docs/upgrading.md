@@ -46,6 +46,9 @@ These features are deprecated in 0.14 and scheduled for removal in 1.0. Check st
 
 ## Upgrading to 0.14.10
 
+0.14.10 is the final release in the 0.14 line. It keeps Java 11, `javax.servlet` 4.0 and the existing servlet mapping rules. Before deploying, check any subclasses of `HttpException` and any code that uses enum names. Set `berlioz.errors.inline` explicitly to choose how your application handles generator errors across the upgrade to 0.15.0.
+
+- Replace `BerliozOption.ERROR_HANDLER` with `BerliozOption.ERROR_HANDLE`. The old name remains a static alias until 1.0. Update `case ERROR_HANDLER` to `case ERROR_HANDLE` and use `BerliozOption.valueOf("ERROR_HANDLE")` for lookups by name. Keep the configuration property `berlioz.errors.handle` unchanged.
 - When calling `Service.parameters`, `name`, `target` or `affectStatus`, use the generator instance from `Service.generators()`. A different instance that compares equal no longer picks up its configuration. If multiple declarations relied on shared parameters, declare those parameters on each generator that needs them.
 - Set `berlioz.errors.inline` in `config.xml`. It replaces `berlioz.errors.generator-catch` with the same meaning. The default changes from `true` to `false` in 0.15.0. Berlioz 0.14.10 warns at startup and on reload until you set it.
 
