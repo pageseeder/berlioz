@@ -270,9 +270,9 @@ public enum BerliozOption {
    * such as its navigation. The stylesheets must then render the error of any generator, otherwise
    * users see an incomplete page without an explanation.
    *
-   * <p>The default is <code>true</code> in 0.14 and will be <code>false</code> in 1.0. Set this
-   * option explicitly to keep the same behavior after upgrading; Berlioz logs a warning at startup
-   * if it is not set.
+   * <p>The default changes from <code>true</code> to <code>false</code> in 0.15.0.
+   * Set this option explicitly to keep the same behavior after upgrading. Berlioz 0.14.10
+   * warns at startup and on configuration reload if it is not set.
    *
    * <p>If this option is not set, the value of <code>berlioz.errors.generator-catch</code>, its
    * former name, is used when present.

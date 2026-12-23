@@ -69,7 +69,7 @@ final class OptionDeprecations {
   }
 
   /**
-   * Checks the option for generator errors, which is renamed and whose default changes in 1.0.
+   * Checks the option for generator errors, whose default changes in 0.15.0.
    */
   @SuppressWarnings("removal")
   private static void checkInline(Map<String, String> properties) {
@@ -82,7 +82,7 @@ final class OptionDeprecations {
       LOGGER.warn("Config berlioz.errors.generator-catch is deprecated since 0.14.10 and will be removed in 1.0."
           + " Use berlioz.errors.inline={} instead.", Boolean.parseBoolean(former));
     } else if (!specified) {
-      LOGGER.warn("Config berlioz.errors.inline is not set: its default is true, and will be false in 1.0."
+      LOGGER.warn("Config berlioz.errors.inline is not set. The default changes from true to false in 0.15.0."
           + " Set it explicitly to true or false.");
     }
   }

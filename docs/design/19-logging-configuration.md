@@ -1,6 +1,6 @@
 # Logging Configuration And Diagnostics
 
-**Status:** 0.14.6 part done · **Target:** diagnostics and the `berlioz.logging` option in 0.14.6; Log4j 2 loading in a later 0.14.x; legacy removal in 1.0
+**Status:** 0.14.6 part done · **Target:** Log4j 2 loading in 0.15.x and legacy removal in 1.0
 
 ## Motivation
 
@@ -25,7 +25,7 @@ Changes to existing loading behavior must follow the 0.14.x compatibility policy
 
 Validation should cover known and unknown factories, `berlioz.logging=native` without file searches, Berlioz file precedence over a native location in `auto`, preservation of native defaults, diagnostic redaction and compatibility behavior.
 
-## Later 0.14.x
+## 0.15.x
 
 Add optional Log4j 2 mode-based XML loading: `log4j2-<mode>.xml` in the application data configuration folder, then the web application configuration folder, followed by `log4j2.xml` in the web application configuration folder. Use only the active backend, apply the same `auto` and `native` rules as Logback, and keep dependencies optional. Other formats remain available through native configuration.
 

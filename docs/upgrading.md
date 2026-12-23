@@ -38,16 +38,16 @@ These features are deprecated in 0.14 and scheduled for removal in 1.0. Check st
 | `BerliozOption.ERROR_HANDLER` | 0.14.10 | `BerliozOption.ERROR_HANDLE`; the `berlioz.errors.handle` property is unchanged |
 | `berlioz.errors.generator-catch` and `BerliozOption.ERROR_GENERATOR_CATCH` | 0.14.10 | `berlioz.errors.inline` with the same value, and `BerliozOption.ERROR_INLINE` |
 
-## Default changes in 1.0
+## Default changes in 0.15.0
 
-| Option | Default in 0.14 | Default in 1.0 | To keep the behavior of 0.14 |
+| Option | Default in 0.14 | Default in 0.15.0 | To keep the behavior of 0.14 |
 |---|---|---|---|
 | `berlioz.errors.inline` | `true` | `false` | Set `berlioz.errors.inline=true` |
 
 ## Upgrading to 0.14.10
 
 - When calling `Service.parameters`, `name`, `target` or `affectStatus`, use the generator instance from `Service.generators()`. A different instance that compares equal no longer picks up its configuration. If multiple declarations relied on shared parameters, declare those parameters on each generator that needs them.
-- Set `berlioz.errors.inline` in `config.xml`. It replaces `berlioz.errors.generator-catch`, with the same meaning, and its default changes from `true` to `false` in 1.0. Berlioz logs a warning until it is set.
+- Set `berlioz.errors.inline` in `config.xml`. It replaces `berlioz.errors.generator-catch` with the same meaning. The default changes from `true` to `false` in 0.15.0. Berlioz 0.14.10 warns at startup and on reload until you set it.
 
   | Current configuration | Set |
   |---|---|
@@ -119,7 +119,7 @@ These features are deprecated in 0.14 and scheduled for removal in 1.0. Check st
 
 - Redirect rules accept a `status` attribute (`301`, `302`, `307` or `308`), and `permanent` is deprecated until its removal in 1.0. Existing files keep working, with a warning in the log: replace `permanent="yes"` with `status="301"` and remove `permanent="no"`. Code creating rules should replace `new RedirectPattern(from, to, true)` with `new RedirectPattern(from, to, ContentStatus.MOVED_PERMANENTLY)`, and `false` with `ContentStatus.FOUND`. A file that uses `status` fails validation in Berlioz 0.14.5 and earlier, which leaves the filter without rules: keep `permanent` in files shared with applications on older versions until they upgrade. See [redirects](guide/configuration.md#redirects).
 - If the container configures logging, for example with Logback shared in Tomcat's `lib` folder, set the context parameter `berlioz.logging` to `native` so that Berlioz does not reset it to load its own files. See [leaving logging to the backend](guide/logging.md#leaving-logging-to-the-backend).
-- With `berlioz.errors.handle=false`, an error page that the container dispatches to after Berlioz sends an error no longer finds the exception in `javax.servlet.error.exception`. A custom error page (a JSP or servlet of the application) that reads it should fall back to `org.pageseeder.berlioz.error_exception` (`ErrorHandlerServlet.BERLIOZ_ERROR_EXCEPTION`). Berlioz's own `ErrorHandlerServlet` and `GetErrorDetails` need no change. See [`berlioz.errors.handle`](guide/error-handling.md#berliozerrorshandle--error_handler).
+- With `berlioz.errors.handle=false`, an error page that the container dispatches to after Berlioz sends an error no longer finds the exception in `javax.servlet.error.exception`. A custom error page (a JSP or servlet of the application) that reads it should fall back to `org.pageseeder.berlioz.error_exception` (`ErrorHandlerServlet.BERLIOZ_ERROR_EXCEPTION`). Berlioz's own `ErrorHandlerServlet` and `GetErrorDetails` need no change. See [`berlioz.errors.handle`](guide/error-handling.md#berliozerrorshandle--error_handle).
 
 ## Upgrading to 0.14.5
 

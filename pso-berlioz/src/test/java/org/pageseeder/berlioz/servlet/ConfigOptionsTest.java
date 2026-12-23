@@ -71,7 +71,8 @@ class ConfigOptionsTest {
 
   @Test
   void inlineNotSet_isAWarning() {
-    assertEquals(List.of("berlioz.errors.inline is not set: its default is true, and will be false in 1.0; set it explicitly"),
+    assertEquals(List.of("berlioz.errors.inline is not set. The default changes from true to false in 0.15.0."
+            + " Set it explicitly to true or false."),
         reportAsIs(Map.of(), Kind.WARN));
   }
 

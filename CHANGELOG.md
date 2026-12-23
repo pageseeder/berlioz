@@ -8,7 +8,7 @@ Berlioz is pre-1.0: minor versions (0.13, 0.14) may contain breaking changes, wh
 
 ### Added
 
-- `berlioz.errors.inline` sets whether errors thrown by generators are kept within the page (`true`) or handled as an error response (`false`). It replaces `berlioz.errors.generator-catch`. The default is still `true` and will be `false` in 1.0: Berlioz logs a warning at startup and on reload if the option is not set. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
+- `berlioz.errors.inline` sets whether errors thrown by generators are kept within the page (`true`) or handled as an error response (`false`). It replaces `berlioz.errors.generator-catch`. The default remains `true` in 0.14.10 and changes to `false` in 0.15.0. Berlioz warns at startup and on reload if the option is unset. See the [upgrade guide](docs/upgrading.md#upgrading-to-01410).
 
 ### Changed
 

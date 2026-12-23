@@ -103,7 +103,8 @@ final class StartupConsoleTest {
         "FAIL Config      config folder [webinf]/config does not exist",
         "WARN Config      no config.xml, config.properties, config-default.xml or config-default.properties;"
             + " using the defaults",
-        "WARN Config      berlioz.errors.inline is not set: its default is true, and will be false in 1.0; set it explicitly",
+        "WARN Config      berlioz.errors.inline is not set. The default changes from true to false in 0.15.0."
+            + " Set it explicitly to true or false.",
         "OK   Lifecycle   no listeners",
         "Started in <n> ms with 2 errors and 2 warnings"),
         capture(this.root, "INIT", initializer::init));

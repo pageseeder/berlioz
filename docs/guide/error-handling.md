@@ -29,7 +29,7 @@ The right value depends on the site: use `true` until it has its own error page,
 
 ### `berlioz.errors.inline` — `ERROR_INLINE`
 
-**Type:** boolean | **Default:** `true` in 0.14, `false` in 1.0
+**Type:** boolean | **Default:** `true` in 0.14, `false` from 0.15.0
 
 Controls where Berlioz renders generator errors.
 
@@ -38,7 +38,7 @@ Controls where Berlioz renders generator errors.
 
 The right value depends on the site. Most sites should set `false`, so that errors are shown on an error page. Keep `true` to preserve the context of the page, such as its navigation: the stylesheets must then render the `<problem>` element of any generator, otherwise users see an incomplete page without an explanation. See [recommended settings](#6-recommended-settings).
 
-Set this option explicitly, as its default changes in 1.0: Berlioz logs a warning at startup, and when the configuration is reloaded, if it is not set.
+Set `berlioz.errors.inline=true` to keep the current behavior after upgrading to 0.15.0, or set it to `false` to try the new behavior now. Berlioz 0.14.10 warns at startup and on configuration reload if the option is unset.
 
 > **Renamed in 0.14.10.** The former name, `berlioz.errors.generator-catch`, is deprecated and will be removed in 1.0. It has the same meaning and is used only when `berlioz.errors.inline` is not set.
 

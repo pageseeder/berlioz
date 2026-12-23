@@ -1,6 +1,6 @@
 # 18. Admin Overlay Upstreaming (Requested By Berlioz Admin)
 
-**Status:** 0.14.5 and 0.14.6 parts done · **Target:** items 1–8 and part of item 9 in 0.14.5; items 11–15 in 0.14.6; item 10 in 1.0
+**Status:** 0.14.5 and 0.14.6 parts done · **Target:** item 10 proposed for early 0.15.x
 
 ## Motivation
 
@@ -77,7 +77,7 @@ Requested in the bzadmin proposals for Berlioz (`docs/design/berlioz-proposals.m
     - The value in use and the origin of each property stay with [configuration validation](05-configuration-validation.md).
     - Acceptance: after an authorized `berlioz-reload=config` with a malformed `config-<mode>.xml`, `GetGlobalConfig` shows `load-status="reload-failed"`, the last valid settings, and `load-failure` naming the file.
 
-## 1.0
+## Early 0.15.x
 
 10. **Service-level authorization hook**
     - bzadmin wraps every Berlioz generator it uses in a one-line delegating class that checks the admin verdict first, because Berlioz cannot guard a service. A service or generator guard ([theme 8](08-authorization-guards.md)) would let applications use Berlioz generators directly, and ensure a new service cannot forget the check.

@@ -20,7 +20,7 @@ This page describes where Berlioz is heading and the status of each release. Wha
 
 The 0.13 line introduced output-aware generators, direct JSON responses, and RFC 9457 Problem Details. The 0.14 line moved Berlioz to secure defaults and made it easier to package and operate: reusable overlays as ordinary JARs, runtime diagnostics, and finer administration controls.
 
-The 0.14.9 maintenance release fixes error handling, repeated parameters and HTTP header replacement. Next, 0.14.10 cleans up the API ahead of 1.0, and 0.14.11 adds configuration validation. After that, we will assess readiness for 1.0, which completes the core runtime (raw output, content negotiation, authorization guards) and removes the APIs deprecated during 0.14.
+0.14.10 closes the 0.14 line with API cleanup and fixes on Java 11. Development then moves directly to 0.15. The aim is to give applications a chance to migrate and try the new authorization hooks before the public API settles in 1.0.
 
 ## Release Plan
 
@@ -37,8 +37,10 @@ The 0.14.9 maintenance release fixes error handling, repeated parameters and HTT
 | 0.14.7 | Redirect hardening and safe logging | Released 2026-12-06 |
 | 0.14.8 | Console improvements | Released 2026-12-14 |
 | 0.14.9 | Error pages, repeated parameters, HTTP headers and logging | Released 2026-12-21 |
-| **0.14.10** | **API cleanup ahead of 1.0** | **Next** |
-| 0.14.11 | Configuration requirements and validation | Planned |
+| **0.14.10** | **API cleanup and fixes (final 0.14)** | **Next** |
+| 0.15.0 | Runtime requirements and servlet mapping changes | Planned |
+| Early 0.15.x | Service and generator authorization guards | Proposed |
+| Later 0.15.x | Configuration validation and optional Log4j 2 loading | Planned |
 | 1.0 | Core runtime completion; removal of 0.14 deprecations | Planned |
 | 1.1+ | Optional integrations, additional formats, Jakarta | Exploratory |
 
@@ -55,15 +57,23 @@ Clarify which APIs applications can rely on, and give them time to migrate befor
 - Define what `@Beta` means, show it in the Javadoc, and let administration tools detect it at runtime. See [API stability](docs/upgrading.md#api-stability).
 - Remove `@Beta` from APIs that have settled.
 - Deprecate redundant convenience methods that have a direct replacement.
-- Rename the error options to say what they do, and warn about the default that changes in 1.0.
+- Rename the error options and warn when `berlioz.errors.inline` is unspecified. Its default stays `true` throughout 0.14.
 
-### 0.14.11: Configuration Requirements And Validation
+### 0.15.0 — Migration to the new runtime and routing rules
 
-Let applications declare the global properties they need in `WEB-INF/config/config-requirements.xml`, validate them on every load, and inspect the result through a diagnostic generator. Violations are reported by default; applications can choose to reject a configuration with errors, in which case a reload keeps the last valid configuration. See [theme 5](docs/design/05-configuration-validation.md).
+- Target Java 17 while keeping `javax.servlet` 4.0. Verify existing generators compiled for Java 11 on the new runtime. [Jakarta Servlet](docs/design/12-jakarta.md) remains a separate decision.
+- Use the container's mapping for routing. Cover bare prefixes, compound extensions where supported, exact paths, default and context-root mappings, and error forwarding in one migration guide.
+- Review older deprecations individually. Keep the [removals promised for 1.0](docs/upgrading.md#planned-removals-in-10) on that schedule.
+- Change the default of `berlioz.errors.inline` to `false`. Applications can set it to `true` to keep generator errors within the page. See the [upgrade guide](docs/upgrading.md#default-changes-in-0150).
 
-### Later In 0.14.x
+### Early 0.15.x — Authorization guards
 
-Add optional Log4j 2 mode-based XML configuration using the same location precedence as Logback, after the logging diagnostics and configuration ownership changes in 0.14.6 ([theme 19](docs/design/19-logging-configuration.md)).
+Design [service and generator guards](docs/design/08-authorization-guards.md) alongside the routing work. Give them priority in the first feature release after 0.15.0. Validate the proposal with [Berlioz Admin](docs/design/18-admin-overlay-upstreaming.md) and an application that authorizes access to individual resources. Both should be able to reuse the same checks across output formats.
+
+### Later 0.15.x — Configuration and logging
+
+- Let applications declare required global properties, validate them on every load and inspect violations through a diagnostic generator ([theme 5](docs/design/05-configuration-validation.md)).
+- Add optional Log4j 2 mode-based XML configuration using the same location precedence as Logback ([theme 19](docs/design/19-logging-configuration.md)).
 
 ### 1.0
 
@@ -71,10 +81,10 @@ Complete the core runtime without turning Berlioz into a broad application frame
 
 - Raw output dispatch for `RawGenerator` ([theme 6](docs/design/06-raw-output.md)).
 - `Accept`-header content negotiation and `406 Not Acceptable` ([theme 7](docs/design/07-content-negotiation.md)).
-- Authorization guards for services and generators, with `401`/`403` Problem Details ([theme 8](docs/design/08-authorization-guards.md)).
+- Stabilize the [authorization API](docs/design/08-authorization-guards.md) using feedback from 0.15 deployments. Apply the same checks to new output formats.
 - A decision on interceptor hooks in core ([theme 9](docs/design/09-interceptors-observability.md)).
 - A stable `ListRuntimeServices` schema, including per-mapping `cache-control` and its origin ([theme 16](docs/design/16-admin-diagnostics.md)).
-- `berlioz.errors.inline` defaults to `false`. Berlioz still warns if a configuration contains the removed `berlioz.errors.generator-catch`, for applications that skip 0.14.10.
+- Remove `berlioz.errors.generator-catch`. Warn if a configuration still uses that name, including when an application skips 0.14.10.
 - Removal of APIs deprecated in 0.14: the legacy error XML format, `resource:` XSLT prefix, `GetLiveServices`, `GetCPUTime`, and the `reload-services`, `clear-xsl-cache` and `reset-etags` parameters. The [upgrade guide](docs/upgrading.md) lists replacements.
 
 ### 1.1 And Later
@@ -92,10 +102,10 @@ Themes are long-running areas of work. Each has a design document with its motiv
 | 2 | [Error handling pipeline](docs/design/02-error-handling.md) | 0.14.0 | ✓ Done |
 | 3 | [Service metadata and diagnostics](docs/design/03-service-diagnostics.md) | 0.14.1 | ✓ Done |
 | 4 | [Classpath overlay discovery](docs/design/04-classpath-overlays.md) | 0.14.3 | ✓ Done |
-| 5 | [Configuration requirements and validation](docs/design/05-configuration-validation.md) | 0.14.11 | Designed |
+| 5 | [Configuration requirements and validation](docs/design/05-configuration-validation.md) | 0.15.x | Designed |
 | 6 | [Raw output](docs/design/06-raw-output.md) | 1.0 | Proposed |
 | 7 | [Content negotiation](docs/design/07-content-negotiation.md) | 1.0 | Proposed |
-| 8 | [Authorization guards](docs/design/08-authorization-guards.md) | 1.0 | Exploring |
+| 8 | [Authorization guards](docs/design/08-authorization-guards.md) | Early 0.15.x / 1.0 | Proposed |
 | 9 | [Interceptors and observability](docs/design/09-interceptors-observability.md) | 1.0 | Exploring |
 | 10 | [Optional integration modules](docs/design/10-integration-modules.md) | 1.1+ | Exploring |
 | 11 | [Binary serialization module](docs/design/11-binary-serialization.md) | 1.1+ | Exploring |
@@ -105,8 +115,8 @@ Themes are long-running areas of work. Each has a design document with its motiv
 | 15 | [Minimal default XML exposure](docs/design/15-minimal-xml-exposure.md) | 0.14.5 | ✓ Done |
 | 16 | [Admin diagnostics](docs/design/16-admin-diagnostics.md) | 0.14.5 / 1.0 | ✓ 0.14.5 part done |
 | 17 | [Scoped `berlioz-reload`](docs/design/17-scoped-reload.md) | 0.14.5 / 1.0 | ✓ 0.14.5 part done |
-| 18 | [Admin overlay upstreaming](docs/design/18-admin-overlay-upstreaming.md) | 0.14.5 / 0.14.6 / 1.0 | ✓ 0.14.5 and 0.14.6 parts done |
-| 19 | [Logging configuration and diagnostics](docs/design/19-logging-configuration.md) | 0.14.6 / 0.14.x / 1.0 | ✓ 0.14.6 part done |
+| 18 | [Admin overlay upstreaming](docs/design/18-admin-overlay-upstreaming.md) | 0.14.5 / 0.14.6 / 0.15.x | ✓ 0.14.5 and 0.14.6 parts done |
+| 19 | [Logging configuration and diagnostics](docs/design/19-logging-configuration.md) | 0.14.6 / 0.15.x / 1.0 | ✓ 0.14.6 part done |
 | 20 | [Console colors](docs/design/20-console-colors.md) | 0.14.8 | ✓ Done |
 | 21 | [Startup console](docs/design/21-startup-console.md) | 0.14.8 | ✓ Done |
 

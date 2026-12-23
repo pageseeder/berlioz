@@ -36,7 +36,7 @@ import org.pageseeder.berlioz.util.SafeStrings;
  * Options that relax a security default are information, whatever the mode: they are
  * deliberate choices, such as for local development, but should remain visible. They are not
  * repeated as details, since the information already gives their value.
- * <code>berlioz.errors.inline</code> is a warning when it is not set, as its default changes in 1.0.
+ * <code>berlioz.errors.inline</code> is a warning when it is not set, as its default changes in 0.15.0.
  *
  * @author Christophe Lauret
  *
@@ -88,8 +88,7 @@ final class ConfigOptions {
   }
 
   /**
-   * Reports a warning if the application must set <code>berlioz.errors.inline</code>, or remove its
-   * former name, before upgrading to 1.0.
+   * Warns about the default change in 0.15.0 or the removal of the former name in 1.0.
    *
    * @return <code>true</code> if the warning gives the value used, so that the option is not
    *         reported again
@@ -102,8 +101,8 @@ final class ConfigOptions {
     String former = properties.apply(BerliozOption.ERROR_GENERATOR_CATCH.property());
     if (former == null) {
       if (!specified) {
-        report.warn(Section.CONFIG, inline + " is not set: its default is " + StartupReport.code("true")
-            + ", and will be " + StartupReport.code("false") + " in 1.0; set it explicitly");
+        report.warn(Section.CONFIG, inline + " is not set. The default changes from " + StartupReport.code("true")
+            + " to " + StartupReport.code("false") + " in 0.15.0. Set it explicitly to true or false.");
       }
       return !specified;
     }

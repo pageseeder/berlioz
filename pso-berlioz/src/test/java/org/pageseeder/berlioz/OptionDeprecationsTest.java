@@ -33,7 +33,9 @@ class OptionDeprecationsTest {
   @Test
   void testCheckAll_inline() {
     assertEquals("", inlineWarnings(Map.of("berlioz.errors.inline", "false")));
-    assertTrue(inlineWarnings(Map.of()).contains("berlioz.errors.inline is not set"));
+    assertEquals("", inlineWarnings(Map.of("berlioz.errors.inline", "true")));
+    assertTrue(inlineWarnings(Map.of()).contains(
+        "berlioz.errors.inline is not set. The default changes from true to false in 0.15.0."));
     assertTrue(inlineWarnings(Map.of("berlioz.errors.generator-catch", "true")).contains("Use berlioz.errors.inline=true instead"));
     assertTrue(inlineWarnings(Map.of("berlioz.errors.generator-catch", "false")).contains("Use berlioz.errors.inline=false instead"));
     assertTrue(inlineWarnings(Map.of("berlioz.errors.generator-catch", "true", "berlioz.errors.inline", "false"))

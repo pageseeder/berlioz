@@ -23,4 +23,4 @@ The startup diagnostics (`GetLoggingConfig`) also need to say who configured log
 - No application changes its logging behavior on upgrade: no deprecation path is needed.
 - An application configured by its container must set `berlioz.logging=native`; a stray JVM-wide property cannot disable the application's own files.
 - Tools can tell whether Berlioz applied a configuration, but not whether the backend's effective configuration is the intended one: an absent `native-setting` does not mean that the backend has no configuration.
-- Log4j 2 loading, planned for a later 0.14.x, follows the same `auto` and `native` rules.
+- [Planned Log4j 2 loading](../design/19-logging-configuration.md) follows the same `auto` and `native` rules.
